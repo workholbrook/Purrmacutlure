@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Purr-maculture: Act I MVP</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<style>
+  :root { --bg: #1e241b; --card: #2b3327; --accent: #8ab864; --warn: #e09f3e; --text: #f1f5ee; --muted: #a7b39e; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 12px 12px 96px; max-width: 540px; margin-inline: auto; }
+  header { background: var(--card); padding: 12px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #3c4736; }
+  .top-row { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.95rem; }
+  .sub-row { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+  .cat-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .cat-btn { background: var(--card); border: 2px solid #3c4736; color: var(--text); padding: 8px 4px; border-radius: 10px; text-align: center; font-size: 0.8rem; cursor: pointer; }
+  .cat-btn.active { border-color: var(--accent); background: #34402e; }
+  .cat-btn span { display: block; font-size: 0.72rem; color: var(--accent); margin-top: 2px; }
+  .log-box { background: #161b14; border-left: 4px solid var(--accent); padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.88rem; line-height: 1.4; }
+  .edu-note { color: var(--warn); font-style: italic; display: block; margin-top: 6px; font-size: 0.82rem; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .tab { background: #242b20; border: none; color: var(--muted); padding: 10px 4px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; }
+  .tab.active { background: var(--accent); color: #161b14; }
+  .card { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid #3c4736; }
+  .card h3 { margin: 0 0 6px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+  .badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 99px; background: #3c4736; color: var(--accent); }
+  .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; line-height: 1.35; }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button.act { background: #3b4735; color: var(--text); border: 1px solid #52634a; border-radius: 10px; padding: 12px 8px; font-size: 0.84rem; font-weight: 600; min-height: 48px; cursor: pointer; }
+  button.act:active { transform: scale(0.98); background: var(--accent); color: #161b14; }
+  button.act.full { grid-column: span 2; }
+  textarea.sql-in { width: 100%; background: #161b14; color: #8ab864; border: 1px solid #3c4736; border-radius: 8px; padding: 8px; font-family: monospace; font-size: 0.8rem; margin-bottom: 8px; }
+  pre.sql-out { background: #161b14; padding: 8px; border-radius: 8px; font-size: 0.72rem; overflow-x: auto; color: #d5e0cd; margin: 8px 0 0; }
+  .bottom-hud { position: fixed; bottom: 0; left: 0; right: 0; background: #161b14; border-top: 1px solid #3c4736; padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; max-width: 540px; margin-inline: auto; }
+  .hud-btn { border: none; border-radius: 10px; padding: 12px 8px; font-weight: 700; font-size: 0.85rem; min-height: 48px; }
+  .kibble { background: #3b4735; color: var(--text); }
+  .wetfood { background: var(--accent); color: #161b14; }
+  .reset { background: #4a2828; color: #f5b7b1; padding-inline: 12px; }
+</style>
+</head>
+<body>
+
+<header id="hud-header"></header>
+<div class="cat-bar" id="cat-bar"></div>
+<div class="log-box" id="log-box">Initializing SQLite Permaculture Engine...</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setTab('yard', this)">Yard & Fog</button>
+  <button class="tab" onclick="setTab('plots', this)">Soil Plots</button>
+  <button class="tab" onclick="setTab('craft', this)">Stash & Craft</button>
+  <button class="tab" onclick="setTab('skills', this)">Skills & SQL</button>
+</div>
+
+<div id="view-container"></div>
+
+<div class="bottom-hud">
+  <button class="hud-btn kibble" onclick="grazeKibble()">Dry Kibble (+15)</button>
+  <button class="hud-btn wetfood" onclick="serveWetFood()">Wet Food (End Day)</button>
+  <button class="hud-btn reset" onclick="resetSave()">Reset</button>
+</div>
+
+<script>
+let db;
+let activeCat = 'CAT_DOC';
+let activeTab = 'yard';
+let lastSqlResult = 'Tap "Run SQL" to inspect live SQLite rows.';
+
+const SCHEMA_AND_SEED = `
+CREATE TABLE game_state (
+  id INTEGER PRIMARY KEY, day INTEGER, season TEXT, kibble_grazes INTEGER,
+  cookbook_found INTEGER, weather_note TEXT
+);
+CREATE TABLE cats (
+  cat_id TEXT PRIMARY KEY, name TEXT, coat TEXT, role TEXT,
+  stamina INTEGER, max_stamina INTEGER, debuff TEXT, debuff_turns INTEGER
+);
+CREATE TABLE landmarks (
+  landmark_id TEXT PRIMARY KEY, zone TEXT, name TEXT, fog_cleared INTEGER, state TEXT, desc TEXT
+);
+CREATE TABLE plots (
+  plot_id TEXT PRIMARY KEY, zone TEXT, soil_type TEXT, om INTEGER, nitrogen INTEGER,
+  compaction INTEGER, moisture INTEGER, last_family TEXT, crop_name TEXT, crop_stage TEXT
+);
+CREATE TABLE inventory (
+  item_id TEXT PRIMARY KEY, name TEXT, cat TEXT, qty INTEGER
+);
+CREATE TABLE sub_skills (
+  skill_id TEXT PRIMARY KEY, principle INTEGER, name TEXT, count INTEGER, target INTEGER, rank INTEGER, bonus TEXT
+);
+
+INSERT INTO game_state VALUES (1, 1, 'Spring', 0, 0, 'Robin at East Porch Feeder: "Ground is soaked and chilly—mind the clay!"');
+
+INSERT INTO cats VALUES
+  ('CAT_DOC', 'Doc', 'Brown Tabby', 'Apothecary & Soil', 45, 45, 'None', 0),
+  ('CAT_TREEGLE', 'Treegle', 'Grey & White', 'Water & Pyrolysis', 50, 50, 'None', 0),
+  ('CAT_DORA', 'Dora', 'Small Tabby', 'Scout & Guilds', 45, 45, 'None', 0),
+  ('CAT_HOPE', 'Hope', 'B&W Tuxedo', 'Systems Weaver', 45, 45, 'None', 0);
+
+INSERT INTO landmarks VALUES
+  ('LM_FRONT_PORCH', 'Zone 1 (East)', 'Covered East Front Porch & Bird Feeder', 1, 'Active', 'Morning sun spot. Robins share regional weather news.'),
+  ('LM_TOMATO', 'Zone 2 (Garden)', 'Overgrown Legacy Garden Edge', 0, 'Overgrown', 'Thick weeds hide something surviving from last year.'),
+  ('LM_FIRE_PIT', 'Zone 3 (Yard)', 'Cinder-Block Fire Pit', 0, 'Overgrown', 'Choked with damp leaves and branches; holds old wood ash.'),
+  ('LM_COMPOST', 'Zone 3 (Back)', 'Collapsed Compost Bay', 0, 'Collapsed', 'Rotted slats and buried scraps beside the fire pit.'),
+  ('LM_DEAD_HEDGE', 'Zone 5 (Border)', 'Overgrown Backyard Dead Hedge', 0, 'Overgrown', 'Natural brush boundary sheltering wild herbs.');
+
+INSERT INTO plots VALUES
+  ('PLOT_1', 'Zone 2', 'Legacy_Loam', 45, 40, 30, 55, 'Solanaceae', 'Volunteer Cherry Tomato', 'Stressed'),
+  ('PLOT_2', 'Zone 2', 'Compacted_Clay', 15, 15, 80, 40, 'None', 'Dead Weed Stalks', 'Dead'),
+  ('PLOT_3', 'Zone 1 Edge', 'Compacted_Clay', 20, 20, 70, 50, 'Lamiaceae', 'Starter Catmint Patch', 'Mature');
+
+INSERT INTO inventory VALUES
+  ('ITEM_CEDAR_SLAT', 'Salvaged Cedar Slats', 'Salvage', 2),
+  ('ITEM_LEAF_LITTER', 'Oak Leaf Litter (Browns)', 'Brown', 2),
+  ('ITEM_CLOVER_GREENS', 'Red & White Clover (Greens)', 'Green', 2),
+  ('ITEM_DANDELION', 'Dandelion Taproots & Greens', 'Green', 1),
+  ('ITEM_YARROW', 'Wild Yarrow Sprigs', 'Herb', 0),
+  ('ITEM_WOOD_ASH', 'Clean Wood Ash', 'Mineral', 0),
+  ('ITEM_BIOCHAR', 'Charged Biochar', 'Mineral', 0),
+  ('ITEM_COMPOST', 'Black Gold Compost', 'Soil', 0);
+
+INSERT INTO sub_skills VALUES
+  ('P01_SOIL', 1, 'Soil Whisperer', 0, 5, 0, '-2 Stamina on soil checks'),
+  ('P04_GENTLE', 4, 'Gentle Harvester (Chop & Drop)', 0, 5, 0, '+5 bonus Organic Matter'),
+  ('P06_COMPOST', 6, 'Master Composter', 0, 5, 0, '+1 Compost yield per cycle'),
+  ('P09_TAPROOT', 9, 'Clay-Buster Taproot Steward', 0, 3, 0, 'Breaks clay 1 day faster');
+`;
+
+initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${f}` }).then(SQL => {
+  const saved = localStorage.getItem('purrmaculture_mvp_v1');
+  if (saved) {
+    db = new SQL.Database(new Uint8Array(JSON.parse(saved)));
+    logMsg('Loaded saved 0.33-acre homestead from local SQLite storage.');
+  } else {
+    db = new SQL.Database();
+    db.run(SCHEMA_AND_SEED);
+    saveDB();
+    logMsg('Day 1 Dawn: Morning sun hits the East Front Porch. A Fog of Neglect blankets the backyard.');
+  }
+  render();
+});
+
+function saveDB() {
+  localStorage.setItem('purrmaculture_mvp_v1', JSON.stringify(Array.from(db.export())));
+}
+
+function resetSave() {
+  localStorage.removeItem('purrmaculture_mvp_v1');
+  location.reload();
+}
+
+function qOne(sql, params = []) {
+  const stmt = db.prepare(sql);
+  stmt.bind(params);
+  const row = stmt.step() ? stmt.getAsObject() : null;
+  stmt.free();
+  return row;
+}
+
+function qAll(sql, params = []) {
+  const stmt = db.prepare(sql);
+  stmt.bind(params);
+  const rows = [];
+  while (stmt.step()) rows.push(stmt.getAsObject());
+  stmt.free();
+  return rows;
+}
+
+function logMsg(msg, edu = '') {
+  document.getElementById('log-box').innerHTML = msg + (edu ? `<span class="edu-note">Field Note: ${edu}</span>` : '');
+}
+
+function spendStamina(cost) {
+  const cat = qOne('SELECT * FROM cats WHERE cat_id = ?', [activeCat]);
+  if (cat.debuff === 'Catmint Distraction' && Math.random() < 0.35) {
+    db.run('UPDATE cats SET debuff = "None", debuff_turns = 0 WHERE cat_id = ?', [activeCat]);
+    logMsg(`${cat.name} got distracted rolling in the Catmint patch and took a mini-nap instead!`, 'Catmint boosts focus, but cats struggle not to flop on it.');
+    saveDB(); render();
+    return false;
+  }
+  if (cat.stamina < cost) {
+    logMsg(`${cat.name} is too tired (${cat.stamina}/${cat.max_stamina} Stamina). Graze dry kibble or serve wet food to end the day.`);
+    return false;
+  }
+  db.run('UPDATE cats SET stamina = stamina - ? WHERE cat_id = ?', [cost, activeCat]);
+  return true;
+}
+
+function addSkill(skillId) {
+  db.run('UPDATE sub_skills SET count = count + 1 WHERE skill_id = ?', [skillId]);
+  const s = qOne('SELECT * FROM sub_skills WHERE skill_id = ?', [skillId]);
+  if (s.count >= s.target && s.rank === 0) {
+    db.run('UPDATE sub_skills SET rank = 1 WHERE skill_id = ?', [skillId]);
+    return ` Achievement Unlocked: ${s.name} (Rank I)!`;
+  }
+  return '';
+}
+
+function setTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function scoutLandmark(id) {
+  if (!spendStamina(6)) return;
+  db.run('UPDATE landmarks SET fog_cleared = 1 WHERE landmark_id = ?', [id]);
+  if (id === 'LM_TOMATO') {
+    logMsg('Dora pushed back the weeds and uncovered a surviving Volunteer Cherry Tomato tangled with marigolds!', 'Volunteer plants reveal where fertile Legacy Loam still survives.');
+  } else if (id === 'LM_DEAD_HEDGE') {
+    db.run('UPDATE inventory SET qty = qty + 2 WHERE item_id = "ITEM_YARROW"');
+    db.run('UPDATE inventory SET qty = qty + 2 WHERE item_id = "ITEM_CEDAR_SLAT"');
+    logMsg('Explored the Zone 5 Dead Hedge! Found wild Yarrow sprigs and 2 fallen cedar slats.', 'Principle 11: Marginal edges harbor medicinal herbs and wildlife.');
+  } else {
+    logMsg('Cleared the Fog of Neglect around the landmark!');
+  }
+  saveDB(); render();
+}
+
+function workLandmark(id, action) {
+  if (id === 'LM_FIRE_PIT' && action === 'clear') {
+    if (!spendStamina(8)) return;
+    db.run('UPDATE landmarks SET state = "Cleared" WHERE landmark_id = ?', [id]);
+    db.run('UPDATE inventory SET qty = qty + 2 WHERE item_id = "ITEM_WOOD_ASH"');
+    db.run('UPDATE inventory SET qty = qty + 2 WHERE item_id = "ITEM_LEAF_LITTER"');
+    logMsg('Cleared overgrown brush from the Fire Pit! Collected +2 Clean Wood Ash and +2 Leaf Litter.', 'Clean wood ash adds potassium and raises acidic Midwest clay pH.');
+  } else if (id === 'LM_FIRE_PIT' && action === 'biochar') {
+    const browns = qOne('SELECT qty FROM inventory WHERE item_id = "ITEM_LEAF_LITTER"').qty;
+    if (browns < 2) return logMsg('Need 2 Leaf Litter / Twigs to run a low-oxygen pyrolysis burn.');
+    if (!spendStamina(10)) return;
+    db.run('UPDATE inventory SET qty = qty - 2 WHERE item_id = "ITEM_LEAF_LITTER"');
+    db.run('UPDATE inventory SET qty = qty + 1 WHERE item_id = "ITEM_BIOCHAR"');
+    logMsg('Treegle damped the fire-pit vents and quenched glowing coals into Charged Biochar!', 'Principle 2: Biochar locks water and nutrients into soil for decades.');
+  } else if (id === 'LM_COMPOST' && action === 'rebuild') {
+    const slats = qOne('SELECT qty FROM inventory WHERE item_id = "ITEM_CEDAR_SLAT"').qty;
+    if (slats < 4) return logMsg(`Need 4 Salvaged Cedar Slats to rebuild the Compost Bay (currently have ${slats}/4 — check the Zone 5 Dead Hedge!).`);
+    if (!spendStamina(10)) return;
+    db.run('UPDATE inventory SET qty = qty - 4 WHERE item_id = "ITEM_CEDAR_SLAT"');
+    db.run('UPDATE landmarks SET state = "Rebuilt" WHERE landmark_id = ?', [id]);
+    db.run('UPDATE game_state SET cookbook_found = 1 WHERE id = 1');
+    logMsg('Hope & Treegle rebuilt the Compost Bay! Buried beneath old snack wrappers at the bottom, you uncovered a worm-tunneled relic: "The Heartland Kitchen & Garden Almanac"!', 'Principle 6: Past humans once composted scraps here before VR headsets took over.');
+  } else if (id === 'LM_COMPOST' && action === 'brew') {
+    const b = qOne('SELECT qty FROM inventory WHERE item_id = "ITEM_LEAF_LITTER"').qty;
+    const g = qOne('SELECT qty FROM inventory WHERE item_id = "ITEM_CLOVER_GREENS"').qty;
+    if (b < 1 || g < 1) return logMsg('Need at least 1 Brown (Leaf Litter) and 1 Green (Clover) to balance C:N ratio.');
+    if (!spendStamina(8)) return;
+    db.run('UPDATE inventory SET qty = qty - 1 WHERE item_id IN ("ITEM_LEAF_LITTER", "ITEM_CLOVER_GREENS")');
+    const bonus = addSkill('P06_COMPOST');
+    const yieldQty = qOne('SELECT rank FROM sub_skills WHERE skill_id = "P06_COMPOST"').rank > 0 ? 2 : 1;
+    db.run('UPDATE inventory SET qty = qty + ? WHERE item_id = "ITEM_COMPOST"', [yieldQty]);
+    logMsg(`Balanced Browns & Greens (30:1 C:N) into +${yieldQty} Black Gold Compost!${bonus}`, 'Balancing carbon browns with nitrogen greens heats the pile and prevents odor.');
+  }
+  saveDB(); render();
+}
+
+function plotAction(plotId, mode) {
+  const p = qOne('SELECT * FROM plots WHERE plot_id = ?', [plotId]);
+  if (mode === 'inspect') {
+    const cost = qOne('SELECT rank FROM sub_skills WHERE skill_id = "P01_SOIL"').rank > 0 ? 1 : 2;
+    if (!spendStamina(cost)) return;
+    const bonus = addSkill('P01_SOIL');
+    logMsg(`Doc paw-tested ${plotId} (${p.soil_type}): OM ${p.om}%, Nitrogen ${p.nitrogen}, Compaction ${p.compaction}%.${bonus}`, 'Principle 1: Observing compaction before planting prevents stunted roots.');
+  } else if (mode === 'chop') {
+    if (!spendStamina(6)) return;
+    const extraOm = qOne('SELECT rank FROM sub_skills WHERE skill_id = "P04_GENTLE"').rank > 0 ? 15 : 10;
+    db.run('UPDATE plots SET om = MIN(100, om + ?), compaction = MAX(0, compaction - 5), crop_name = "Chopped Mulch", crop_stage = "Empty" WHERE plot_id = ?', [extraOm, plotId]);
+    db.run('UPDATE inventory SET qty = qty + 1 WHERE item_id = "ITEM_LEAF_LITTER"');
+    const bonus = addSkill('P04_GENTLE');
+    logMsg(`Cut dead stalks at the base (Chop & Drop)! +${extraOm}% Organic Matter & -5% Compaction.${bonus}`, 'Leaving roots in the dirt lets them decompose in place, feeding microbes and opening water channels.');
+  } else if (mode === 'rip') {
+    if (!spendStamina(12)) return;
+    db.run('UPDATE plots SET om = MAX(0, om - 15), compaction = MIN(100, compaction + 10), crop_name = "Bare Dirt", crop_stage = "Empty" WHERE plot_id = ?', [plotId]);
+    db.run('UPDATE inventory SET qty = qty + 2 WHERE item_id = "ITEM_LEAF_LITTER"');
+    logMsg('Ripped dead weeds out by the roots (+2 Browns), but tore up soil structure (-15% OM, +10% Compaction).', 'Pulling roots destroys underground fungal networks and increases compaction.');
+  } else if (mode === 'plant_taproot') {
+    if (!spendStamina(6)) return;
+    const rotMsg = p.last_family === 'Asteraceae' ? ' (Same-family rotation penalty!)' : ' (Clean botanical rotation!)';
+    db.run('UPDATE plots SET soil_type = "Amended_Loam", compaction = MAX(10, compaction - 35), nitrogen = MIN(100, nitrogen + 15), last_family = "Asteraceae", crop_name = "Dandelion & Clover Guild", crop_stage = "Growing" WHERE plot_id = ?', [plotId]);
+    const bonus = addSkill('P09_TAPROOT');
+    logMsg(`Sowed deep Dandelion taproots + Red Clover! Compaction dropped by 35%.${rotMsg}${bonus}`, 'Deep taproots drill through Midwest clay while clover fixes nitrogen.');
+  } else if (mode === 'feed_tomato') {
+    const comp = qOne('SELECT qty FROM inventory WHERE item_id = "ITEM_COMPOST"').qty;
+    if (comp < 1) return logMsg('Need 1 Black Gold Compost to rescue the Volunteer Tomato.');
+    if (!spendStamina(5)) return;
+    db.run('UPDATE inventory SET qty = qty - 1 WHERE item_id = "ITEM_COMPOST"');
+    db.run('UPDATE plots SET om = MIN(100, om + 20), nitrogen = MIN(100, nitrogen + 20), crop_stage = "Thriving" WHERE plot_id = ?', [plotId]);
+    logMsg('Top-dressed the Volunteer Cherry Tomato with Black Gold Compost—it bounced back to Thriving!', 'Healthy soil biology unlocks legacy genetics left in the garden.');
+  } else if (mode === 'sniff_catmint') {
+    if (!spendStamina(2)) return;
+    db.run('UPDATE cats SET debuff = "Catmint Distraction", debuff_turns = 2 WHERE cat_id = ?', [activeCat]);
+    logMsg('Rolled in the Catmint! Calm Focus gained, but Distractible debuff active (35% chance to flop on next action).', 'Catmint attracts pollinators, though felines struggle to walk past without lying on it.');
+  }
+  saveDB(); render();
+}
+
+function craftItem(recipe) {
+  if (recipe === 'yarrow_poultice') {
+    const y = qOne('SELECT qty FROM inventory WHERE item_id = "ITEM_YARROW"').qty;
+    if (y < 1) return logMsg('Need 1 Wild Yarrow sprig (explore the Zone 5 Dead Hedge).');
+    if (!spendStamina(4)) return;
+    db.run('UPDATE inventory SET qty = qty - 1 WHERE item_id = "ITEM_YARROW"');
+    db.run('UPDATE cats SET debuff = "None", debuff_turns = 0, stamina = MIN(max_stamina, stamina + 10) WHERE cat_id = ?', [activeCat]);
+    logMsg('Doc brewed a Yarrow Healing Poultice! Cleared active debuffs and restored +10 Stamina.', 'Yarrow (Achillea millefolium) is a classic apothecary herb and dynamic mineral accumulator.');
+  }
+  saveDB(); render();
+}
+
+function grazeKibble() {
+  const gs = qOne('SELECT * FROM game_state WHERE id = 1');
+  if (gs.kibble_grazes >= 2) return logMsg('Dry kibble bowl is empty for today! Serve Wet Food to end the day.');
+  db.run('UPDATE game_state SET kibble_grazes = kibble_grazes + 1 WHERE id = 1');
+  db.run('UPDATE cats SET stamina = MIN(max_stamina, stamina + 15)');
+  logMsg('All four cats grazed on dry kibble (+15 Stamina each).');
+  saveDB(); render();
+}
+
+function serveWetFood() {
+  db.run('UPDATE game_state SET day = day + 1, kibble_grazes = 0 WHERE id = 1');
+  db.run('UPDATE cats SET stamina = max_stamina, debuff_turns = MAX(0, debuff_turns - 1)');
+  db.run('UPDATE cats SET debuff = "None" WHERE debuff_turns = 0');
+  db.run('UPDATE inventory SET qty = qty + 1 WHERE item_id IN ("ITEM_LEAF_LITTER", "ITEM_CLOVER_GREENS")');
+  const day = qOne('SELECT day FROM game_state WHERE id = 1').day;
+  logMsg(`Wet food served! Evening settles over the 0.33-acre lot. Dawn of Spring Day ${day}: all cats rested, +1 Leaf Litter & +1 Clover regrew.`);
+  saveDB(); render();
+}
+
+function runCustomSql() {
+  const sql = document.getElementById('sql-input').value;
+  try {
+    const res = db.exec(sql);
+    lastSqlResult = res.length ? JSON.stringify(res[0], null, 2) : 'Query executed (0 rows returned).';
+    saveDB(); render();
+  } catch (e) {
+    lastSqlResult = 'SQL Error: ' + e.message;
+    render();
+  }
+}
+
+function render() {
+  const gs = qOne('SELECT * FROM game_state WHERE id = 1');
+  document.getElementById('hud-header').innerHTML = `
+    <div class="top-row"><span>Spring — Day ${gs.day}</span><span>Kibble Grazes: ${gs.kibble_grazes}/2</span></div>
+    <div class="sub-row">${gs.weather_note} ${gs.cookbook_found ? '📖 <b>Almanac Found!</b>' : ''}</div>
+  `;
+
+  const cats = qAll('SELECT * FROM cats');
+  document.getElementById('cat-bar').innerHTML = cats.map(c => `
+    <div class="cat-btn ${c.cat_id === activeCat ? 'active' : ''}" onclick="activeCat='${c.cat_id}';render()">
+      <b>${c.name}</b>
+      <span>⚡${c.stamina}/${c.max_stamina}</span>
+      <span style="color:#a7b39e">${c.debuff !== 'None' ? '🌀' : c.coat.split(' ')[0]}</span>
+    </div>
+  `).join('');
+
+  const box = document.getElementById('view-container');
+  if (activeTab === 'yard') {
+    const lms = qAll('SELECT * FROM landmarks');
+    box.innerHTML = lms.map(l => `
+      <div class="card">
+        <h3>${l.name} <span class="badge">${l.fog_cleared ? l.state : 'Fog of Neglect'}</span></h3>
+        <div class="meta">${l.zone} — ${l.fog_cleared ? l.desc : 'Unexplored overgrown corner of the yard.'}</div>
+        <div class="btn-grid">
+          ${!l.fog_cleared ? `<button class="act full" onclick="scoutLandmark('${l.landmark_id}')">Clear Fog & Scout (-6 ⚡)</button>` : ''}
+          ${l.fog_cleared && l.landmark_id === 'LM_FIRE_PIT' && l.state === 'Overgrown' ? `<button class="act full" onclick="workLandmark('LM_FIRE_PIT','clear')">Clear Fire Pit Brush (-8 ⚡)</button>` : ''}
+          ${l.fog_cleared && l.landmark_id === 'LM_FIRE_PIT' && l.state === 'Cleared' ? `<button class="act full" onclick="workLandmark('LM_FIRE_PIT','biochar')">Pyrolysis Biochar Burn (-10 ⚡, 2 Browns)</button>` : ''}
+          ${l.fog_cleared && l.landmark_id === 'LM_COMPOST' && l.state === 'Collapsed' ? `<button class="act full" onclick="workLandmark('LM_COMPOST','rebuild')">Rebuild Compost Bay (-10 ⚡, 4 Slats)</button>` : ''}
+          ${l.fog_cleared && l.landmark_id === 'LM_COMPOST' && l.state === 'Rebuilt' ? `<button class="act full" onclick="workLandmark('LM_COMPOST','brew')">Balance Browns & Greens (-8 ⚡)</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+  } else if (activeTab === 'plots') {
+    const plots = qAll('SELECT * FROM plots');
+    box.innerHTML = plots.map(p => `
+      <div class="card">
+        <h3>${p.plot_id}: ${p.crop_name} <span class="badge">${p.crop_stage}</span></h3>
+        <div class="meta">${p.zone} • ${p.soil_type} • OM: ${p.om}% • N: ${p.nitrogen} • Compaction: ${p.compaction}% • Last Family: ${p.last_family}</div>
+        <div class="btn-grid">
+          <button class="act" onclick="plotAction('${p.plot_id}','inspect')">Paw-Test Soil (-2 ⚡)</button>
+          ${p.crop_stage === 'Dead' ? `
+            <button class="act" onclick="plotAction('${p.plot_id}','chop')">Chop & Drop (-6 ⚡)</button>
+            <button class="act" onclick="plotAction('${p.plot_id}','rip')">Rip Out Roots (-12 ⚡)</button>
+          ` : ''}
+          ${p.crop_stage === 'Empty' ? `<button class="act" onclick="plotAction('${p.plot_id}','plant_taproot')">Plant Taproot + Clover (-6 ⚡)</button>` : ''}
+          ${p.plot_id === 'PLOT_1' && p.crop_stage === 'Stressed' ? `<button class="act" onclick="plotAction('${p.plot_id}','feed_tomato')">Feed Compost (-5 ⚡)</button>` : ''}
+          ${p.plot_id === 'PLOT_3' ? `<button class="act" onclick="plotAction('${p.plot_id}','sniff_catmint')">Sniff Catmint (-2 ⚡)</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+  } else if (activeTab === 'craft') {
+    const items = qAll('SELECT * FROM inventory');
+    box.innerHTML = `
+      <div class="card">
+        <h3>Apothecary & Salvage Actions</h3>
+        <div class="btn-grid">
+          <button class="act full" onclick="craftItem('yarrow_poultice')">Brew Yarrow Poultice (-4 ⚡, 1 Yarrow — Cures Debuffs)</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Homestead Stash (SQLite Inventory)</h3>
+        ${items.map(i => `<div class="meta" style="display:flex;justify-content:space-between"><span>${i.name} (${i.cat})</span><b>x${i.qty}</b></div>`).join('')}
+      </div>
+    `;
+  } else if (activeTab === 'skills') {
+    const skills = qAll('SELECT * FROM sub_skills');
+    box.innerHTML = skills.map(s => `
+      <div class="card">
+        <h3>Principle ${s.principle}: ${s.name} <span class="badge">Rank ${s.rank} (${s.count}/${s.target})</span></h3>
+        <div class="meta">Rank I Bonus: ${s.bonus}</div>
+      </div>
+    `).join('') + `
+      <div class="card">
+        <h3>Live SQLite Inspector</h3>
+        <textarea id="sql-input" class="sql-in" rows="2">SELECT plot_id, soil_type, om, compaction, crop_stage FROM plots;</textarea>
+        <button class="act full" onclick="runCustomSql()">Run SQL Query</button>
+        <pre class="sql-out">${lastSqlResult}</pre>
+      </div>
+    `;
+  }
+}
+</script>
+</body>
+</html>
