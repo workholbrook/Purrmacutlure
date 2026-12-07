@@ -1,9 +1,9 @@
 /* ==========================================================================
- * Purr-maculture v5.2.1-spring-mvp — Content, 14-Day Reactive Arc & Flora Data
+ * Purr-maculture v5.3.0-spring-mvp — Content, 14-Day Reactive Arc & Flora Data
  * ========================================================================== */
 window.PURR_SPRING_DATA = {
-  version: '5.2.1-spring-mvp',
-  schemaVersion: '5.2.1',
+  version: '5.3.0-spring-mvp',
+  schemaVersion: '5.3',
 
   weatherPool: [
     { id: 'WX_DEW', bird: 'Robin', text: 'Robin Report: "Cool dewy morning—ideal for paw-testing beds and loosening clay!"', waterDelta: 4 },
@@ -15,7 +15,7 @@ window.PURR_SPRING_DATA = {
   /* Seasonal Midwest Flora, Companions & Multi-Year Teasers */
   cropsAndFlora: [
     { cropId: 'CROP_EMPTY', name: 'Open Mulch Bed', family: 'None', role: 'Empty', sprite: 'crop_empty', seedId: null, harvestId: null, harvestQty: 0, perennial: 0, nD: 0, pD: 0, kD: 0, clayD: 0, needN: 0, needP: 0, needK: 0, maxClay: 100, needWater: 0, seasonNote: 'Ready for planting or cover-crop rotation.' },
-    { cropId: 'CROP_WEEDY', name: 'Wild Yard Patch (Dandelion, Clover & Creeping Charlie)', family: 'Mixed', role: 'Wild', sprite: 'crop_weedy', seedId: null, harvestId: null, harvestQty: 0, perennial: 0, nD: 0, pD: 0, kD: 0, clayD: 0, needN: 0, needP: 0, needK: 0, maxClay: 100, needWater: 0, seasonNote: 'Spring weeds and spent stalks protect bare soil—Chop & Drop keeps roots alive!' },
+    { cropId: 'CROP_WEEDY', name: 'Wild Yard Patch (Dandelion, Clover & Creeping Charlie)', family: 'Mixed', role: 'Wild', sprite: 'crop_weedy', seedId: null, harvestId: null, harvestQty: 0, perennial: 0, nD: 0, pD: 0, kD: 0, clayD: 0, needN: 0, needP: 0, needK: 0, maxClay: 100, needWater: 0, seasonNote: 'Spring weeds protect bare soil—Chop & Drop keeps roots alive!' },
     { cropId: 'CROP_TOMATO', name: 'Volunteer Cherry Tomato', family: 'Nightshade', role: 'Heavy Feeder', sprite: 'crop_tomato', seedId: 'ITEM_SEED_TOMATO', harvestId: 'ITEM_TOMATO', harvestQty: 3, perennial: 0, nD: -8, pD: -6, kD: -6, clayD: 0, needN: 55, needP: 45, needK: 50, maxClay: 35, needWater: 55, seasonNote: 'Legacy heirloom surviving from last summer.' },
     { cropId: 'CROP_PEPPER', name: 'Sweet Bell Peppers', family: 'Nightshade', role: 'Heavy Feeder', sprite: 'crop_pepper', seedId: 'ITEM_SEED_PEPPER', harvestId: 'ITEM_PEPPER', harvestQty: 3, perennial: 0, nD: -6, pD: -6, kD: -6, clayD: 0, needN: 50, needP: 45, needK: 48, maxClay: 36, needWater: 50, seasonNote: 'Loves warm spring beds paired with Nasturtium borders.' },
     { cropId: 'CROP_LOOFAH', name: 'Climbing Loofah Gourd', family: 'Cucurbit', role: 'Vining Trellis', sprite: 'crop_loofah', seedId: 'ITEM_SEED_LOOFAH', harvestId: 'ITEM_LOOFAH_GOURD', harvestQty: 2, perennial: 0, nD: -5, pD: -5, kD: -5, clayD: 0, needN: 48, needP: 42, needK: 45, maxClay: 38, needWater: 55, seasonNote: 'Spring vines set gourds; later drying creates household scrubbers for humans!' },
@@ -29,7 +29,7 @@ window.PURR_SPRING_DATA = {
   floraGuide: [
     { id: 'FG_DANDELION', name: 'Dandelion', window: 'Spring (Active)', status: 'Active', desc: 'Young spring greens & deep clay-busting taproots. Unopened flower buds will be saved in future years for homemade capers.' },
     { id: 'FG_CLOVER', name: 'Red & White Clover', window: 'Spring–Autumn', status: 'Active', desc: 'Fixes atmospheric nitrogen into root nodules and blankets bare soil.' },
-    { id: 'FG_PLANTAIN', name: 'Broadleaf Plantain', window: 'Spring–Summer', status: 'Active', desc: 'Tough-soil pioneer; soothing leaf poultice for minor scrapes and tummy upset.' },
+    { id: 'FG_PLANTAIN', name: 'Broadleaf Plantain', window: 'Spring–Summer', status: 'Active', desc: 'Tough-soil pioneer; soothing leaf poultice for minor scrapes and stings.' },
     { id: 'FG_PURSLANE', name: 'Purslane', window: 'Late Spring–Summer', status: 'Next Step', desc: 'Succulent living mulch rich in omega-3s that shades soil as temperatures warm.' },
     { id: 'FG_CHARLIE', name: 'Creeping Charlie', window: 'Spring (Manage Carefully)', status: 'Active', desc: 'Aggressive mint-family spreader—rip-out breaks nodes and spreads it faster; shade & smother instead!' },
     { id: 'FG_BURDOCK', name: 'Burdock', window: 'Spring (1st-Year Root)', status: 'Active', desc: 'Deep biennial taproot mining subsoil minerals; watch out for velcro burrs later!' },
@@ -41,7 +41,6 @@ window.PURR_SPRING_DATA = {
   branches: {
     DORA_RISKY_FIND: {
       id: 'DORA_RISKY_FIND',
-      reqCat: 'CAT_DORA',
       title: '🐾 Dora’s Curled-Tail Discovery!',
       body: 'While scouting the damp garden edge, 1-year-old Dora spots a speckled toadstool and an unfamiliar bitter sprout tucked beside a moss patch. Her tail curls excitedly over her back—what does she do?',
       choices: [
@@ -54,7 +53,7 @@ window.PURR_SPRING_DATA = {
           staminaCost: 2,
           tone: 'warn',
           resultTitle: '🤢 Uh-oh—Tummy Rumbling!',
-          resultBody: 'Dora took a curious nibble and immediately made a squinty face—mild bitter upset (+1⚡ action cost until cured)! Brew soothing Plantain or Yarrow Tea in Stash to settle her stomach.',
+          resultBody: 'Dora took a curious nibble and immediately made a squinty face—mild bitter upset! Doc & Hope need to brew soothing Plantain & Yarrow Tea to settle her stomach.',
           tip: 'New Principle Rule: Never taste an unknown sprout or fungus before checking with Doc or Hope!',
           grantItem: null,
           grantQty: 0,
@@ -70,7 +69,7 @@ window.PURR_SPRING_DATA = {
           staminaCost: 2,
           tone: 'story',
           resultTitle: '🧠 Smart Observation!',
-          resultBody: 'Dora chirped for backup. Hope identified harmless spring moss, soothing Broadleaf Plantain, and a bitter look-alike sprout to leave strictly alone!',
+          resultBody: 'Dora chirped for Doc and Hope. Doc identified harmless spring moss, edible Broadleaf Plantain, and a toxic look-alike sprout to leave strictly alone!',
           tip: 'Principle 1 (Observe & Interact): Pausing to identify plants keeps the whole crew safe.',
           grantItem: 'ITEM_PLANTAIN',
           grantQty: 2,
@@ -82,9 +81,8 @@ window.PURR_SPRING_DATA = {
 
     TREEGLE_CHARLIE_CLASH: {
       id: 'TREEGLE_CHARLIE_CLASH',
-      reqCat: 'CAT_TREEGLE',
       title: '💪 Treegle vs. Creeping Charlie',
-      body: 'Treegle (2, formerly a dumpster-foraging street survivor) flexes his white boots over a thick mat of Creeping Charlie invading Bed 2. He wants to yank every runner out by force—or pause and ask Hope & Doc.',
+      body: 'Treegle (2, formerly a dumpster-foraging street survivor) flexes his white boots over a thick mat of Creeping Charlie invading Bed 2. He wants to yank every runner out by force—or pause and ask Doc & Hope.',
       choices: [
         {
           id: 'TREEGLE_RIP',
@@ -95,7 +93,7 @@ window.PURR_SPRING_DATA = {
           staminaCost: 5,
           tone: 'warn',
           resultTitle: '🌿 Broken Nodes Spread Faster!',
-          resultBody: 'Treegle muscled out a huge pile (+2 Dry Leaves), but snapped tiny Creeping Charlie stem nodes back into the clay—compaction rose (+8%) and Nitrogen dipped (-5)!',
+          resultBody: 'Treegle muscled out a huge pile (+2 Dry Leaves), but snapped dozens of tiny Creeping Charlie stem nodes back into the clay—compaction rose (+8%) and runners will bounce back stronger!',
           tip: 'Creeping Charlie roots at every leaf node; ripping leaves fragments behind while tearing fungal threads.',
           grantItem: 'ITEM_LEAVES',
           grantQty: 2,
@@ -112,7 +110,7 @@ window.PURR_SPRING_DATA = {
           staminaCost: 3,
           tone: 'good',
           resultTitle: '🛡️ Sheet-Mulch & Border Strategy!',
-          resultBody: 'Hope showed Treegle how to slice runners flat, lay leaf mulch, and border the bed with Clover—loosening clay (-6%), boosting Nitrogen (+6), and saving +2 Clover!',
+          resultBody: 'Hope and Doc showed Treegle how to slice the runners flat, lay Dry Leaves mulch, and border the bed with Nasturtium and Clover—reducing clay compaction (-6%) and harvesting Plantain & Clover!',
           tip: 'Work with nature: smothering and out-competing aggressive spreaders beats brute-force pulling.',
           grantItem: 'ITEM_CLOVER',
           grantQty: 2,
@@ -124,7 +122,7 @@ window.PURR_SPRING_DATA = {
     }
   },
 
-  /* 14-Day Reactive Spring Morning Story Beats */
+  /* 14-Day Reactive Morning Story Beats */
   storyBeats: [
     {
       id: 'BEAT_D1', minDay: 1, maxDay: 1, priority: 100, reqFlag: null, forbidFlag: 'BEAT_D1_DONE',
@@ -134,84 +132,84 @@ window.PURR_SPRING_DATA = {
       branchId: null
     },
     {
-      id: 'BEAT_D2', minDay: 2, maxDay: 12, priority: 95, reqFlag: 'GARDEN_CLEARED', forbidFlag: 'BEAT_D2_DONE',
+      id: 'BEAT_D2', minDay: 2, maxDay: 3, priority: 95, reqFlag: 'GARDEN_CLEARED', forbidFlag: 'BEAT_D2_DONE',
       bird: 'Robin', weather: 'Robin Report: "Soft breeze—Dora’s curled tail is twitching to scout the foggy corners!"',
-      title: '🧭 Dora Scouts the Backyard',
-      body: 'With Dora (1) awake and curious, the tangled Dead Hedge, blocked Fire Pit, and broken Compost Bin await scouting. Keep an eye on what Dora sniffs along the mossy garden border!',
+      title: '🧭 Day 2: Dora Scouts the Backyard',
+      body: 'With Dora (1) awake and curious, the tangled Back Hedge, blocked Fire Pit, and broken Compost Bin await scouting. Keep an eye on what Dora sniffs along the mossy garden border!',
       branchId: 'DORA_RISKY_FIND'
     },
     {
-      id: 'BEAT_D3_REMEDY', minDay: 2, maxDay: 13, priority: 98, reqFlag: 'DORA_ATE_RISKY', forbidFlag: 'DORA_CURED',
-      bird: 'Mourning Dove', weather: 'Mourning Dove Note: "Gentle morning—apothecary herbs will settle Dora’s tummy."',
-      title: '🍵 Apothecary Remedy Needed',
-      body: 'Dora is still sluggish from her risky nibble. Gather Plantain or Wild Yarrow and brew Remedy Tea in the Stash tab to restore her bounce!',
+      id: 'BEAT_D3_REMEDY', minDay: 3, maxDay: 5, priority: 98, reqFlag: 'DORA_ATE_RISKY', forbidFlag: 'DORA_CURED',
+      bird: 'Mourning Dove', weather: 'Mourning Dove Note: "Gentle morning—Doc’s apothecary herbs will settle Dora’s tummy."',
+      title: '🍵 Day 3: Apothecary Remedy Needed',
+      body: 'Dora is still a bit sluggish from her risky nibble yesterday. Gather Plantain or Wild Yarrow and brew Remedy Tea in the Stash tab to restore her bounce!',
       branchId: null
     },
     {
-      id: 'BEAT_D4', minDay: 2, maxDay: 13, priority: 93, reqFlag: 'TREEGLE_UNLOCKED', forbidFlag: 'BEAT_D4_DONE',
+      id: 'BEAT_D4', minDay: 3, maxDay: 5, priority: 90, reqFlag: 'TREEGLE_UNLOCKED', forbidFlag: 'BEAT_D4_DONE',
       bird: 'Blue Jay', weather: 'Blue Jay Dispatch: "Heavy cedar boards and wet limbs are no match for Treegle’s white boots!"',
-      title: '💪 Heavy Lifting & The Creeping Charlie Fork',
-      body: 'Treegle (2) has arrived! He can haul heavy brush for Cedar Boards, clear the Fire Pit, and rebuild the Compost Bin—and he just spotted a thick mat of Creeping Charlie in Bed 2.',
+      title: '💪 Day 4: Heavy Lifting & The Creeping Charlie Fork',
+      body: 'Treegle (2) has arrived! He can haul heavy brush for Cedar Boards, clear the Fire Pit, and rebuild the Compost Bin—but first he spots a thick carpet of Creeping Charlie in Bed 2.',
       branchId: 'TREEGLE_CHARLIE_CLASH'
     },
     {
-      id: 'BEAT_D5', minDay: 3, maxDay: 13, priority: 89, reqFlag: 'COMPOST_FIXED', forbidFlag: 'BEAT_D5_DONE',
+      id: 'BEAT_D5', minDay: 5, maxDay: 7, priority: 88, reqFlag: 'COMPOST_FIXED', forbidFlag: 'BEAT_D5_DONE',
       bird: 'Cardinal', weather: 'Cardinal Call: "Warm sun on the new Cedar Compost Bin—time to layer Browns and Greens!"',
-      title: '♻️ Compost Curing & 3-Step Biochar',
-      body: 'With the Cedar Compost Bin rebuilt (and Doc on the crew!), layer Browns & Greens to cure Rich Compost overnight and run the 3-step Biochar burn at the Fire Pit!',
+      title: '♻️ Day 5: First-Time Lesson — Compost & Biochar',
+      body: 'With the Cedar Compost Bin rebuilt (and the Pocket Guide recovered), Doc & Treegle can start curing Rich Compost overnight and running the 3-step Biochar burn at the Fire Pit!',
       branchId: null
     },
     {
-      id: 'BEAT_D6', minDay: 4, maxDay: 13, priority: 87, reqFlag: 'TOMATO_READY', forbidFlag: 'BEAT_D6_DONE',
+      id: 'BEAT_D6', minDay: 6, maxDay: 8, priority: 85, reqFlag: 'TOMATO_READY', forbidFlag: 'BEAT_D6_DONE',
       bird: 'Robin', weather: 'Robin Report: "Bright blossoms on the Volunteer Cherry Tomato—great day to plant Loofah & Peppers!"',
-      title: '🌱 Expanding the Spring Guilds',
+      title: '🌱 Day 6: Expanding the Spring Guilds',
       body: 'The Volunteer Cherry Tomato is thriving! Open beds are ready for Climbing Loofah Gourds, Sweet Bell Peppers, and Nasturtium companion borders.',
       branchId: null
     },
     {
-      id: 'BEAT_D7', minDay: 7, maxDay: 7, priority: 82, reqFlag: null, forbidFlag: 'BEAT_D7_DONE',
+      id: 'BEAT_D7', minDay: 7, maxDay: 8, priority: 80, reqFlag: null, forbidFlag: 'BEAT_D7_DONE',
       bird: 'Blue Jay', weather: 'Blue Jay Dispatch: "Clouds gathering west—check soil moisture and biochar sponges before tomorrow’s rain!"',
       title: '⛅ Day 7: Mid-Spring Yard Check-In',
-      body: 'One week into Spring! Check N-P-K levels across your beds and tuck Biochar into the clay before tomorrow’s soaking rain.',
+      body: 'One week into Spring! Doc checks N-P-K levels across all three beds while Hope reviews which crew specialist should handle today’s heavy vs. nimble tasks.',
       branchId: null
     },
     {
-      id: 'BEAT_D8', minDay: 8, maxDay: 8, priority: 94, reqFlag: null, forbidFlag: 'BEAT_D8_DONE',
+      id: 'BEAT_D8', minDay: 8, maxDay: 9, priority: 92, reqFlag: null, forbidFlag: 'BEAT_D8_DONE',
       bird: 'Blue Jay', weather: 'Blue Jay Dispatch: "Steady April rain soaking the 0.33-acre lot—Biochar beds hold nutrients tight!"',
       title: '🌧️ Day 8: April Showers & Biochar Payoff',
-      body: 'Warm spring rain drenches the yard! Beds amended with Biochar hold moisture and Nitrogen cleanly, while unamended clay loses a bit of runoff.',
+      body: 'Warm spring rain drenches the yard! Beds amended with Biochar and mulch hold moisture and nitrogen, while bare clay beds run slick.',
       branchId: null
     },
     {
-      id: 'BEAT_D9', minDay: 9, maxDay: 9, priority: 84, reqFlag: null, forbidFlag: 'BEAT_D9_DONE',
+      id: 'BEAT_D9', minDay: 9, maxDay: 10, priority: 84, reqFlag: null, forbidFlag: 'BEAT_D9_DONE',
       bird: 'Cardinal', weather: 'Cardinal Call: "Post-rain sunshine—weeds, dandelion greens, and clover are surging!"',
       title: '🌼 Day 9: Dandelions, Burdock & Living Mulch',
-      body: 'Spring rains woke up Dandelions, Broadleaf Plantain, and Clover along the sunny edges. Chop & Drop keeps mineral-rich roots feeding the soil.',
+      body: 'Spring rains woke up Dandelions, Broadleaf Plantain, and Burdock along the sunny edges. Chop & Drop keeps their mineral-rich roots feeding the soil.',
       branchId: null
     },
     {
-      id: 'BEAT_D10', minDay: 10, maxDay: 10, priority: 86, reqFlag: null, forbidFlag: 'BEAT_D10_DONE',
+      id: 'BEAT_D10', minDay: 10, maxDay: 11, priority: 86, reqFlag: null, forbidFlag: 'BEAT_D10_DONE',
       bird: 'Robin', weather: 'Robin Report: "Pollinators buzzing around Nasturtium and Catmint—avoid planting same families twice!"',
       title: '🔄 Day 10: Botanical Crop Rotation',
-      body: 'Rotating plant families (Legume-Aster → Nightshade → Cucurbit/Brassica) adds a free +10 Nitrogen bonus and keeps soil pests guessing.',
+      body: 'Doc reminds the crew: rotating plant families (Legume-Aster → Nightshade → Cucurbit/Brassica) boosts Nitrogen (+10 N) and keeps soil pests guessing.',
       branchId: null
     },
     {
-      id: 'BEAT_D11', minDay: 11, maxDay: 11, priority: 84, reqFlag: null, forbidFlag: 'BEAT_D11_DONE',
+      id: 'BEAT_D11', minDay: 11, maxDay: 12, priority: 82, reqFlag: null, forbidFlag: 'BEAT_D11_DONE',
       bird: 'Mourning Dove', weather: 'Mourning Dove Note: "Loofah tendrils are reaching for the fence—harvested crops energize the whole crew!"',
       title: '🧽 Day 11: Loofah Vines & Caretaker Foresight',
-      body: 'Climbing Loofah vines are setting gourds! Curing gourds later gives the crew natural sponges to help keep the house and humans clean.',
+      body: 'Dora inspects the climbing Loofah vines. Growing and drying gourds now will later give the crew natural sponges to help keep the house and humans clean!',
       branchId: null
     },
     {
       id: 'BEAT_D12', minDay: 12, maxDay: 12, priority: 90, reqFlag: null, forbidFlag: 'BEAT_D12_DONE',
-      bird: 'Robin', weather: 'Robin Report: "Warm golden morning—spring fruits and greens are ready to gather!"',
-      title: '🍅 Day 12: Peak Spring Harvests',
-      body: 'Ripe Cherry Tomatoes, crisp Frost Kale, and Sweet Peppers reward the crew’s soil care, saving a fresh seed on every harvest.',
+      bird: 'Robin', weather: 'Robin Report: "Warm golden morning—first spring fruits and greens are ready to gather!"',
+      title: '🍅 Day 12: First Spring Harvests',
+      body: 'Ripe Cherry Tomatoes, crisp Frost Kale, and fragrant herbs reward the crew’s soil stewardship. Save seeds on every harvest to keep the cycle self-sustaining.',
       branchId: null
     },
     {
-      id: 'BEAT_D13', minDay: 13, maxDay: 13, priority: 96, reqFlag: null, forbidFlag: 'BEAT_D13_DONE',
+      id: 'BEAT_D13', minDay: 13, maxDay: 13, priority: 92, reqFlag: null, forbidFlag: 'BEAT_D13_DONE',
       bird: 'Mourning Dove', weather: 'Mourning Dove Note: "Curtains stay drawn in Zone 0 today—humans are deep inside their VR simulation."',
       title: '🥽 Day 13: Quiet Windows in Zone 0',
       body: 'Inside the house, glowing VR visors keep the humans absorbed past noon—only 1 Dry Kibble refill was left out today. Homegrown harvests and herbal teas keep the crew strong!',
@@ -221,17 +219,17 @@ window.PURR_SPRING_DATA = {
       id: 'BEAT_D14', minDay: 14, maxDay: 14, priority: 100, reqFlag: null, forbidFlag: 'BEAT_D14_DONE',
       bird: 'All Yard Birds', weather: 'Yard Chorus: "Golden twilight over a restored Midwest homestead—Spring Finale!"',
       title: '🎂 Day 14: Hope’s 11th Birthday & Spring Finale',
-      body: 'On the final day of Spring, the crew celebrates Hope’s 11th birthday on the East Porch with fresh catmint, soft purrs from Doc, chin rubs for Treegle, and a cozy evening basket ride for Dora. End the day with Wet Food for your Season 1 Recap!',
+      body: 'On the final day of Spring, the crew celebrates Hope’s 11th birthday on the East Porch with fresh catmint, soft puppy-cat purrs from Doc, chin rubs for Treegle, and a cozy evening basket ride for Dora. End the day with Wet Food to view your Season 1 Recap!',
       branchId: null
     }
   ],
 
-  /* Randomized Yard Vignettes (Filtered dynamically to unlocked cats) */
+  /* Randomized Yard Vignettes */
   randomVignettes: [
-    { id: 'VIG_HOPE_SUNBEAM', catId: 'CAT_HOPE', title: '☀️ Tuxedo Sunbeam Audit', body: 'Hope inspected the beds, approved the mulch, and claimed the warmest square inch of the porch rail.', bonusCatId: 'CAT_HOPE', grantItem: null, label: '+1⚡ Hope' },
-    { id: 'VIG_ROBIN_TIP', catId: null, title: '🐦 Robin’s Worm Report', body: 'A plump robin hopped along the garden border, pointing out earthworms thriving under damp clover.', bonusCatId: null, grantItem: 'ITEM_CLOVER', label: '+1 Clover' },
-    { id: 'VIG_DORA_TAIL', catId: 'CAT_DORA', title: '🌀 Curled-Tail Patrol', body: 'Dora trotted down the garden path with her tail curled tightly over her spine, proudly presenting a dry oak leaf like a trophy.', bonusCatId: null, grantItem: 'ITEM_LEAVES', label: '+1 Dry Leaves' },
-    { id: 'VIG_TREEGLE_CHIPS', catId: 'CAT_TREEGLE', title: '🌮 Tortilla-Chip Radar', body: 'Former dumpster-forager Treegle paused mid-stretch, ears locked toward the kitchen window at the faint crinkle of a chip bag.', bonusCatId: 'CAT_TREEGLE', grantItem: null, label: '+1⚡ Treegle' },
-    { id: 'VIG_DOC_OPERA', catId: 'CAT_DOC', title: '🎭 Doc’s Half-Full Bowl Opera', body: 'Soft-voiced Doc sat beside a kibble bowl that was still half full and sang a squeaky-hoarse aria until Hope gave him a head-bonk.', bonusCatId: 'CAT_DOC', grantItem: null, label: '+1⚡ Doc' }
+    { id: 'VIG_DOC_OPERA', cat: 'Doc', title: '🎭 Doc’s Empty-Bowl Opera', body: 'Soft-voiced Doc sat beside a kibble bowl that was still half full and delivered a dramatic, squeaky-hoarse aria until Hope gave him a head-bonk.', delta: '+1⚡ Doc' },
+    { id: 'VIG_DORA_TAIL', cat: 'Dora', title: '🌀 Curled-Tail Patrol', body: 'Dora trotted down the garden path with her tail curled tightly over her spine, proudly presenting a dry oak leaf like a trophy.', delta: '+1 Dry Leaves' },
+    { id: 'VIG_TREEGLE_CHIPS', cat: 'Treegle', title: '🌮 Tortilla-Chip Radar', body: 'Former dumpster-forager Treegle paused mid-haul, ears locked toward the kitchen window at the faint crinkle of a tortilla chip bag.', delta: '+1⚡ Treegle' },
+    { id: 'VIG_HOPE_SUNBEAM', cat: 'Hope', title: '☀️ Tuxedo Sunbeam Audit', body: 'Hope inspected all three beds, approved the mulch thickness, and claimed the warmest square inch of the porch rail.', delta: '+1⚡ Hope' },
+    { id: 'VIG_ROBIN_TIP', cat: 'Crew', title: '🐦 Robin’s Worm Report', body: 'A plump robin hopped along the compost slats, pointing out earthworms thriving under the damp leaf mulch.', delta: '+1 Green Clover' }
   ]
 };
