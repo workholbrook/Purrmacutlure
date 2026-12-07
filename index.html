@@ -1,41 +1,76 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Purr-maculture: Homestead Crew (v5.1)</title>
-  <!-- Google Font (Inter), Tailwind CSS, and proven cdnjs sql.js WASM loader -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Purr-maculture: Homestead Crew (v5.2.1-spring-mvp)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script src="./spring-data.js"></script>
   <style>
-    :root { --bg:#182016; --card:#243021; --alt:#1c2619; --deep:#11170f; --acc:#8dc665; --ink:#132109; --warn:#ebb044; --err:#de6e6e; --sky:#6ec1d1; --txt:#f2f7ef; --mut:#adc0a4; --bdr:#384933; }
-    * { box-sizing:border-box; font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--txt); max-width:540px; margin-inline:auto; padding:8px 10px 162px; -webkit-tap-highlight-color:transparent; }
+    :root {
+      --bg:#182016; --card:#243021; --alt:#1c2619; --deep:#11170f;
+      --acc:#8dc665; --ink:#132109; --warn:#ebb044; --err:#de6e6e;
+      --sky:#6ec1d1; --txt:#f2f7ef; --mut:#adc0a4; --soft:#dce8d6; --bdr:#384933;
+    }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); max-width:540px; margin-inline:auto; padding:8px 10px 168px; -webkit-tap-highlight-color:transparent; }
+    button, textarea { font:inherit; color:inherit; }
+    .hidden { display:none !important; }
+    .row { display:flex; align-items:center; gap:8px; }
+    .row-between { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .row-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .wrap { display:flex; flex-wrap:wrap; gap:5px; }
+    .flex-1 { flex:1; min-width:0; }
+    .shrink-0 { flex-shrink:0; }
+    .trunc { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .t-sm { font-size:0.86rem; font-weight:800; }
+    .t-xs { font-size:0.75rem; line-height:1.38; }
+    .t-2xs { font-size:0.68rem; line-height:1.3; }
+    .muted { color:var(--mut); }
+    .soft { color:var(--soft); }
+    .acc { color:var(--acc); }
+    .warn-t { color:var(--warn); }
+    .sky-t { color:var(--sky); }
+
     .card { background:var(--card); border:1px solid var(--bdr); border-radius:14px; padding:11px; margin-bottom:8px; box-shadow:0 3px 10px rgba(0,0,0,0.22); }
+    .subcard { background:var(--alt); border:1px solid var(--bdr); border-radius:11px; padding:8px 9px; }
     .goal-bar { background:linear-gradient(135deg,#283a22,#1d2d25); border:1.5px solid var(--acc); border-radius:13px; padding:8px 11px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .cat-btn { background:var(--card); border:2px solid var(--bdr); border-radius:12px; padding:6px; color:var(--txt); display:flex; align-items:center; gap:6px; cursor:pointer; text-align:left; transition:transform .08s,border-color .14s; }
+    .cat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
+    @media (min-width:500px) { .cat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+    .cat-btn { background:var(--card); border:2px solid var(--bdr); border-radius:12px; padding:6px; display:flex; align-items:center; gap:6px; cursor:pointer; text-align:left; transition:transform .08s,border-color .14s; }
     .cat-btn:active { transform:scale(0.97); }
     .cat-btn.active { border-color:var(--acc); background:#2c3d26; }
     .cat-btn.locked { opacity:0.56; background:var(--alt); border-style:dashed; }
+    .stam-track { height:4px; background:var(--deep); border-radius:99px; overflow:hidden; margin-top:3px; }
+    .stam-fill { height:100%; background:var(--acc); transition:width .2s ease; }
+
+    .tab-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:8px; }
     .tab-btn { background:var(--alt); border:1px solid var(--bdr); color:var(--mut); border-radius:10px; min-height:43px; font-size:0.74rem; font-weight:800; cursor:pointer; }
     .tab-btn.active { background:var(--acc); color:var(--ink); border-color:var(--acc); }
+
     .pill { display:inline-flex; align-items:center; gap:3px; padding:2px 8px; border-radius:999px; font-size:0.67rem; font-weight:800; background:var(--alt); border:1px solid var(--bdr); color:var(--mut); white-space:nowrap; }
     .pill.good { background:#263d1e; color:#bdf494; border-color:#49723a; }
     .pill.warn { background:#3e3014; color:#ffdd87; border-color:#705825; }
     .pill.sky { background:#19353c; color:#a7f0fa; border-color:#346875; }
     .pill.err { background:#412220; color:#ffbfb8; border-color:#763e3a; }
+    .mini-btn { padding:4px 8px; border-radius:8px; font-size:0.69rem; font-weight:800; background:var(--alt); border:1px solid var(--bdr); cursor:pointer; }
+
+    .btn-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+    .span-2 { grid-column:span 2; }
     .act-btn { background:#30402b; color:var(--txt); border:1px solid #4d6445; border-radius:10px; min-height:44px; padding:7px 9px; font-size:0.75rem; font-weight:700; line-height:1.22; cursor:pointer; transition:transform .08s,background .12s; }
     .act-btn:active { background:var(--acc); color:var(--ink); transform:scale(0.98); }
     .act-btn.cta { background:var(--warn); color:#231704; border-color:#ffe298; font-weight:800; }
+    .act-btn.dim { opacity:0.58; }
+
     .plot-card { background:var(--card); border:1.5px solid var(--bdr); border-radius:14px; padding:10px 11px; margin-bottom:8px; cursor:pointer; transition:transform .08s,border-color .14s; }
     .plot-card:hover,.plot-card:active { border-color:var(--acc); transform:scale(0.99); }
     .bar-track { position:relative; height:8px; background:var(--deep); border-radius:99px; overflow:hidden; }
     .bar-fill { height:100%; border-radius:99px; transition:width .25s ease; }
     .bar-target { position:absolute; top:0; bottom:0; width:2.5px; background:#fff; box-shadow:0 0 3px #000; }
+    .diag-box { background:var(--deep); border-left:3px solid var(--sky); border-radius:8px; padding:8px; margin-bottom:10px; }
+    .divide-list > div + div { border-top:1px solid var(--bdr); }
+    .stack > * + * { margin-top:8px; }
+
     #interaction-toast { position:fixed; bottom:66px; left:0; right:0; max-width:540px; margin-inline:auto; padding:0 10px; z-index:36; display:none; }
     #interaction-toast.open { display:block; }
     .toast-inner { background:rgba(17,23,15,0.98); border:1px solid var(--bdr); border-left:4px solid var(--acc); border-radius:13px; padding:9px 11px; box-shadow:0 -5px 20px rgba(0,0,0,0.55); }
@@ -46,36 +81,48 @@
     .pulse { animation:pillPulse .4s ease-out; }
     #floating-log-pill { position:fixed; bottom:70px; right:max(12px,calc(50vw - 258px)); z-index:35; background:#23341f; color:#c9f7a6; border:1.5px solid var(--acc); border-radius:999px; padding:8px 13px; font-size:0.75rem; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,0.5); cursor:pointer; display:none; align-items:center; gap:5px; }
     #floating-log-pill.open { display:inline-flex; }
-    #log-modal,#sleep-modal { position:fixed; inset:0; z-index:55; display:none; justify-content:center; }
-    #log-modal { background:rgba(8,12,7,0.78); align-items:flex-end; }
-    #sleep-modal { background:rgba(9,14,18,0.86); backdrop-filter:blur(3px); align-items:center; padding:18px; z-index:65; }
-    #log-modal.open,#sleep-modal.open { display:flex; }
+
+    .modal-backdrop { position:fixed; inset:0; z-index:55; display:none; justify-content:center; background:rgba(8,12,7,0.84); backdrop-filter:blur(3px); }
+    #log-modal { align-items:flex-end; }
+    #sleep-modal,#branch-modal,#recap-modal { align-items:center; padding:16px; z-index:65; }
+    .modal-backdrop.open { display:flex; }
+    .drawer-sheet { background:var(--bg); border-top:2px solid var(--acc); border-radius:16px 16px 0 0; width:100%; max-width:540px; height:80vh; display:flex; flex-direction:column; padding:12px; }
+    .dialog-card { background:#1d271b; border:2px solid var(--warn); border-radius:16px; width:100%; max-width:400px; padding:16px; box-shadow:0 12px 32px rgba(0,0,0,0.6); }
+    .sleep-card { background:linear-gradient(180deg,#1b2434,#222f21); border:2px solid var(--acc); border-radius:16px; width:100%; max-width:360px; padding:16px; text-align:center; box-shadow:0 12px 32px rgba(0,0,0,0.6); }
+    .recap-card { background:linear-gradient(180deg,#23321e,#172116); border:2px solid var(--warn); border-radius:16px; width:100%; max-width:400px; padding:16px; text-align:center; box-shadow:0 12px 32px rgba(0,0,0,0.6); }
+
+    .sql-in { width:100%; background:var(--deep); color:var(--acc); border:1px solid var(--bdr); border-radius:8px; padding:8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.74rem; }
+    .sql-out { background:var(--deep); color:#dcecd5; border-radius:8px; padding:8px; margin:8px 0 0; font-size:0.69rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; overflow-x:auto; max-height:180px; white-space:pre-wrap; }
+
     #bottom-hud { position:fixed; bottom:0; left:0; right:0; max-width:540px; margin-inline:auto; background:var(--deep); border-top:1px solid var(--bdr); padding:8px 10px; display:grid; grid-template-columns:1.25fr 1fr auto; gap:6px; z-index:40; }
     .hud-btn { min-height:46px; border-radius:11px; font-size:0.74rem; font-weight:800; border:1px solid var(--bdr); padding:6px 8px; cursor:pointer; }
+    .hud-kibble { background:#2e402a; color:var(--txt); border-color:#4c6646; }
+    .hud-wet { background:var(--acc); color:var(--ink); border-color:var(--acc); }
+    .hud-reset { background:#482322; color:#ffc2be; border-color:#6f3735; padding-inline:12px; }
   </style>
 </head>
 <body>
 
-  <!-- Top Homestead Header with #boot-pill -->
-  <header id="hud-header" class="card py-2.5 px-3 mb-2">
-    <div class="flex justify-between items-center gap-2 text-sm font-extrabold">
-      <span>🌱 Purr-maculture v5.1</span>
+  <!-- Top Homestead Header -->
+  <header id="hud-header" class="card" style="padding:9px 11px;">
+    <div class="row-between t-sm">
+      <span>🌱 Purr-maculture <span class="t-2xs muted" style="font-weight:700;">v5.2.1-spring-mvp</span></span>
       <span id="boot-pill" class="pill warn">Booting SQLite...</span>
     </div>
-    <div id="weather-line" class="text-xs text-[#adc0a4] mt-1 leading-snug">Loading backyard homestead...</div>
+    <div id="weather-line" class="t-xs muted" style="margin-top:4px;">Loading 0.33-acre Midwest homestead...</div>
   </header>
 
-  <!-- Guided 5-Step Story Goal Banner -->
+  <!-- Guided Story & Daily Beat Banner -->
   <section id="goal-banner" class="goal-bar" aria-live="polite"></section>
 
   <!-- 4-Cat Crew Selector Grid -->
-  <section id="cat-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mb-2" aria-label="Cat Crew"></section>
+  <section id="cat-bar" class="cat-grid" aria-label="Cat Crew"></section>
 
   <!-- Primary Navigation Tabs -->
-  <nav class="grid grid-cols-4 gap-1.5 mb-2" aria-label="Homestead Sections">
+  <nav class="tab-grid" aria-label="Homestead Sections">
     <button class="tab-btn active" id="tab-yard" onclick="setTab('yard')">Yard</button>
     <button class="tab-btn" id="tab-plots" onclick="setTab('plots')">Soil Plots</button>
-    <button class="tab-btn" id="tab-stash" onclick="setTab('stash')">Stash</button>
+    <button class="tab-btn" id="tab-stash" onclick="setTab('stash')">Stash &amp; Flora</button>
     <button class="tab-btn" id="tab-crew" onclick="setTab('crew')">Crew &amp; SQL</button>
   </nav>
 
@@ -85,18 +132,18 @@
   <!-- Minimizable Interaction Toast Card -->
   <aside id="interaction-toast" aria-live="polite">
     <div id="toast-inner" class="toast-inner">
-      <div class="flex justify-between items-start gap-2">
-        <div class="min-w-0 flex-1">
-          <div id="toast-title" class="text-xs font-extrabold leading-tight">Ready!</div>
-          <div id="toast-body" class="text-xs text-[#dce8d6] mt-0.5 leading-snug"></div>
+      <div class="row-top">
+        <div class="flex-1">
+          <div id="toast-title" class="t-xs" style="font-weight:800;">Ready!</div>
+          <div id="toast-body" class="t-xs soft" style="margin-top:2px;"></div>
         </div>
-        <div class="flex gap-1 shrink-0">
-          <button class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-[#1c2619] border border-[#384933]" id="toast-log-btn" onclick="openLogBook()">📖 Log (0)</button>
-          <button class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-[#1c2619] border border-[#384933]" onclick="minimizePopup()" aria-label="Minimize to Log Book">✕</button>
+        <div class="row shrink-0" style="gap:4px;">
+          <button class="mini-btn" id="toast-log-btn" onclick="openLogBook()">📖 Log (0)</button>
+          <button class="mini-btn" onclick="minimizePopup()" aria-label="Minimize">✕</button>
         </div>
       </div>
-      <div id="toast-deltas" class="flex flex-wrap gap-1 mt-1.5"></div>
-      <div id="toast-tip" class="text-[11px] text-[#ebb044] mt-1 hidden"></div>
+      <div id="toast-deltas" class="wrap" style="margin-top:6px;"></div>
+      <div id="toast-tip" class="t-2xs warn-t hidden" style="margin-top:5px;"></div>
     </div>
   </aside>
 
@@ -104,47 +151,68 @@
   <button id="floating-log-pill" onclick="openLogBook()">📖 Log Book (0)</button>
 
   <!-- Full Log Book Modal -->
-  <div id="log-modal" onclick="if(event.target===this)closeLogBook()">
-    <div class="bg-[#182016] border-t-2 border-[#8dc665] rounded-t-2xl w-full max-w-[540px] h-[80vh] flex flex-col p-3">
-      <div class="flex justify-between items-center pb-2 border-b border-[#384933]">
-        <strong class="text-sm">📖 Homestead Log Book</strong>
-        <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1c2619] border border-[#384933]" onclick="closeLogBook()">Close ✕</button>
+  <div id="log-modal" class="modal-backdrop" onclick="if(event.target===this)closeLogBook()">
+    <div class="drawer-sheet">
+      <div class="row-between" style="padding-bottom:8px;border-bottom:1px solid var(--bdr);">
+        <strong class="t-sm">📖 Homestead Log Book</strong>
+        <button class="mini-btn" onclick="closeLogBook()">Close ✕</button>
       </div>
-      <div id="log-filters" class="flex gap-1.5 my-2"></div>
-      <div id="log-entries" class="flex-1 overflow-y-auto space-y-2 pb-3"></div>
+      <div id="log-filters" class="wrap" style="margin:8px 0;"></div>
+      <div id="log-entries" class="flex-1 stack" style="overflow-y:auto;padding-bottom:12px;"></div>
     </div>
   </div>
 
-  <!-- Centered "Sweet Dreams, Crew!" Wet-Food Sleep Modal -->
-  <div id="sleep-modal" onclick="if(event.target===this)closeSleepModal()">
-    <div class="bg-gradient-to-b from-[#1b2434] to-[#222f21] border-2 border-[#8dc665] rounded-2xl w-full max-w-[350px] p-4 text-center shadow-2xl">
-      <div id="sleep-art" class="flex justify-center mb-2"></div>
-      <div class="text-[11px] font-extrabold text-[#a7f0fa] uppercase tracking-wider">🌙💤 Cozy Night Rest</div>
-      <h2 class="text-base font-extrabold text-[#f2f7ef] mt-1 mb-1.5">Sweet Dreams, Crew!</h2>
-      <p class="text-xs text-[#d6e4d2] leading-relaxed mb-2.5">Full of warm wet food, the cats curl up together and purr peacefully until morning.</p>
-      <div id="sleep-highlights" class="flex flex-wrap justify-center gap-1.5 mb-3"></div>
-      <button id="sleep-start-btn" class="act-btn cta w-full text-sm" onclick="closeSleepModal()">Start Day 2 ☀️</button>
+  <!-- Branched Choice Modal -->
+  <div id="branch-modal" class="modal-backdrop">
+    <div class="dialog-card">
+      <div class="t-2xs warn-t" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;">🌿 Crew Decision Gate</div>
+      <h2 id="branch-title" style="font-size:1rem;margin:4px 0 6px;"></h2>
+      <p id="branch-body" class="t-xs soft" style="margin:0 0 12px;"></p>
+      <div id="branch-choices" class="stack"></div>
+    </div>
+  </div>
+
+  <!-- Sleep Modal -->
+  <div id="sleep-modal" class="modal-backdrop" onclick="if(event.target===this)closeSleepModal()">
+    <div class="sleep-card">
+      <div id="sleep-art" style="display:flex;justify-content:center;margin-bottom:8px;"></div>
+      <div class="t-2xs sky-t" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;">🌙💤 Cozy Night Rest</div>
+      <h2 style="font-size:1rem;margin:4px 0;">Sweet Dreams, Crew!</h2>
+      <p id="sleep-sub" class="t-xs soft" style="margin:0 0 10px;">Full of warm wet food, the cats curl up together and purr peacefully until morning.</p>
+      <div id="sleep-highlights" class="wrap" style="justify-content:center;margin-bottom:12px;"></div>
+      <button id="sleep-start-btn" class="act-btn cta" style="width:100%;" onclick="closeSleepModal()">Start Morning ☀️</button>
+    </div>
+  </div>
+
+  <!-- Day 14 Spring Season Recap Modal -->
+  <div id="recap-modal" class="modal-backdrop">
+    <div class="recap-card">
+      <div class="t-2xs warn-t" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;">🌸 Season 1 Complete</div>
+      <h2 style="font-size:1.08rem;margin:4px 0 6px;">Spring Homestead Recap!</h2>
+      <p class="t-xs soft" style="margin:0 0 10px;">Hope (11), Doc (7), Treegle (2), and Dora (1) restored the 0.33-acre yard through 14 days of Spring!</p>
+      <div id="recap-stats" class="subcard t-xs stack" style="text-align:left;background:var(--deep);margin-bottom:12px;"></div>
+      <button class="act-btn cta" style="width:100%;" onclick="closeRecapModal()">Continue into Summer Day 1 ☀️</button>
     </div>
   </div>
 
   <!-- Fixed Bottom Day-Cycle Bar -->
   <footer id="bottom-hud">
-    <button id="btn-kibble" class="hud-btn bg-[#2e402a] text-[#f2f7ef] border-[#4c6646]" onclick="grazeKibble()">Dry Kibble +6⚡ (2/2 left)</button>
-    <button class="hud-btn bg-[#8dc665] text-[#132109] border-[#8dc665]" onclick="serveWetFood()">Wet Food (End Day)</button>
-    <button id="btn-reset" class="hud-btn bg-[#482322] text-[#ffc2be] border-[#6f3735] px-3" onclick="tapReset()">Reset</button>
+    <button id="btn-kibble" class="hud-btn hud-kibble" onclick="grazeKibble()">Dry Kibble +6⚡ (2/2 left)</button>
+    <button class="hud-btn hud-wet" onclick="serveWetFood()">Wet Food (End Day)</button>
+    <button id="btn-reset" class="hud-btn hud-reset" onclick="tapReset()">Reset</button>
   </footer>
 
 <script>
 /* ==========================================================================
- * 1. COMPACT INLINE SVG ARTWORK (2-4 Crisp Vector Shapes per Icon)
+ * 1. COMPACT INLINE SVG ARTWORK (With data-sprite-key hooks)
  * ========================================================================== */
 function getSvg(k, sz = 38) {
   if (k === 'cats_sleeping') {
-    return `<svg width="136" height="84" viewBox="0 0 136 84"><rect width="136" height="84" rx="14" fill="#131c2b"/><circle cx="106" cy="20" r="9" fill="#ffe28a"/><ellipse cx="68" cy="65" rx="52" ry="13" fill="#364e30" stroke="#8dc665" stroke-width="1.5"/><ellipse cx="50" cy="57" rx="18" ry="11" fill="#252c33"/><ellipse cx="83" cy="59" rx="17" ry="10.5" fill="#ca8647"/><text x="64" y="34" fill="#a7f0fa" font-size="13" font-weight="800">zZ</text></svg>`;
+    return `<svg data-sprite-key="cats_sleeping" width="136" height="84" viewBox="0 0 136 84"><rect width="136" height="84" rx="14" fill="#131c2b"/><circle cx="106" cy="20" r="9" fill="#ffe28a"/><ellipse cx="68" cy="65" rx="52" ry="13" fill="#364e30" stroke="#8dc665" stroke-width="1.5"/><ellipse cx="50" cy="57" rx="18" ry="11" fill="#252c33"/><ellipse cx="83" cy="59" rx="17" ry="10.5" fill="#ca8647"/><text x="64" y="34" fill="#a7f0fa" font-size="13" font-weight="800">zZ</text></svg>`;
   }
   const m = {
     cat_hope: `<rect width="40" height="40" rx="10" fill="#17211a"/><polygon points="8,15 12,5 18,13" fill="#242a30"/><polygon points="32,15 28,5 22,13" fill="#242a30"/><circle cx="20" cy="23" r="11" fill="#262c32"/><circle cx="20" cy="28" r="6" fill="#f7fafc"/><circle cx="16" cy="20" r="2" fill="#95e26a"/><circle cx="24" cy="20" r="2" fill="#95e26a"/>`,
-    cat_dora: `<rect width="40" height="40" rx="10" fill="#231f15"/><polygon points="8,15 12,5 18,13" fill="#c98243"/><polygon points="32,15 28,5 22,13" fill="#c98243"/><circle cx="20" cy="22.5" r="11" fill="#db9554"/><circle cx="16" cy="21" r="2" fill="#1f1c1d"/><circle cx="24" cy="21" r="2" fill="#1f1c1d"/><rect x="13" y="31" width="14" height="4" rx="2" fill="#63bf68"/>`,
+    cat_dora: `<rect width="40" height="40" rx="10" fill="#231f15"/><polygon points="8,15 12,5 18,13" fill="#c98243"/><polygon points="32,15 28,5 22,13" fill="#c98243"/><circle cx="20" cy="22.5" r="11" fill="#db9554"/><circle cx="16" cy="21" r="2" fill="#1f1c1d"/><circle cx="24" cy="21" r="2" fill="#1f1c1d"/><path d="M29,28 Q35,20 30,15" stroke="#db9554" stroke-width="2.5" fill="none"/>`,
     cat_treegle: `<rect width="40" height="40" rx="10" fill="#1b2327"/><polygon points="7,15 11,5 18,13" fill="#7c878f"/><polygon points="33,15 29,5 22,13" fill="#7c878f"/><rect x="8" y="12" width="24" height="23" rx="10" fill="#8d98a0"/><rect x="13" y="25" width="14" height="10" rx="4" fill="#f4f7f9"/><circle cx="15.5" cy="20.5" r="2" fill="#ebb044"/><circle cx="24.5" cy="20.5" r="2" fill="#ebb044"/>`,
     cat_doc: `<rect width="40" height="40" rx="10" fill="#1c271a"/><polygon points="8,15 12,5 18,13" fill="#8b6138"/><polygon points="32,15 28,5 22,13" fill="#8b6138"/><circle cx="20" cy="23" r="11" fill="#9d7044"/><circle cx="16" cy="21" r="3" fill="none" stroke="#e9f3e7" stroke-width="1.6"/><circle cx="24" cy="21" r="3" fill="none" stroke="#e9f3e7" stroke-width="1.6"/>`,
     cat_locked: `<rect width="40" height="40" rx="10" fill="#171f16"/><circle cx="20" cy="20" r="10" fill="#293627"/><text x="20" y="24" text-anchor="middle" fill="#90a589" font-size="13" font-weight="800">?</text>`,
@@ -156,88 +224,194 @@ function getSvg(k, sz = 38) {
     lm_compost_broken: `<rect width="40" height="40" rx="10" fill="#251f18"/><rect x="6" y="23" width="27" height="5" rx="1.5" fill="#9b6c3e"/><rect x="8" y="13" width="24" height="5" rx="1.5" fill="#7d5530"/><circle cx="29" cy="11" r="3" fill="#de6e6e"/>`,
     lm_compost_fixed: `<rect width="40" height="40" rx="10" fill="#21291a"/><rect x="7" y="11" width="26" height="4.5" rx="1.2" fill="#c88d52"/><rect x="7" y="18" width="26" height="4.5" rx="1.2" fill="#ab743d"/><rect x="7" y="25" width="26" height="4.5" rx="1.2" fill="#c88d52"/>`,
     crop_tomato: `<rect width="40" height="40" rx="10" fill="#1e2d1b"/><rect x="4" y="28" width="32" height="7" rx="3" fill="#4f3723"/><path d="M20,28 L20,10" stroke="#6fd052" stroke-width="3"/><circle cx="14" cy="19" r="3.6" fill="#eb5046"/><circle cx="25" cy="17" r="3.6" fill="#eb5046"/>`,
-    crop_taproot: `<rect width="40" height="40" rx="10" fill="#1b2c1d"/><rect x="4" y="26" width="32" height="9" rx="3" fill="#4c3522"/><circle cx="20" cy="15" r="5" fill="#7ad968"/><polygon points="17,26 23,26 20,35" fill="#e46277"/>`,
+    crop_pepper: `<rect width="40" height="40" rx="10" fill="#1e2d1b"/><rect x="4" y="28" width="32" height="7" rx="3" fill="#4f3723"/><rect x="13" y="13" width="6" height="9" rx="3" fill="#f0643b"/><rect x="21" y="14" width="6" height="9" rx="3" fill="#ebb044"/>`,
+    crop_loofah: `<rect width="40" height="40" rx="10" fill="#1c2d1f"/><path d="M10,30 Q20,8 30,30" stroke="#6fd052" stroke-width="2.6" fill="none"/><ellipse cx="20" cy="19" rx="4.5" ry="8" fill="#8dc665"/>`,
+    crop_nasturtium: `<rect width="40" height="40" rx="10" fill="#272219"/><circle cx="15" cy="18" r="5" fill="#f27d38"/><circle cx="25" cy="16" r="5" fill="#ebb044"/><circle cx="20" cy="24" r="4" fill="#63bf68"/>`,
+    crop_taproot: `<rect width="40" height="40" rx="10" fill="#1b2c1d"/><rect x="4" y="26" width="32" height="9" rx="3" fill="#4c3522"/><circle cx="20" cy="15" r="5" fill="#ebb044"/><polygon points="17,26 23,26 20,35" fill="#e46277"/>`,
     crop_kale: `<rect width="40" height="40" rx="10" fill="#192a26"/><rect x="4" y="28" width="32" height="7" rx="3" fill="#4a3422"/><circle cx="16" cy="18" r="5" fill="#46a87a"/><circle cx="24" cy="18" r="5" fill="#3a9168"/>`,
     crop_catmint: `<rect width="40" height="40" rx="10" fill="#221e2d"/><rect x="4" y="28" width="32" height="7" rx="3" fill="#4f3927"/><circle cx="14" cy="15" r="3.2" fill="#bc7af7"/><circle cx="20" cy="11" r="3.5" fill="#bc7af7"/><circle cx="26" cy="15" r="3.2" fill="#bc7af7"/>`,
     crop_weedy: `<rect width="40" height="40" rx="10" fill="#2a221b"/><rect x="4" y="24" width="32" height="11" rx="3" fill="#896648"/><path d="M13,24 L10,12 M20,24 L20,10 M27,24 L30,13" stroke="#b09b63" stroke-width="2.4"/>`,
     crop_empty: `<rect width="40" height="40" rx="10" fill="#231d17"/><rect x="4" y="22" width="32" height="13" rx="4" fill="#593f29"/>`
   };
-  return `<svg width="${sz}" height="${sz}" viewBox="0 0 40 40" class="shrink-0" aria-hidden="true">${m[k] || m.lm_garden_fog}</svg>`;
+  return `<svg data-sprite-key="${esc(k)}" width="${sz}" height="${sz}" viewBox="0 0 40 40" class="shrink-0" aria-hidden="true">${m[k] || m.lm_garden_fog}</svg>`;
 }
 
 /* ==========================================================================
- * 2. NORMALIZED v5.1 SQLITE SCHEMA & SEED DATA
+ * 2. NORMALIZED v5.2.1 SQLITE SCHEMA & SEED DATA (FK-Safe Order)
  * ========================================================================== */
-const SAVE_KEY = 'purrmaculture_v5_1_db';
-const IDB_NAME = 'PurrmacultureV51DB';
+const DATA = window.PURR_SPRING_DATA || {};
+const SAVE_KEY = 'purrmaculture_v5_2_1_db';
+const IDB_NAME = 'PurrmacultureV521DB';
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
-const WEATHER_LIST = [
-  { text: 'Robin Report: "Cool dewy morning—great day to test soil and loosen tight clay!"', wDelta: 4 },
-  { text: 'Robin Report: "Sunny afternoon ahead—keep garden beds watered and mulched!"', wDelta: -4 },
-  { text: 'Robin Report: "Soft rain overnight—earthworms and soil bugs are busy!"', wDelta: 10 },
-  { text: 'Robin Report: "Breezy air—sweet purple catmint scent is drifting across the beds!"', wDelta: -2 }
-];
 
 const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;
 BEGIN TRANSACTION;
-CREATE TABLE app_meta (meta_key TEXT PRIMARY KEY, meta_val TEXT NOT NULL);
-CREATE TABLE game_state (id INTEGER PRIMARY KEY CHECK(id=1), season TEXT NOT NULL, day INTEGER NOT NULL, total_day INTEGER NOT NULL, kibble_left INTEGER NOT NULL DEFAULT 2, feeder_ever INTEGER NOT NULL DEFAULT 0, feeder_today INTEGER NOT NULL DEFAULT 0, catmint_intro INTEGER NOT NULL DEFAULT 0, guide_found INTEGER NOT NULL DEFAULT 0, weather_note TEXT NOT NULL);
-CREATE TABLE cats (cat_id TEXT PRIMARY KEY, name TEXT NOT NULL, coat TEXT NOT NULL, role_label TEXT NOT NULL, domain TEXT NOT NULL, discount INTEGER NOT NULL, stamina INTEGER NOT NULL, max_stamina INTEGER NOT NULL, unlocked INTEGER NOT NULL, lock_hint TEXT NOT NULL, giggles INTEGER NOT NULL DEFAULT 0, sprite_key TEXT NOT NULL);
-CREATE TABLE landmarks (landmark_id TEXT PRIMARY KEY, zone TEXT NOT NULL, name TEXT NOT NULL, visible INTEGER NOT NULL, fog_cleared INTEGER NOT NULL, state TEXT NOT NULL, desc TEXT NOT NULL, sprite_key TEXT NOT NULL);
-CREATE TABLE heavy_notes (note_id TEXT PRIMARY KEY, landmark_id TEXT NOT NULL REFERENCES landmarks(landmark_id), note_text TEXT NOT NULL, cleared INTEGER NOT NULL DEFAULT 0);
-CREATE TABLE items (item_id TEXT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, qty INTEGER NOT NULL CHECK(qty>=0));
-CREATE TABLE crop_catalog (crop_id TEXT PRIMARY KEY, name TEXT NOT NULL, family TEXT NOT NULL, sprite_key TEXT NOT NULL, seed_item_id TEXT REFERENCES items(item_id), harvest_item_id TEXT REFERENCES items(item_id), harvest_qty INTEGER NOT NULL, perennial INTEGER NOT NULL, need_food INTEGER NOT NULL, need_n INTEGER NOT NULL, max_clay INTEGER NOT NULL, need_water INTEGER NOT NULL);
-CREATE TABLE plots (plot_id TEXT PRIMARY KEY, plot_name TEXT NOT NULL, zone TEXT NOT NULL, unlocked INTEGER NOT NULL, food INTEGER NOT NULL, nitrogen INTEGER NOT NULL, clay INTEGER NOT NULL, water INTEGER NOT NULL, has_biochar INTEGER NOT NULL DEFAULT 0, last_family TEXT NOT NULL, crop_id TEXT NOT NULL REFERENCES crop_catalog(crop_id), custom_name TEXT, stage TEXT NOT NULL, last_test_total INTEGER, last_test_day INTEGER, last_test_season TEXT, last_test_cat TEXT, last_diagnosis TEXT);
-CREATE TABLE std_plot_actions (action_id TEXT PRIMARY KEY, sort_order INTEGER NOT NULL, label_tpl TEXT NOT NULL, domain TEXT NOT NULL, base_cost INTEGER NOT NULL, stages TEXT NOT NULL, rule_code TEXT NOT NULL, req_item_id TEXT REFERENCES items(item_id), req_qty INTEGER NOT NULL, grant_item_id TEXT REFERENCES items(item_id), grant_qty INTEGER NOT NULL, food_d INTEGER NOT NULL, n_d INTEGER NOT NULL, clay_d INTEGER NOT NULL, water_d INTEGER NOT NULL, msg_tpl TEXT NOT NULL, tip_tpl TEXT NOT NULL);
-CREATE TABLE action_log (log_id INTEGER PRIMARY KEY AUTOINCREMENT, day_stamp TEXT NOT NULL, cat_name TEXT NOT NULL, category TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, deltas TEXT NOT NULL, tip TEXT NOT NULL, tone TEXT NOT NULL);
 
-INSERT INTO app_meta VALUES ('schema_version', '5.1');
-INSERT INTO game_state VALUES (1, 'Spring', 1, 1, 2, 0, 0, 0, 0, 'A red robin is chirping at the East Porch Bird Feeder!');
+CREATE TABLE app_meta (meta_key TEXT PRIMARY KEY, meta_val TEXT NOT NULL);
+
+CREATE TABLE game_state (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  season TEXT NOT NULL,
+  day INTEGER NOT NULL,
+  total_day INTEGER NOT NULL,
+  kibble_left INTEGER NOT NULL DEFAULT 2,
+  kibble_cap INTEGER NOT NULL DEFAULT 2,
+  feeder_ever INTEGER NOT NULL DEFAULT 0,
+  feeder_today INTEGER NOT NULL DEFAULT 0,
+  catmint_intro INTEGER NOT NULL DEFAULT 0,
+  guide_found INTEGER NOT NULL DEFAULT 0,
+  biochar_stage INTEGER NOT NULL DEFAULT 0,
+  biochar_tended INTEGER NOT NULL DEFAULT 0,
+  compost_curing INTEGER NOT NULL DEFAULT 0,
+  compost_quality INTEGER NOT NULL DEFAULT 2,
+  active_beat_id TEXT,
+  weather_note TEXT NOT NULL
+);
+
+CREATE TABLE cats (
+  cat_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  age_yrs TEXT NOT NULL,
+  bday_season TEXT NOT NULL,
+  coat TEXT NOT NULL,
+  role_label TEXT NOT NULL,
+  domain TEXT NOT NULL,
+  discount INTEGER NOT NULL,
+  stamina INTEGER NOT NULL,
+  max_stamina INTEGER NOT NULL,
+  unlocked INTEGER NOT NULL,
+  lock_hint TEXT NOT NULL,
+  giggles INTEGER NOT NULL DEFAULT 0,
+  tummy_upset INTEGER NOT NULL DEFAULT 0,
+  sprite_key TEXT NOT NULL
+);
+
+CREATE TABLE landmarks (
+  landmark_id TEXT PRIMARY KEY,
+  zone TEXT NOT NULL,
+  name TEXT NOT NULL,
+  visible INTEGER NOT NULL,
+  fog_cleared INTEGER NOT NULL,
+  state TEXT NOT NULL,
+  desc TEXT NOT NULL,
+  sprite_key TEXT NOT NULL
+);
+
+CREATE TABLE crew_todos (
+  todo_id TEXT PRIMARY KEY,
+  target_cat_id TEXT NOT NULL REFERENCES cats(cat_id),
+  note_text TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE items (
+  item_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  qty INTEGER NOT NULL CHECK(qty>=0)
+);
+
+CREATE TABLE crop_catalog (
+  crop_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  family TEXT NOT NULL,
+  role_tag TEXT NOT NULL,
+  sprite_key TEXT NOT NULL,
+  seed_item_id TEXT REFERENCES items(item_id),
+  harvest_item_id TEXT REFERENCES items(item_id),
+  harvest_qty INTEGER NOT NULL,
+  perennial INTEGER NOT NULL,
+  n_delta INTEGER NOT NULL,
+  p_delta INTEGER NOT NULL,
+  k_delta INTEGER NOT NULL,
+  clay_delta INTEGER NOT NULL,
+  need_n INTEGER NOT NULL,
+  need_p INTEGER NOT NULL,
+  need_k INTEGER NOT NULL,
+  max_clay INTEGER NOT NULL,
+  need_water INTEGER NOT NULL,
+  season_note TEXT NOT NULL
+);
+
+CREATE TABLE plots (
+  plot_id TEXT PRIMARY KEY,
+  plot_name TEXT NOT NULL,
+  zone TEXT NOT NULL,
+  unlocked INTEGER NOT NULL,
+  nitrogen INTEGER NOT NULL,
+  phosphorus INTEGER NOT NULL,
+  potassium INTEGER NOT NULL,
+  clay INTEGER NOT NULL,
+  water INTEGER NOT NULL,
+  has_biochar INTEGER NOT NULL DEFAULT 0,
+  last_family TEXT NOT NULL,
+  crop_id TEXT NOT NULL REFERENCES crop_catalog(crop_id),
+  custom_name TEXT,
+  stage TEXT NOT NULL,
+  planted_day INTEGER NOT NULL DEFAULT 0,
+  last_test_total INTEGER,
+  last_test_day INTEGER,
+  last_test_season TEXT,
+  last_test_cat TEXT,
+  last_diagnosis TEXT
+);
+
+CREATE TABLE story_flags (
+  flag_key TEXT PRIMARY KEY,
+  set_day INTEGER NOT NULL,
+  detail TEXT NOT NULL
+);
+
+CREATE TABLE action_log (
+  log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day_stamp TEXT NOT NULL,
+  cat_name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  deltas TEXT NOT NULL,
+  tip TEXT NOT NULL,
+  tone TEXT NOT NULL
+);
+
+INSERT INTO app_meta VALUES ('schema_version', '5.2.1');
+INSERT INTO game_state VALUES (1, 'Spring', 1, 1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 2, 'BEAT_D1', 'Robin Report: "Cool dewy morning—check the East Porch Feeder before digging wet clay!"');
 
 INSERT INTO cats VALUES
-  ('CAT_HOPE', 'Hope', 'Tuxedo', 'Porch & Plans', 'plan', 1, 12, 12, 1, 'Ready at start', 0, 'cat_hope'),
-  ('CAT_DORA', 'Dora', 'Small Tabby', 'Explorer', 'scout', 2, 15, 15, 0, 'Clear Garden Fog', 0, 'cat_dora'),
-  ('CAT_TREEGLE', 'Treegle', 'Grey & White', 'Heavy Lifter', 'heavy', 2, 16, 16, 0, 'Scout 3 Foggy Spots', 0, 'cat_treegle'),
-  ('CAT_DOC', 'Doc', 'Brown Tabby', 'Soil Doctor', 'soil', 2, 15, 15, 0, 'Fix Compost Bin', 0, 'cat_doc');
+  ('CAT_HOPE', 'Hope', '11y', 'Spring', 'B&W Tuxedo', 'Matriarch & Systems', 'plan', 1, 12, 12, 1, 'Ready at start', 0, 0, 'cat_hope'),
+  ('CAT_DORA', 'Dora', '1y', 'Winter', 'Small Tabby (Curled Tail)', 'Nimble Scout', 'scout', 2, 15, 15, 0, 'Clear Garden Fog', 0, 0, 'cat_dora'),
+  ('CAT_TREEGLE', 'Treegle', '2y', 'Late Summer', 'Grey & White Tuxedo', 'Heavy Lifter & Forager', 'heavy', 2, 16, 16, 0, 'Scout 3 Foggy Spots', 0, 0, 'cat_treegle'),
+  ('CAT_DOC', 'Doc', '7y', 'Late Fall', 'Brown Tabby (Soft-Voiced)', 'Soil & Apothecary', 'soil', 2, 15, 15, 0, 'Fix Compost Bin', 0, 0, 'cat_doc');
 
 INSERT INTO landmarks VALUES
-  ('LM_PORCH', 'Zone 1 Porch', 'East Porch Bird Feeder', 1, 1, 'Active', 'Sunny porch rail where robins share weather reports and drop stray seeds.', 'lm_porch'),
-  ('LM_GARDEN', 'Zone 2 Garden', 'Overgrown Garden Edge', 1, 0, 'Foggy', 'Thick weeds hide three garden beds, a surviving tomato, and purple catmint!', 'lm_garden_fog'),
-  ('LM_HEDGE', 'Zone 5 Border', 'Tangled Back Hedge', 0, 0, 'Foggy', 'Heavy cedar boards and brush block wild yarrow herbs along the fence.', 'lm_hedge'),
-  ('LM_FIRE_PIT', 'Zone 3 Yard', 'Blocked Fire Pit', 0, 0, 'Foggy', 'Heavy wet limbs cover a stone fire ring full of mineral wood ash.', 'lm_fire_pit'),
-  ('LM_COMPOST', 'Zone 3 Back', 'Broken Compost Bin', 0, 0, 'Foggy', 'Collapsed wooden frame that needs 4 Cedar Boards to rebuild.', 'lm_compost_broken');
+  ('LM_PORCH', 'Zone 1 East Porch', 'East Porch Bird Feeder', 1, 1, 'Active', 'Morning sun rail where robins share weather news and drop seeds.', 'lm_porch'),
+  ('LM_GARDEN', 'Zone 2 Garden', 'Overgrown Garden Edge', 1, 0, 'Foggy', 'Thick weeds hide three garden beds, a surviving cherry tomato, and porch catmint!', 'lm_garden_fog'),
+  ('LM_HEDGE', 'Zone 5 Border', 'Tangled Dead Hedge', 0, 0, 'Foggy', 'Heavy cedar boards and brush shelter wild yarrow, plantain, and dandelion.', 'lm_hedge'),
+  ('LM_FIRE_PIT', 'Zone 3 Yard', 'Blocked Fire Pit', 0, 0, 'Foggy', 'Wet limbs cover a stone fire ring for 3-step biochar & mineral ash.', 'lm_fire_pit'),
+  ('LM_COMPOST', 'Zone 3 Back', 'Broken Compost Bin', 0, 0, 'Foggy', 'Collapsed wooden frame needing 4 Cedar Boards to cure Rich Compost.', 'lm_compost_broken');
 
 INSERT INTO items VALUES
-  ('ITEM_BOARDS', 'Cedar Boards', 'Salvage', 0), ('ITEM_LEAVES', 'Dry Leaves', 'Browns', 1),
-  ('ITEM_CLOVER', 'Green Clover', 'Greens', 2), ('ITEM_COMPOST', 'Rich Compost', 'Booster', 0),
-  ('ITEM_WOOD_ASH', 'Wood Ash', 'Booster', 0), ('ITEM_BIOCHAR', 'Biochar', 'Booster', 0),
-  ('ITEM_YARROW', 'Wild Yarrow', 'Herb', 0), ('ITEM_SEED_TOMATO', 'Tomato Seed', 'Seed', 0),
-  ('ITEM_SEED_RADISH', 'Radish-Clover Seed', 'Seed', 1), ('ITEM_SEED_KALE', 'Frost Kale Seed', 'Seed', 1),
-  ('ITEM_TOMATO', 'Ripe Cherry Tomatoes', 'Harvest', 0), ('ITEM_KALE', 'Crisp Frost Kale', 'Harvest', 0);
+  ('ITEM_BOARDS', 'Cedar Boards', 'Salvage', 0),
+  ('ITEM_LEAVES', 'Dry Leaves (Browns)', 'Browns', 2),
+  ('ITEM_CLOVER', 'Red & White Clover (Greens)', 'Greens', 2),
+  ('ITEM_COMPOST', 'Rich Compost', 'Booster', 0),
+  ('ITEM_WOOD_ASH', 'Wood Ash (K+)', 'Booster', 0),
+  ('ITEM_BIOCHAR', 'Charged Biochar', 'Booster', 0),
+  ('ITEM_YARROW', 'Wild Yarrow', 'Herb', 0),
+  ('ITEM_PLANTAIN', 'Broadleaf Plantain', 'Herb', 1),
+  ('ITEM_SEED_TOMATO', 'Cherry Tomato Seed', 'Seed', 0),
+  ('ITEM_SEED_PEPPER', 'Sweet Pepper Seed', 'Seed', 1),
+  ('ITEM_SEED_LOOFAH', 'Loofah Gourd Seed', 'Seed', 1),
+  ('ITEM_SEED_NASTURTIUM', 'Nasturtium Seed', 'Seed', 1),
+  ('ITEM_SEED_CLOVER', 'Dandelion-Clover Seed', 'Seed', 1),
+  ('ITEM_SEED_KALE', 'Frost Kale Seed', 'Seed', 1),
+  ('ITEM_TOMATO', 'Ripe Cherry Tomatoes', 'Harvest', 0),
+  ('ITEM_PEPPER', 'Sweet Bell Peppers', 'Harvest', 0),
+  ('ITEM_LOOFAH_GOURD', 'Fresh Loofah Gourds', 'Craft/Future', 0),
+  ('ITEM_NASTURTIUM', 'Nasturtium Blossoms', 'Companion', 0),
+  ('ITEM_KALE', 'Crisp Frost Kale', 'Harvest', 0);
 
-INSERT INTO crop_catalog VALUES
-  ('CROP_EMPTY', 'Open Mulch Bed', 'None', 'crop_empty', NULL, NULL, 0, 0, 0, 0, 100, 0),
-  ('CROP_WEEDY', 'Old Weed Stalks', 'Weeds', 'crop_weedy', NULL, NULL, 0, 0, 0, 0, 100, 0),
-  ('CROP_TOMATO', 'Cherry Tomato', 'Nightshade', 'crop_tomato', 'ITEM_SEED_TOMATO', 'ITEM_TOMATO', 3, 0, 55, 55, 32, 55),
-  ('CROP_TAPROOT', 'Radish & Clover', 'Legume', 'crop_taproot', 'ITEM_SEED_RADISH', 'ITEM_CLOVER', 2, 0, 35, 45, 48, 45),
-  ('CROP_KALE', 'Frost Kale', 'Brassica', 'crop_kale', 'ITEM_SEED_KALE', 'ITEM_KALE', 3, 0, 50, 50, 38, 50),
-  ('CROP_CATMINT', 'Catmint Patch', 'Mint', 'crop_catmint', NULL, 'ITEM_CLOVER', 2, 1, 35, 35, 55, 45);
-
-INSERT INTO plots VALUES
-  ('PLOT_1', 'Sunny Tomato Bed', 'Zone 2', 0, 40, 38, 48, 38, 0, 'Nightshade', 'CROP_TOMATO', 'Found Cherry Tomato', 'Stressed', NULL, NULL, NULL, NULL, NULL),
-  ('PLOT_2', 'Middle Clay Bed', 'Zone 2', 0, 20, 22, 74, 36, 0, 'None', 'CROP_WEEDY', 'Old Weed Stalks', 'Weedy', NULL, NULL, NULL, NULL, NULL),
-  ('PLOT_3', 'Porch Catmint Corner', 'Zone 1 Edge', 0, 40, 40, 42, 34, 0, 'Mint', 'CROP_CATMINT', NULL, 'Growing', NULL, NULL, NULL, NULL, NULL);
-
-INSERT INTO std_plot_actions VALUES
-  ('ACT_PAW_TEST', 1, 'Paw Soil Test', 'soil', 4, 'ANY', 'ALWAYS', NULL, 0, NULL, 0, 0, 0, 0, 0, '{cat_name} paw-tested {plot_name} to check {plant_name}!', 'Soil tests show exact Plant Food, Leaf Nitrogen, Clay, and Water targets.'),
-  ('ACT_CHOP_DROP', 2, 'Chop & Drop {plant_name}', 'soil', 6, 'Weedy', 'ALWAYS', NULL, 0, 'ITEM_LEAVES', 1, 10, 0, -6, 0, '{cat_name} chopped {plant_name} flat on {plot_name} (+10 Food, -6% Clay, +1 Dry Leaves)!', 'Leaving roots in place feeds soil bugs and opens air tunnels.'),
-  ('ACT_WATER', 3, 'Water {plot_name}', 'soil', 5, 'Stressed,Growing,Empty,Ready', 'NEED_WATER', NULL, 0, NULL, 0, 0, 0, 0, 25, '{cat_name} watered {plot_name} (+25% Water) for {plant_name}!', 'Moist soil lets roots sip dissolved plant food.'),
-  ('ACT_ADD_COMPOST', 4, 'Feed Compost to {plant_name}', 'soil', 6, 'Stressed,Growing,Empty', 'NEED_COMPOST', 'ITEM_COMPOST', 1, NULL, 0, 18, 20, -5, 0, '{cat_name} fed Rich Compost to {plant_name} (+18 Food, +20 N, -5% Clay)!', 'Compost microbes turn yard scraps into steady plant nutrition.'),
-  ('ACT_ADD_ASH', 5, 'Dust Wood Ash on {plot_name}', 'soil', 6, 'Stressed,Growing,Empty', 'NEED_ASH', 'ITEM_WOOD_ASH', 1, NULL, 0, 5, 0, -20, 0, '{cat_name} dusted mineral Wood Ash on {plot_name} (-20% Clay, +5 Food)!', 'Mineral ash helps sticky clay crumble so roots can stretch.'),
-  ('ACT_ADD_BIOCHAR', 6, 'Mix Biochar into {plot_name}', 'soil', 6, 'ANY', 'NO_BIOCHAR', 'ITEM_BIOCHAR', 1, NULL, 0, 12, 0, -8, 12, '{cat_name} mixed spongy Biochar into {plot_name} (+12 Food, +12% Water, -8% Clay)!', 'Biochar pores hold water and helpful microbes underground.'),
-  ('ACT_PLANT_SEED', 7, 'Plant {plant_name} in {plot_name}', 'soil', 6, 'Empty', 'IS_EMPTY', NULL, 0, NULL, 0, 0, 0, 0, 0, '{cat_name} planted {plant_name} in {plot_name}!', 'Rotating plant families gives a free +10 Leaf Nitrogen boost!'),
-  ('ACT_HARVEST', 8, 'Harvest {plant_name}', 'soil', 5, 'Ready', 'CAN_HARVEST', NULL, 0, NULL, 0, -5, -6, 0, -8, '{cat_name} gently harvested {plant_name}!', 'Saving a seed each harvest keeps your garden thriving all year.');
 COMMIT;
 `;
 
@@ -247,11 +421,14 @@ COMMIT;
 let SQL_LIB = null, db = null, memBytes = null, resetTimer = null;
 const ui = {
   cat: 'CAT_HOPE', tab: 'yard', selectedPlotId: null, popupOpen: true,
-  logModalOpen: false, logFilter: 'All', sleepData: null, resetArmed: false,
-  sqlDraft: 'SELECT plot_id, plot_name, stage, food, nitrogen, clay, water, COALESCE(last_test_season || " D" || last_test_day, "Untested") AS checked FROM plots;',
+  logModalOpen: false, logFilter: 'All', sleepData: null, activeBranch: null,
+  recapOpen: false, resetArmed: false,
+  sqlDraft: 'SELECT plot_id, plot_name, stage, planted_day, nitrogen, phosphorus, potassium, clay, water FROM plots;',
   sqlOut: 'Tap "Run SQL" or "DB Check" above.'
 };
 
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function u8ToB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
 function b64ToU8(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 
@@ -287,16 +464,40 @@ async function loadSavedBytes() {
   return memBytes;
 }
 
+function attachDbHelpers(instance) {
+  instance.run('PRAGMA foreign_keys = ON;');
+  if (typeof instance.create_function === 'function') {
+    instance.create_function('clamp', (v, lo, hi) => Math.max(lo, Math.min(hi, v)));
+  }
+}
+
 function qOne(sql, p = []) { const st = db.prepare(sql); try { st.bind(p); return st.step() ? st.getAsObject() : null; } finally { st.free(); } }
 function qAll(sql, p = []) { const st = db.prepare(sql); try { st.bind(p); const r = []; while (st.step()) r.push(st.getAsObject()); return r; } finally { st.free(); } }
 function runSql(sql, p = []) { const st = db.prepare(sql); try { st.bind(p); st.step(); } finally { st.free(); } }
 function withTx(fn) { db.run('BEGIN TRANSACTION;'); try { const r = fn(); db.run('COMMIT;'); return r; } catch (e) { try { db.run('ROLLBACK;'); } catch (_) {} throw e; } }
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-function fillVars(tpl, vars) { return String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : `{${k}}`)); }
+
+function hasFlag(key) { return Boolean(qOne('SELECT 1 FROM story_flags WHERE flag_key = ?', [key])); }
+function setFlag(key, detail = '') {
+  const gs = qOne('SELECT total_day FROM game_state WHERE id = 1');
+  runSql('INSERT OR IGNORE INTO story_flags (flag_key, set_day, detail) VALUES (?,?,?)', [key, gs ? gs.total_day : 1, detail]);
+}
+
+function seedCropCatalog() {
+  for (const c of (DATA.cropsAndFlora || [])) {
+    runSql(`INSERT OR IGNORE INTO crop_catalog VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      [c.cropId, c.name, c.family, c.role, c.sprite, c.seedId, c.harvestId, c.harvestQty, c.perennial, c.nD, c.pD, c.kD, c.clayD, c.needN, c.needP, c.needK, c.maxClay, c.needWater, c.seasonNote]);
+  }
+}
+
+function seedInitialPlots() {
+  runSql(`INSERT OR IGNORE INTO plots VALUES
+    ('PLOT_1', 'Sunny Tomato Bed', 'Zone 2', 0, 38, 34, 34, 48, 38, 0, 'Nightshade', 'CROP_TOMATO', 'Volunteer Cherry Tomato', 'Stressed', 0, NULL, NULL, NULL, NULL, NULL),
+    ('PLOT_2', 'Middle Clay Bed', 'Zone 2', 0, 20, 22, 24, 74, 36, 0, 'None', 'CROP_WEEDY', 'Dandelion, Clover & Charlie', 'Weedy', 0, NULL, NULL, NULL, NULL, NULL),
+    ('PLOT_3', 'Porch Catmint Corner', 'Zone 1 Edge', 0, 42, 38, 40, 42, 36, 0, 'Mint', 'CROP_CATMINT', NULL, 'Growing', 0, NULL, NULL, NULL, NULL, NULL)`);
+}
 
 /* ==========================================================================
- * 4. LOG BOOK PILL, MINIMIZABLE POPUP & SLEEP MODAL
+ * 4. LOG BOOK, POPUP TOAST, BRANCHED CHOICE MODAL & RECAP
  * ========================================================================== */
 function logEvent(category, title, body, deltas = [], tip = '', tone = 'good', actor = null) {
   const gs = qOne('SELECT season, day FROM game_state WHERE id = 1');
@@ -306,11 +507,64 @@ function logEvent(category, title, body, deltas = [], tip = '', tone = 'good', a
   ui.popupOpen = true;
 }
 
+function isBranchResolved(branchId) {
+  const b = DATA.branches && DATA.branches[branchId];
+  return !b || b.choices.some(c => hasFlag(c.flag));
+}
+
+function pendingBranchId() {
+  for (const b of Object.values(DATA.branches || {})) {
+    if (isBranchResolved(b.id)) continue;
+    if (b.reqCat && !qOne('SELECT unlocked FROM cats WHERE cat_id=?', [b.reqCat])?.unlocked) continue;
+    if (hasFlag('GATE_READY_' + b.id)) return b.id;
+  }
+  return null;
+}
+
 function minimizePopup() { ui.popupOpen = false; syncLogUI(true); }
 function openLogBook() { ui.logModalOpen = true; syncLogUI(false); }
 function closeLogBook() { ui.logModalOpen = false; ui.popupOpen = false; syncLogUI(false); }
 function setLogFilter(f) { ui.logFilter = f; syncLogUI(false); }
 function closeSleepModal() { ui.sleepData = null; document.getElementById('sleep-modal').classList.remove('open'); ui.popupOpen = true; render(); }
+function closeRecapModal() { ui.recapOpen = false; document.getElementById('recap-modal').classList.remove('open'); render(); }
+
+function openBranch(branchId) {
+  const b = DATA.branches && DATA.branches[branchId];
+  if (!b || isBranchResolved(branchId)) return;
+  ui.activeBranch = b;
+  render();
+}
+
+function pickBranchChoice(branchId, choiceId) {
+  const b = DATA.branches && DATA.branches[branchId];
+  const ch = b && b.choices.find(c => c.id === choiceId);
+  if (!ch) return;
+
+  withTx(() => {
+    setFlag(ch.flag, ch.label);
+    if (ch.staminaCat && ch.staminaCost) {
+      runSql('UPDATE cats SET stamina = MAX(0, stamina - ?) WHERE cat_id = ?', [ch.staminaCost, ch.staminaCat]);
+    }
+    if (ch.flag === 'DORA_ATE_RISKY') {
+      runSql('UPDATE cats SET tummy_upset = 1 WHERE cat_id = ?', ['CAT_DORA']);
+    }
+    if (ch.grantItem && ch.grantQty) addItem(ch.grantItem, ch.grantQty);
+    if (ch.plotEffect) {
+      runSql('UPDATE plots SET clay = MAX(6, MIN(95, clay + ?)), nitrogen = MAX(0, MIN(100, nitrogen + ?)) WHERE plot_id = ?',
+        [ch.plotEffect.clayDelta || 0, ch.plotEffect.nDelta || 0, ch.plotEffect.plotId]);
+    }
+    if (ch.todoFor && ch.todoText) {
+      runSql('INSERT OR IGNORE INTO crew_todos VALUES (?,?,?,0)', ['TD_' + ch.id, ch.todoFor, ch.todoText]);
+    }
+    const chips = [];
+    if (ch.staminaCost) chips.push(`-${ch.staminaCost}⚡`);
+    if (ch.grantItem) chips.push(`+${ch.grantQty} ${qOne('SELECT name FROM items WHERE item_id=?', [ch.grantItem]).name}`);
+    logEvent('Story', ch.resultTitle, ch.resultBody, chips, ch.tip, ch.tone, 'Crew');
+  });
+
+  ui.activeBranch = null;
+  saveDb(); render();
+}
 
 function syncLogUI(didMin = false) {
   if (!db) return;
@@ -322,7 +576,8 @@ function syncLogUI(didMin = false) {
   document.getElementById('toast-log-btn').textContent = `📖 Log (${cnt})`;
   pill.textContent = `📖 Log Book (${cnt})`;
 
-  if (last && ui.popupOpen && !ui.logModalOpen && !ui.sleepData) {
+  const modalOpen = ui.logModalOpen || Boolean(ui.sleepData) || Boolean(ui.activeBranch) || ui.recapOpen;
+  if (last && ui.popupOpen && !modalOpen) {
     toast.classList.add('open'); pill.classList.remove('open');
     document.getElementById('toast-inner').className = `toast-inner ${last.tone}`;
     document.getElementById('toast-title').textContent = last.title;
@@ -334,39 +589,40 @@ function syncLogUI(didMin = false) {
     tipEl.classList.toggle('hidden', !last.tip);
   } else {
     toast.classList.remove('open');
-    pill.classList.toggle('open', !ui.logModalOpen && !ui.sleepData);
+    pill.classList.toggle('open', !modalOpen);
     if (didMin) { pill.classList.remove('pulse'); void pill.offsetWidth; pill.classList.add('pulse'); }
   }
 
   document.getElementById('log-modal').classList.toggle('open', ui.logModalOpen);
   if (ui.logModalOpen) {
     document.getElementById('log-filters').innerHTML = ['All', 'Story', 'Soil'].map(f =>
-      `<button class="pill ${ui.logFilter === f ? 'good' : ''} cursor-pointer px-3 py-1" onclick="setLogFilter('${f}')">${f}</button>`).join('');
+      `<button class="pill ${ui.logFilter === f ? 'good' : ''}" style="cursor:pointer;padding:4px 11px;" onclick="setLogFilter('${f}')">${f}</button>`).join('');
     const rows = ui.logFilter === 'All'
-      ? qAll('SELECT * FROM action_log ORDER BY log_id DESC LIMIT 40')
-      : qAll('SELECT * FROM action_log WHERE category = ? ORDER BY log_id DESC LIMIT 40', [ui.logFilter]);
+      ? qAll('SELECT * FROM action_log ORDER BY log_id DESC LIMIT 45')
+      : qAll('SELECT * FROM action_log WHERE category = ? ORDER BY log_id DESC LIMIT 45', [ui.logFilter]);
     document.getElementById('log-entries').innerHTML = rows.length ? rows.map(r => `
-      <div class="card !m-0 !p-2.5 !bg-[#1c2619] border-l-4" style="border-left-color:${r.tone === 'giggle' ? 'var(--warn)' : r.tone === 'story' ? 'var(--sky)' : r.tone === 'warn' ? 'var(--err)' : 'var(--acc)'}">
-        <div class="flex justify-between text-[11px] text-[#adc0a4]"><span><b>${esc(r.day_stamp)}</b> • ${esc(r.cat_name)} (${esc(r.category)})</span><span>#${r.log_id}</span></div>
-        <div class="text-xs font-extrabold mt-0.5">${esc(r.title)}</div>
-        <div class="text-xs text-[#dce8d6] mt-0.5">${esc(r.body)}</div>
-        ${r.deltas ? `<div class="text-[11px] text-[#8dc665] font-bold mt-1">${esc(r.deltas)}</div>` : ''}
-      </div>`).join('') : `<div class="text-xs text-[#adc0a4]">No ${esc(ui.logFilter)} entries yet.</div>`;
+      <div class="subcard" style="border-left:4px solid ${r.tone === 'giggle' ? 'var(--warn)' : r.tone === 'story' ? 'var(--sky)' : r.tone === 'warn' ? 'var(--err)' : 'var(--acc)'};">
+        <div class="row-between t-2xs muted"><span><b>${esc(r.day_stamp)}</b> • ${esc(r.cat_name)} (${esc(r.category)})</span><span>#${r.log_id}</span></div>
+        <div class="t-xs" style="font-weight:800;margin-top:2px;">${esc(r.title)}</div>
+        <div class="t-xs soft" style="margin-top:2px;">${esc(r.body)}</div>
+        ${r.deltas ? `<div class="t-2xs acc" style="font-weight:700;margin-top:4px;">${esc(r.deltas)}</div>` : ''}
+      </div>`).join('') : `<div class="t-xs muted">No ${esc(ui.logFilter)} entries yet.</div>`;
   }
 }
 
 /* ==========================================================================
- * 5. ENERGY, CATMINT GIGGLES (25% FLOP) & PROXIMITY ROLLS
+ * 5. STAMINA, DEBUFFS (CATMINT GIGGLES + DORA TUMMY UPSET) & ITEMS
  * ========================================================================== */
 function itemQty(id) { return qOne('SELECT qty FROM items WHERE item_id = ?', [id])?.qty || 0; }
 function addItem(id, d) { runSql('UPDATE items SET qty = MAX(0, qty + ?) WHERE item_id = ?', [d, id]); }
 function calcCost(base, domain, catId = ui.cat) {
-  if (!domain) return base;
   const c = qOne('SELECT * FROM cats WHERE cat_id = ?', [catId]);
-  return Math.max(1, base - (c && c.domain === domain ? c.discount : 0));
+  const extra = (c && c.tummy_upset) ? 1 : 0;
+  const disc = (domain && c && c.domain === domain) ? c.discount : 0;
+  return Math.max(1, base - disc + extra);
 }
 
-function spendEnergy(label, base, domain, skipGiggle = false) {
+function spendEnergy(label, base, domain, skipDebuff = false) {
   const cat = qOne('SELECT * FROM cats WHERE cat_id = ?', [ui.cat]);
   if (!cat || !cat.unlocked) return null;
   const cost = calcCost(base, domain, ui.cat);
@@ -374,11 +630,11 @@ function spendEnergy(label, base, domain, skipGiggle = false) {
     logEvent('Story', `${cat.name} Is Tired!`, `${cat.name} has ${cat.stamina}/${cat.max_stamina}⚡ and "${label}" needs ${cost}⚡.`, [], 'Tap Dry Kibble +6⚡ or Wet Food (End Day) below!', 'warn', cat.name);
     saveDb(); render(); return null;
   }
-  if (!skipGiggle && cat.giggles > 0) {
+  if (!skipDebuff && cat.giggles > 0) {
     const left = Math.max(0, cat.giggles - 1);
     if (Math.random() < 0.25) {
       runSql('UPDATE cats SET stamina = MAX(0, stamina - 1), giggles = ? WHERE cat_id = ?', [left, ui.cat]);
-      logEvent('Story', '😹 Catmint Giggle Flop!', `${cat.name} giggled, rolled in the grass, and missed "${label}"! (0 items lost.)`, [`-1⚡ ${cat.name}`, `😹 Giggles (${left})`], 'Brew Yarrow Calm Tea in Stash to cure Giggles!', 'giggle', cat.name);
+      logEvent('Story', '😹 Catmint Giggle Flop!', `${cat.name} giggled, rolled in the grass, and missed "${label}"! (0 items lost.)`, [`-1⚡ ${cat.name}`, `😹 Giggles (${left})`], 'Brew Yarrow or Plantain Tea in Stash to cure Giggles!', 'giggle', cat.name);
       saveDb(); render(); return null;
     }
     runSql('UPDATE cats SET stamina = stamina - ?, giggles = ? WHERE cat_id = ?', [cost, left, ui.cat]);
@@ -392,7 +648,7 @@ function rollCatmintNear(plotId, spotName) {
   const gs = qOne('SELECT catmint_intro FROM game_state WHERE id = 1');
   const cat = qOne('SELECT * FROM cats WHERE cat_id = ?', [ui.cat]);
   if (!gs?.catmint_intro || !cat?.unlocked || cat.giggles > 0) return '';
-  const chance = plotId === 'PLOT_3' ? 0.35 : 0.20;
+  const chance = plotId === 'PLOT_3' ? 0.35 : 0.18;
   if (Math.random() < chance) {
     runSql('UPDATE cats SET giggles = 3 WHERE cat_id = ?', [ui.cat]);
     return `${cat.name} caught a sweet whiff of catmint near ${spotName} and got 😹 Giggles (3)!`;
@@ -401,54 +657,93 @@ function rollCatmintNear(plotId, spotName) {
 }
 
 /* ==========================================================================
- * 6. GUIDED 4-CAT YARD PROGRESSION & RENEWABLE v5.1 STATIONS
+ * 6. GUIDED YARD STATIONS, 3-STEP BIOCHAR & OVERNIGHT CURING COMPOST
  * ========================================================================== */
 function runYardStation(kind) {
   const gs = qOne('SELECT * FROM game_state WHERE id = 1');
   if (kind === 'feeder') {
     if (gs.feeder_today) {
-      logEvent('Story', '🐦 Feeder Checked Today', 'Robin already shared today\'s forecast! Rest overnight with Wet Food for new seeds.', [], gs.weather_note, 'story');
+      logEvent('Story', '🐦 Feeder Checked Today', 'Robin already shared today’s forecast! Rest overnight with Wet Food for new seeds.', [], gs.weather_note, 'story');
       saveDb(); render(); return;
     }
     const paid = spendEnergy('Check Bird Feeder', 3, null);
     if (!paid) return;
     withTx(() => {
-      const wx = WEATHER_LIST[(gs.total_day - 1) % WEATHER_LIST.length];
-      const odd = gs.total_day % 2 === 1;
-      const seedId = odd ? 'ITEM_SEED_TOMATO' : 'ITEM_SEED_KALE';
-      const seedName = odd ? 'Tomato Seed' : 'Frost Kale Seed';
+      const pool = DATA.weatherPool || [];
+      const wx = pool[(gs.total_day - 1) % pool.length] || { bird: 'Robin', text: gs.weather_note };
+      const seedRotation = ['ITEM_SEED_LOOFAH', 'ITEM_SEED_PEPPER', 'ITEM_SEED_NASTURTIUM', 'ITEM_SEED_KALE'];
+      const seedId = seedRotation[(gs.total_day - 1) % seedRotation.length];
+      const seedName = qOne('SELECT name FROM items WHERE item_id = ?', [seedId]).name;
       runSql('UPDATE game_state SET feeder_ever = 1, feeder_today = 1, weather_note = ? WHERE id = 1', [wx.text]);
+      setFlag('FEEDER_CHECKED', 'Checked East Porch Bird Feeder');
       addItem('ITEM_LEAVES', 1); addItem(seedId, 1);
-      logEvent('Story', '🐦 Weather Report & Seeds!', `${paid.cat.name} visited the Bird Feeder, heard Robin's forecast, and found fallen leaves and seed!`, [`-${paid.cost}⚡ ${paid.cat.name}`, `+1 ${seedName}`, '+1 Dry Leaves'], wx.text, 'story', paid.cat.name);
+      logEvent('Story', '🐦 Weather Report & Stray Seeds!', `${paid.cat.name} checked the East Porch Bird Feeder, heard ${wx.bird}'s forecast, and gathered fallen leaves and seeds!`, [`-${paid.cost}⚡ ${paid.cat.name}`, `+1 ${seedName}`, '+1 Dry Leaves'], wx.text, 'story', paid.cat.name);
     });
-  } else if (kind === 'biochar') {
-    if (itemQty('ITEM_LEAVES') < 2) {
-      logEvent('Soil', 'Need 2 Dry Leaves', `Have ${itemQty('ITEM_LEAVES')}/2 Dry Leaves. Chop & Drop weeds, check Feeder, or end the day!`, [], '', 'warn');
-      saveDb(); render(); return;
+  } else if (kind === 'biochar_step') {
+    if (gs.biochar_stage === 0) {
+      if (itemQty('ITEM_LEAVES') < 2) {
+        logEvent('Soil', 'Need 2 Dry Leaves (Browns)', `Have ${itemQty('ITEM_LEAVES')}/2 Dry Leaves. Chop & Drop weeds or forage the Dead Hedge first!`, [], '', 'warn');
+        saveDb(); render(); return;
+      }
+      const paid = spendEnergy('Step 1: Light Fire Pit Burn', 2, 'heavy');
+      if (!paid) return;
+      withTx(() => {
+        addItem('ITEM_LEAVES', -2);
+        runSql('UPDATE game_state SET biochar_stage = 1, biochar_tended = 0 WHERE id = 1');
+        const firstTime = !hasFlag('BIOCHAR_LESSON_SEEN');
+        setFlag('BIOCHAR_LESSON_SEEN', 'Started first biochar burn');
+        const lesson = firstTime
+          ? 'First-Time Lesson: Top twigs burn cleanly into potassium-rich Wood Ash while low-oxygen coals underneath bake into porous Biochar!'
+          : 'Reminder: Tend airflow next for +2 Biochar, or quench early for +1.';
+        logEvent('Soil', '🔥 Step 1/3: Fire Pit Lit!', `${paid.cat.name} stacked dry leaves and twigs in the stone fire ring and lit a controlled burn.`, [`-${paid.cost}⚡ ${paid.cat.name}`, '-2 Dry Leaves', 'Stage 1/3 Lit'], lesson, 'good', paid.cat.name);
+      });
+    } else if (gs.biochar_stage === 1) {
+      const paid = spendEnergy('Step 2: Tend Airflow & Coals', 2, 'soil');
+      if (!paid) return;
+      withTx(() => {
+        runSql('UPDATE game_state SET biochar_stage = 2, biochar_tended = 1 WHERE id = 1');
+        logEvent('Soil', '🌬️ Step 2/3: Coals Tended!', `${paid.cat.name} banked the coals to starve oxygen and maximize carbon pores (+2 Biochar on quench!).`, [`-${paid.cost}⚡ ${paid.cat.name}`, 'Quality Boosted ★'], 'Now quench the glowing coals to lock the carbon structure before it turns all to ash!', 'good', paid.cat.name);
+      });
+    } else {
+      const paid = spendEnergy('Step 3: Quench & Collect Biochar', 2, null);
+      if (!paid) return;
+      withTx(() => {
+        const charQty = gs.biochar_tended ? 2 : 1;
+        addItem('ITEM_BIOCHAR', charQty);
+        addItem('ITEM_WOOD_ASH', 1);
+        runSql('UPDATE game_state SET biochar_stage = 0, biochar_tended = 0 WHERE id = 1');
+        setFlag('BIOCHAR_CRAFTED', 'Completed 3-step biochar batch');
+        logEvent('Soil', '💧 Step 3/3: Quenched Biochar & Ash!', `${paid.cat.name} quenched the coals and sifted out spongy Biochar and mineral Wood Ash!`, [`-${paid.cost}⚡ ${paid.cat.name}`, `+${charQty} Charged Biochar`, '+1 Wood Ash'], 'Biochar acts like an underground coral reef for water and soil microbes.', 'story', paid.cat.name);
+      });
     }
-    const paid = spendEnergy('Make Biochar & Ash', 4, null);
-    if (!paid) return;
-    withTx(() => {
-      addItem('ITEM_LEAVES', -2); addItem('ITEM_BIOCHAR', 1); addItem('ITEM_WOOD_ASH', 1);
-      logEvent('Soil', '🔥 Made Biochar & Wood Ash!', `${paid.cat.name} ran a clean leaf burn at the Ready Fire Pit!`, [`-${paid.cost}⚡ ${paid.cat.name}`, '-2 Dry Leaves', '+1 Biochar', '+1 Wood Ash'], 'Top leaves make clay-loosening mineral ash; coals underneath make water-holding biochar!', 'good', paid.cat.name);
-    });
   } else if (kind === 'compost') {
-    if (itemQty('ITEM_LEAVES') < 1 || itemQty('ITEM_CLOVER') < 1) {
-      logEvent('Soil', 'Need 1 Dry Leaf + 1 Green Clover', `Have ${itemQty('ITEM_LEAVES')} Dry Leaves & ${itemQty('ITEM_CLOVER')} Clover. Forage the Wild Hedge or end the day!`, [], '', 'warn');
+    if (gs.compost_curing > 0) {
+      logEvent('Soil', '♻️ Compost Batch Curing Overnight', 'Your layered Browns & Greens are warming up! Serve Wet Food (End Day) to harvest Rich Compost tomorrow morning.', [], 'Microbes need overnight warmth to turn raw leaves and clover into crumbly humus.', 'story');
       saveDb(); render(); return;
     }
-    const paid = spendEnergy('Mix Compost', 4, null);
+    if (itemQty('ITEM_LEAVES') < 1 || itemQty('ITEM_CLOVER') < 1) {
+      logEvent('Soil', 'Need 1 Dry Leaves + 1 Clover', `Have ${itemQty('ITEM_LEAVES')} Leaves & ${itemQty('ITEM_CLOVER')} Clover. Chop & Drop or forage the Dead Hedge!`, [], '', 'warn');
+      saveDb(); render(); return;
+    }
+    const paid = spendEnergy('Layer Compost Batch', 4, 'soil');
     if (!paid) return;
     withTx(() => {
-      addItem('ITEM_LEAVES', -1); addItem('ITEM_CLOVER', -1); addItem('ITEM_COMPOST', 2);
-      logEvent('Soil', '♻️ Mixed +2 Rich Compost!', `${paid.cat.name} layered Dry Leaves and Green Clover inside the Cedar Compost Bin!`, [`-${paid.cost}⚡ ${paid.cat.name}`, '-1 Dry Leaves', '-1 Clover', '+2 Rich Compost'], 'Warm soil microbes turn dry leaves and greens into rich plant food.', 'good', paid.cat.name);
+      addItem('ITEM_LEAVES', -1); addItem('ITEM_CLOVER', -1);
+      const qual = 2;
+      runSql('UPDATE game_state SET compost_curing = 1, compost_quality = ? WHERE id = 1', [qual]);
+      const firstTime = !hasFlag('COMPOST_LESSON_SEEN');
+      setFlag('COMPOST_LESSON_SEEN', 'Layered first compost batch');
+      const lesson = firstTime
+        ? 'First-Time Lesson: Balancing Carbon Browns (Dry Leaves) with Nitrogen Greens (Clover) heats the pile overnight—ready tomorrow morning!'
+        : `Batch is curing overnight and will yield +${qual} Rich Compost at dawn.`;
+      logEvent('Soil', '♻️ Compost Batch Layered (Curing Overnight)!', `${paid.cat.name} layered Dry Leaves and Clover inside the Cedar Compost Bin.`, [`-${paid.cost}⚡ ${paid.cat.name}`, '-1 Dry Leaves', '-1 Clover', `Yield Tomorrow: +${qual}`], lesson, 'good', paid.cat.name);
     });
   } else if (kind === 'hedge') {
-    const paid = spendEnergy('Forage Edge', 4, null);
+    const paid = spendEnergy('Forage Dead Hedge', 4, 'scout');
     if (!paid) return;
     withTx(() => {
-      addItem('ITEM_CLOVER', 1); addItem('ITEM_YARROW', 1); addItem('ITEM_SEED_RADISH', 1);
-      logEvent('Soil', '🌿 Foraged Wild Hedge!', `${paid.cat.name} gathered fresh clover, wild yarrow, and radish-clover seed along the border!`, [`-${paid.cost}⚡ ${paid.cat.name}`, '+1 Clover', '+1 Wild Yarrow', '+1 Radish-Clover Seed'], 'Sunny yard edges shelter helpful herbs and cover-crop seeds.', 'good', paid.cat.name);
+      addItem('ITEM_CLOVER', 1); addItem('ITEM_YARROW', 1); addItem('ITEM_PLANTAIN', 1);
+      logEvent('Soil', '🌿 Foraged Dead Hedge Sanctuary!', `${paid.cat.name} gathered Red/White Clover, Wild Yarrow, and Broadleaf Plantain along the sunny edge!`, [`-${paid.cost}⚡ ${paid.cat.name}`, '+1 Clover', '+1 Wild Yarrow', '+1 Plantain'], 'Principle 11: Wild edges shelter apothecary herbs and beneficial insects.', 'good', paid.cat.name);
     });
   }
   saveDb(); render();
@@ -457,21 +752,22 @@ function runYardStation(kind) {
 function clearGardenFog() {
   const gs = qOne('SELECT * FROM game_state WHERE id = 1');
   if (!gs.feeder_ever) {
-    logEvent('Story', 'Visit Bird Feeder First!', 'Have Hope check the East Porch Bird Feeder (3⚡) for Robin\'s weather report first!', [], '', 'warn', 'Hope');
+    logEvent('Story', 'Visit Bird Feeder First!', 'Have Hope check the East Porch Bird Feeder (3⚡) for Robin’s weather report first!', [], '', 'warn', 'Hope');
     saveDb(); render(); return;
   }
   ui.cat = 'CAT_HOPE';
   const paid = spendEnergy('Clear Garden Fog', 7, 'plan');
   if (!paid) return;
   withTx(() => {
-    runSql("UPDATE landmarks SET fog_cleared=1, state='Cleared', sprite_key='lm_garden_clear', desc='Three garden beds revealed: Found Cherry Tomato, Middle Clay Bed, and Porch Catmint Corner!' WHERE landmark_id='LM_GARDEN'");
+    runSql("UPDATE landmarks SET fog_cleared=1, state='Cleared', sprite_key='lm_garden_clear', desc='Three garden beds revealed: Sunny Tomato Bed, Middle Clay Bed, and Porch Catmint Corner!' WHERE landmark_id='LM_GARDEN'");
     runSql("UPDATE landmarks SET visible=1 WHERE landmark_id IN ('LM_HEDGE','LM_FIRE_PIT','LM_COMPOST')");
     runSql("UPDATE plots SET unlocked=1 WHERE plot_id IN ('PLOT_1','PLOT_2','PLOT_3')");
     runSql("UPDATE game_state SET catmint_intro=1 WHERE id=1");
     runSql("UPDATE cats SET giggles=3 WHERE cat_id='CAT_HOPE'");
     runSql("UPDATE cats SET unlocked=1 WHERE cat_id='CAT_DORA'");
+    setFlag('GARDEN_CLEARED', 'Cleared Zone 2 Garden Fog');
     ui.cat = 'CAT_DORA';
-    logEvent('Story', '🌿 Garden Cleared & Dora Joins!', 'Hope uncovered the Found Cherry Tomato—then brushed Porch Catmint and got 😹 Giggles (3)! Dora bounded up to scout the 3 foggy backyard spots!', [`-${paid.cost}⚡ Hope`, 'Hope: 😹 Giggles (3)', 'Dora Unlocked (15⚡)!'], 'Dora scouts foggy spots for 5⚡ each—just right to scout all 3!', 'story', 'Hope & Dora');
+    logEvent('Story', '🌿 Garden Cleared & Dora (1y) Joins!', 'Hope uncovered the Volunteer Cherry Tomato—then brushed Porch Catmint and got 😹 Giggles (3)! 1-year-old Dora bounded up with her curled tail to scout the 3 foggy backyard spots!', [`-${paid.cost}⚡ Hope`, 'Hope: 😹 Giggles (3)', 'Dora Unlocked (15⚡)!'], 'Dora scouts foggy spots for 5⚡ each!', 'story', 'Hope & Dora');
   });
   saveDb(); render();
 }
@@ -480,29 +776,30 @@ function scoutBackyard(lmId) {
   const paid = spendEnergy('Scout Foggy Spot', 7, 'scout');
   if (!paid) return;
   withTx(() => {
-    const chips = [`-${paid.cost}⚡ ${paid.cat.name}`, '📋 Note for Treegle'];
+    const chips = [`-${paid.cost}⚡ ${paid.cat.name}`, '📋 Crew To-Do Added'];
     let line = '';
     if (lmId === 'LM_HEDGE') {
-      runSql("UPDATE landmarks SET fog_cleared=1, state='Heavy Brush', desc='Heavy cedar boards & brush pile—Dora wrote a note for Treegle!' WHERE landmark_id='LM_HEDGE'");
-      runSql("INSERT OR IGNORE INTO heavy_notes VALUES ('N_HEDGE','LM_HEDGE','Tangled Back Hedge: Heavy cedar boards & brush pile!',0)");
-      line = 'Dora noted heavy brush & cedar boards at the Back Hedge for Treegle!';
+      runSql("UPDATE landmarks SET fog_cleared=1, state='Heavy Brush', desc='Heavy cedar boards & brush pile—routed to Treegle!' WHERE landmark_id='LM_HEDGE'");
+      runSql("INSERT OR IGNORE INTO crew_todos VALUES ('TD_HEDGE','CAT_TREEGLE','Clear Tangled Dead Hedge for 4 Cedar Boards',0)");
+      line = 'Dora mapped heavy cedar boards & brush at the Dead Hedge for Treegle!';
     } else if (lmId === 'LM_FIRE_PIT') {
-      runSql("UPDATE landmarks SET fog_cleared=1, state='Blocked', desc='Heavy wet limbs cover the stone pit—Dora noted it for Treegle!' WHERE landmark_id='LM_FIRE_PIT'");
-      runSql("INSERT OR IGNORE INTO heavy_notes VALUES ('N_FIRE','LM_FIRE_PIT','Blocked Fire Pit: Heavy wet limbs covering wood ash!',0)");
-      line = 'Dora noted the heavy wet limbs blocking the Fire Pit for Treegle!';
+      runSql("UPDATE landmarks SET fog_cleared=1, state='Blocked', desc='Heavy wet limbs cover the fire pit—routed to Treegle!' WHERE landmark_id='LM_FIRE_PIT'");
+      runSql("INSERT OR IGNORE INTO crew_todos VALUES ('TD_FIRE','CAT_TREEGLE','Haul wet limbs off Blocked Fire Pit',0)");
+      line = 'Dora mapped heavy wet limbs blocking the Fire Pit for Treegle!';
     } else if (lmId === 'LM_COMPOST') {
-      runSql("UPDATE landmarks SET fog_cleared=1, state='Broken', desc='Collapsed bin frame needs 4 Cedar Boards—Dora noted it for Treegle!' WHERE landmark_id='LM_COMPOST'");
-      runSql("INSERT OR IGNORE INTO heavy_notes VALUES ('N_COMP','LM_COMPOST','Broken Compost Bin: Needs 4 Cedar Boards to rebuild!',0)");
-      line = 'Dora noted the Broken Compost Bin for Treegle!';
+      runSql("UPDATE landmarks SET fog_cleared=1, state='Broken', desc='Collapsed bin needs 4 Cedar Boards—routed to Treegle!' WHERE landmark_id='LM_COMPOST'");
+      runSql("INSERT OR IGNORE INTO crew_todos VALUES ('TD_COMP','CAT_TREEGLE','Rebuild Broken Compost Bin with 4 Cedar Boards',0)");
+      line = 'Dora mapped the Broken Compost Bin for Treegle!';
     }
-    const cnt = qOne('SELECT COUNT(*) AS c FROM heavy_notes').c;
+    const cnt = qOne("SELECT COUNT(*) AS c FROM crew_todos WHERE todo_id IN ('TD_HEDGE','TD_FIRE','TD_COMP')").c;
     if (cnt === 3 && !qOne("SELECT unlocked FROM cats WHERE cat_id='CAT_TREEGLE'").unlocked) {
       runSql("UPDATE cats SET unlocked=1 WHERE cat_id='CAT_TREEGLE'");
+      setFlag('TREEGLE_UNLOCKED', 'Treegle joined the crew');
       ui.cat = 'CAT_TREEGLE';
-      chips.push('Treegle Unlocked (16⚡)!');
-      logEvent('Story', '💪 Dora Told Treegle!', `${line} With all 3 heavy spots mapped, Treegle arrived ready for heavy lifting!`, chips, 'Treegle\'s 3 heavy jobs take 6⚡ + 6⚡ + 7⚡ = 19⚡—use Dry Kibble +6⚡!', 'story', 'Dora & Treegle');
+      chips.push('Treegle (2y) Unlocked!');
+      logEvent('Story', '💪 Dora Routed To-Dos to Treegle!', `${line} With all 3 heavy spots mapped, Treegle (2) arrived in his white boots ready for heavy lifting!`, chips, 'Use Dry Kibble +6⚡ if Treegle needs extra stamina for all 3 heavy jobs!', 'story', 'Dora & Treegle');
     } else {
-      logEvent('Story', `🧭 Scouted (${cnt}/3 Heavy Notes)`, line, chips, 'Scout all 3 foggy spots so Dora can call Treegle!', 'good', paid.cat.name);
+      logEvent('Story', `🧭 Scouted (${cnt}/3 Spots Mapped)`, line, chips, 'Scout all 3 foggy spots so Dora can call Treegle!', 'good', paid.cat.name);
     }
   });
   saveDb(); render();
@@ -514,7 +811,7 @@ function treegleHeavy(lmId) {
     saveDb(); render(); return;
   }
   if (lmId === 'LM_COMPOST' && itemQty('ITEM_BOARDS') < 4) {
-    logEvent('Story', 'Need 4 Cedar Boards', `Have ${itemQty('ITEM_BOARDS')}/4 Cedar Boards. Clear the Tangled Back Hedge first!`, [], '', 'warn');
+    logEvent('Story', 'Need 4 Cedar Boards', `Have ${itemQty('ITEM_BOARDS')}/4 Cedar Boards. Clear the Tangled Dead Hedge first!`, [], '', 'warn');
     saveDb(); render(); return;
   }
   const base = lmId === 'LM_COMPOST' ? 9 : 8;
@@ -523,71 +820,72 @@ function treegleHeavy(lmId) {
   withTx(() => {
     const chips = [`-${paid.cost}⚡ ${paid.cat.name}`];
     if (lmId === 'LM_HEDGE') {
-      runSql("UPDATE landmarks SET name='Wild Hedge Sanctuary', state='Sanctuary', desc='Sunny brush border teeming with wild yarrow, green clover, and radish-clover seeds!' WHERE landmark_id='LM_HEDGE'");
-      runSql("UPDATE heavy_notes SET cleared=1 WHERE landmark_id='LM_HEDGE'");
+      runSql("UPDATE landmarks SET name='Dead Hedge Sanctuary', state='Sanctuary', desc='Sunny brush border teeming with wild yarrow, plantain, and clover!' WHERE landmark_id='LM_HEDGE'");
+      runSql("UPDATE crew_todos SET done=1 WHERE todo_id='TD_HEDGE'");
       addItem('ITEM_BOARDS', 4); addItem('ITEM_LEAVES', 2); addItem('ITEM_YARROW', 2);
       chips.push('+4 Cedar Boards', '+2 Dry Leaves', '+2 Wild Yarrow');
-      logEvent('Story', '🪵 Wild Hedge Sanctuary Ready!', `${paid.cat.name} cleared the heavy brush and rescued 4 Cedar Boards!`, chips, 'Now Treegle has 4 Cedar Boards to rebuild the Broken Compost Bin!', 'good', paid.cat.name);
+      logEvent('Story', '🪵 Dead Hedge Sanctuary Ready!', `${paid.cat.name} cleared the heavy brush and rescued 4 Cedar Boards!`, chips, 'Now Treegle has 4 Cedar Boards to rebuild the Broken Compost Bin!', 'good', paid.cat.name);
     } else if (lmId === 'LM_FIRE_PIT') {
-      runSql("UPDATE landmarks SET name='Ready Fire Pit', state='Ready', desc='Clean stone fire ring ready to turn dry leaves into water-holding biochar and mineral wood ash!' WHERE landmark_id='LM_FIRE_PIT'");
-      runSql("UPDATE heavy_notes SET cleared=1 WHERE landmark_id='LM_FIRE_PIT'");
+      runSql("UPDATE landmarks SET name='Ready Fire Pit', state='Ready', desc='Clean stone fire ring ready for 3-step Biochar & Wood Ash burns!' WHERE landmark_id='LM_FIRE_PIT'");
+      runSql("UPDATE crew_todos SET done=1 WHERE todo_id='TD_FIRE'");
       addItem('ITEM_WOOD_ASH', 2); addItem('ITEM_LEAVES', 2);
       chips.push('+2 Wood Ash', '+2 Dry Leaves');
-      logEvent('Story', '🔥 Ready Fire Pit Cleared!', `${paid.cat.name} hauled away wet limbs and scooped +2 Wood Ash and +2 Dry Leaves!`, chips, 'You can burn 2 Dry Leaves here anytime for +1 Biochar AND +1 Wood Ash!', 'good', paid.cat.name);
+      logEvent('Story', '🔥 Ready Fire Pit Cleared!', `${paid.cat.name} hauled away wet limbs and scooped +2 Wood Ash and +2 Dry Leaves!`, chips, 'Run the 3-step Biochar burn here anytime you need Biochar & Wood Ash!', 'good', paid.cat.name);
     } else if (lmId === 'LM_COMPOST') {
       addItem('ITEM_BOARDS', -4);
       runSql("UPDATE landmarks SET name='Cedar Compost Bin', state='Fixed', sprite_key='lm_compost_fixed', desc='Sturdy cedar slats hold warm layers of dry leaves and green scraps, ready to cook rich plant-food compost!' WHERE landmark_id='LM_COMPOST'");
-      runSql("UPDATE heavy_notes SET cleared=1 WHERE landmark_id='LM_COMPOST'");
+      runSql("UPDATE crew_todos SET done=1 WHERE todo_id='TD_COMP'");
       runSql('UPDATE game_state SET guide_found=1 WHERE id=1');
+      setFlag('COMPOST_FIXED', 'Rebuilt Cedar Compost Bin');
       chips.push('-4 Cedar Boards', '📖 Pocket Guide');
       if (!qOne("SELECT unlocked FROM cats WHERE cat_id='CAT_DOC'").unlocked) {
         runSql("UPDATE cats SET unlocked=1 WHERE cat_id='CAT_DOC'");
-        ui.cat = 'CAT_DOC'; chips.push('Doc Unlocked (15⚡)!');
+        runSql("INSERT OR IGNORE INTO crew_todos VALUES ('TD_DOC_TOMATO','CAT_DOC','Paw-test & heal Volunteer Cherry Tomato in Bed 1',0)");
+        ui.cat = 'CAT_DOC'; chips.push('Doc (7y) Unlocked!');
       }
-      logEvent('Story', '♻️ Cedar Compost Bin Fixed — Doc Joins!', `${paid.cat.name} rebuilt the Cedar Compost Bin and found the Pocket Guide! Soil Doctor Doc arrived to heal the Found Cherry Tomato!`, chips, 'Mix Compost here (+2 Rich Compost), then open Soil Plots with Doc!', 'story', 'Treegle & Doc');
+      logEvent('Story', '♻️ Cedar Compost Bin Fixed — Doc (7y) Joins!', `${paid.cat.name} rebuilt the Cedar Compost Bin and found the Pocket Guide! Soft-voiced Soil Doctor Doc arrived to heal the Volunteer Cherry Tomato!`, chips, 'Layer a Compost batch here (cures overnight!), and check Soil Plots with Doc!', 'story', 'Treegle & Doc');
     }
   });
   saveDb(); render();
 }
 
 /* ==========================================================================
- * 7. OVERVIEW -> DETAIL SOIL PLOTS & VARIABLE-DRIVEN std_plot_actions
+ * 7. SOIL PLOTS (N-P-K, CHOP & DROP VS RIP, OVERNIGHT MATURITY)
  * ========================================================================== */
 function getPlot(plotId) {
-  return qOne(`SELECT p.*, COALESCE(p.custom_name, c.name) AS plant_label, c.family, c.sprite_key AS crop_sprite,
-               c.seed_item_id, c.harvest_item_id, c.harvest_qty, c.perennial, c.need_food, c.need_n, c.max_clay, c.need_water
+  return qOne(`SELECT p.*, COALESCE(p.custom_name, c.name) AS plant_label, c.family, c.role_tag, c.sprite_key AS crop_sprite,
+               c.seed_item_id, c.harvest_item_id, c.harvest_qty, c.perennial, c.n_delta, c.p_delta, c.k_delta, c.clay_delta,
+               c.need_n, c.need_p, c.need_k, c.max_clay, c.need_water, c.season_note
                FROM plots p JOIN crop_catalog c ON p.crop_id = c.crop_id WHERE p.plot_id = ?`, [plotId]);
 }
 
 function makeDiagnosis(p) {
-  if (p.stage === 'Empty') return p.clay > 42 ? `Open bed has ${p.clay}% Packed Clay—dust Wood Ash or plant Radish & Clover!` : `Soft open bed! Plant seeds below (avoid ${p.last_family} for +10 N).`;
-  if (p.stage === 'Weedy') return `${p.plant_label} cover ${p.clay}% clay—run Chop & Drop for free mulch and softer soil!`;
+  const gs = qOne('SELECT total_day FROM game_state WHERE id=1');
+  if (p.stage === 'Empty') return p.clay > 42 ? `Open bed has ${p.clay}% Packed Clay—dust Wood Ash (K+) or sow Dandelion & Clover!` : `Soft open bed! Plant Loofah, Peppers, Nasturtium, or Kale (rotate away from ${p.last_family} for +10 N).`;
+  if (p.stage === 'Weedy') return `${p.plant_label} cover ${p.clay}% clay—run Chop & Drop to keep roots alive and feed soil microbes!`;
   const list = [];
-  if (p.food < p.need_food) list.push(`Food ${p.food}%/${p.need_food}% (Feed Compost)`);
-  if (p.nitrogen < p.need_n) list.push(`Leaf N ${p.nitrogen}/${p.need_n} (Feed Compost)`);
-  if (p.clay > p.max_clay) list.push(`Clay ${p.clay}% > ${p.max_clay}% max (Dust Wood Ash)`);
+  if (p.nitrogen < p.need_n) list.push(`N ${p.nitrogen}/${p.need_n} (Feed Compost)`);
+  if (p.phosphorus < p.need_p) list.push(`P ${p.phosphorus}/${p.need_p} (Feed Compost)`);
+  if (p.potassium < p.need_k) list.push(`K ${p.potassium}/${p.need_k} (Dust Wood Ash)`);
+  if (p.clay > p.max_clay) list.push(`Clay ${p.clay}% > ${p.max_clay}% max (Wood Ash/Biochar)`);
   if (p.water < p.need_water) list.push(`Water ${p.water}%/${p.need_water}% (Water bed)`);
-  return list.length ? `Needs: ${list.join(' • ')}.` : `All targets met! ${p.plant_label} is Ready to harvest!`;
+  if (list.length) return `Needs: ${list.join(' • ')}.`;
+  if (gs && gs.total_day <= p.planted_day) return `All N-P-K, Clay & Water targets met! Rest overnight with Wet Food so ${p.plant_label} matures!`;
+  return `All N-P-K, Clay & Water targets met! ${p.plant_label} is Ready to harvest!`;
 }
 
 function syncPlotReady(plotId) {
   const p = getPlot(plotId);
   if (!p || p.crop_id === 'CROP_EMPTY' || p.crop_id === 'CROP_WEEDY') return false;
-  const ok = p.food >= p.need_food && p.nitrogen >= p.need_n && p.clay <= p.max_clay && p.water >= p.need_water;
-  if (ok && p.stage !== 'Ready') { runSql("UPDATE plots SET stage='Ready' WHERE plot_id=?", [plotId]); return true; }
-  if (!ok && p.stage === 'Ready') runSql("UPDATE plots SET stage='Growing' WHERE plot_id=?", [plotId]);
-  return false;
-}
-
-function canShowPlotAction(act, p) {
-  if (act.stages !== 'ANY' && !act.stages.split(',').includes(p.stage)) return false;
-  if (act.rule_code === 'ALWAYS') return true;
-  if (act.rule_code === 'NEED_WATER') return p.water < 95;
-  if (act.rule_code === 'NEED_COMPOST') return p.stage === 'Empty' ? p.food < 75 : (p.food < p.need_food || p.nitrogen < p.need_n || p.stage !== 'Ready');
-  if (act.rule_code === 'NEED_ASH') return p.clay > (p.need_food > 0 ? p.max_clay : 32);
-  if (act.rule_code === 'NO_BIOCHAR') return p.has_biochar === 0;
-  if (act.rule_code === 'IS_EMPTY') return p.stage === 'Empty';
-  if (act.rule_code === 'CAN_HARVEST') return p.stage === 'Ready' && Boolean(p.harvest_item_id);
+  const gs = qOne('SELECT total_day FROM game_state WHERE id=1');
+  const statsOk = p.nitrogen >= p.need_n && p.phosphorus >= p.need_p && p.potassium >= p.need_k && p.clay <= p.max_clay && p.water >= p.need_water;
+  const restedOk = gs && gs.total_day > p.planted_day;
+  if (statsOk && restedOk && p.stage !== 'Ready') {
+    runSql("UPDATE plots SET stage='Ready' WHERE plot_id=?", [plotId]);
+    if (plotId === 'PLOT_1') { setFlag('TOMATO_READY', 'Rescued Volunteer Cherry Tomato'); runSql("UPDATE crew_todos SET done=1 WHERE todo_id='TD_DOC_TOMATO'"); }
+    return true;
+  }
+  if ((!statsOk || !restedOk) && p.stage === 'Ready') runSql("UPDATE plots SET stage='Growing' WHERE plot_id=?", [plotId]);
   return false;
 }
 
@@ -600,97 +898,138 @@ function openPlotDetail(plotId) {
   render();
 }
 
-function runStdPlotAction(actId, plotId, seedCropId = null) {
-  const act = qOne('SELECT * FROM std_plot_actions WHERE action_id=?', [actId]);
+function runPlotAction(mode, plotId, seedCropId = null) {
   const p = getPlot(plotId);
-  if (!act || !p) return;
+  if (!p) return;
 
-  let seedCrop = null;
-  if (actId === 'ACT_PLANT_SEED') {
-    seedCrop = qOne('SELECT * FROM crop_catalog WHERE crop_id=?', [seedCropId]);
-    if (!seedCrop?.seed_item_id || itemQty(seedCrop.seed_item_id) < 1) {
-      logEvent('Soil', 'Need 1 Seed', 'Check the Porch Bird Feeder or forage the Wild Hedge Sanctuary for seeds!', [], '', 'warn');
-      saveDb(); render(); return;
-    }
-  } else if (act.req_item_id && itemQty(act.req_item_id) < act.req_qty) {
-    const nm = qOne('SELECT name FROM items WHERE item_id=?', [act.req_item_id]).name;
-    logEvent('Soil', `Need ${act.req_qty} ${nm}`, `Craft ${nm} at the Cedar Compost Bin or Ready Fire Pit first!`, [], '', 'warn');
-    saveDb(); render(); return;
+  if (mode === 'test') {
+    const paid = spendEnergy('Paw Soil Test', 4, 'soil'); if (!paid) return;
+    withTx(() => {
+      const gs = qOne('SELECT * FROM game_state WHERE id=1');
+      const diag = makeDiagnosis(p);
+      runSql('UPDATE plots SET last_test_total=?, last_test_day=?, last_test_season=?, last_test_cat=?, last_diagnosis=? WHERE plot_id=?',
+        [gs.total_day, gs.day, gs.season, paid.cat.name, diag, plotId]);
+      logEvent('Soil', `Paw Soil Test: ${p.plot_name}`, `${paid.cat.name} checked N-P-K, Clay & Water! ${diag}`, [`-${paid.cost}⚡ ${paid.cat.name}`], p.season_note, 'good', paid.cat.name);
+    });
+  } else if (mode === 'chop') {
+    const paid = spendEnergy('Chop & Drop Mulch', 5, 'soil'); if (!paid) return;
+    withTx(() => {
+      addItem('ITEM_LEAVES', 1); addItem('ITEM_CLOVER', 1);
+      runSql("UPDATE plots SET nitrogen=MIN(100,nitrogen+8), phosphorus=MIN(100,phosphorus+5), potassium=MIN(100,potassium+6), clay=MAX(6,clay-7), crop_id='CROP_EMPTY', custom_name=NULL, stage='Empty' WHERE plot_id=?", [plotId]);
+      const breeze = rollCatmintNear(plotId, p.plot_name);
+      const chips = [`-${paid.cost}⚡ ${paid.cat.name}`, '+8 N / +5 P / +6 K', '-7% Clay', '+1 Leaves & Clover'];
+      if (breeze) chips.push('😹 Giggles (3)');
+      logEvent('Soil', `✂️ Chop & Drop on ${p.plot_name}`, `${paid.cat.name} cut stems at soil level, leaving roots intact to feed soil life!${breeze ? ' ' + breeze : ''}`, chips, 'Leaving roots in place builds humus and prevents Creeping Charlie fragments from spreading.', 'good', paid.cat.name);
+    });
+  } else if (mode === 'rip') {
+    const paid = spendEnergy('Rip Out by Roots', 8, 'heavy'); if (!paid) return;
+    withTx(() => {
+      addItem('ITEM_LEAVES', 2);
+      runSql("UPDATE plots SET nitrogen=MAX(0,nitrogen-8), phosphorus=MAX(0,phosphorus-6), clay=MIN(95,clay+10), crop_id='CROP_EMPTY', custom_name=NULL, stage='Empty' WHERE plot_id=?", [plotId]);
+      logEvent('Soil', `⚠️ Ripped Out Roots on ${p.plot_name}`, `${paid.cat.name} yanked all roots out (+2 Dry Leaves), but disrupted fungal threads and compacted clay (+10% Clay).`, [`-${paid.cost}⚡ ${paid.cat.name}`, '+2 Dry Leaves', '-8 N / +10% Clay'], 'Bare, disturbed soil compacts fast in spring rain—mulch or plant a cover crop right away!', 'warn', paid.cat.name);
+    });
+  } else if (mode === 'water') {
+    const paid = spendEnergy(`Water ${p.plot_name}`, 4, 'soil'); if (!paid) return;
+    withTx(() => {
+      runSql('UPDATE plots SET water=MIN(100, water+25) WHERE plot_id=?', [plotId]);
+      const prom = syncPlotReady(plotId);
+      const breeze = rollCatmintNear(plotId, p.plot_name);
+      const chips = [`-${paid.cost}⚡ ${paid.cat.name}`, '+25% Water'];
+      if (breeze) chips.push('😹 Giggles (3)');
+      logEvent('Soil', `💧 Watered ${p.plot_name}`, `${paid.cat.name} soaked the root zone (+25% Water).` + (prom ? ` 🌟 ${p.plant_label} is Ready!` : '') + (breeze ? ` ${breeze}` : ''), chips, 'Moist soil allows roots to absorb N-P-K nutrients.', prom ? 'story' : 'good', paid.cat.name);
+    });
+  } else if (mode === 'compost') {
+    if (itemQty('ITEM_COMPOST') < 1) { logEvent('Soil', 'Need 1 Rich Compost', 'Layer Dry Leaves & Clover at the Cedar Compost Bin (cures overnight!).', [], '', 'warn'); saveDb(); render(); return; }
+    const paid = spendEnergy('Feed Rich Compost', 5, 'soil'); if (!paid) return;
+    withTx(() => {
+      addItem('ITEM_COMPOST', -1);
+      runSql('UPDATE plots SET nitrogen=MIN(100,nitrogen+20), phosphorus=MIN(100,phosphorus+16), potassium=MIN(100,potassium+14), clay=MAX(6,clay-6) WHERE plot_id=?', [plotId]);
+      const prom = syncPlotReady(plotId);
+      logEvent('Soil', `♻️ Fed Rich Compost to ${p.plant_label}`, `${paid.cat.name} top-dressed Rich Compost (+20 N, +16 P, +14 K, -6% Clay).` + (prom ? ` 🌟 ${p.plant_label} hit all targets!` : ''), [`-${paid.cost}⚡ ${paid.cat.name}`, '-1 Rich Compost', '+20 N / +16 P / +14 K'], 'Balanced compost feeds steady N-P-K without burning tender spring roots.', prom ? 'story' : 'good', paid.cat.name);
+    });
+  } else if (mode === 'ash') {
+    if (itemQty('ITEM_WOOD_ASH') < 1) { logEvent('Soil', 'Need 1 Wood Ash', 'Run the 3-step Fire Pit burn to collect mineral Wood Ash!', [], '', 'warn'); saveDb(); render(); return; }
+    const paid = spendEnergy('Dust Wood Ash (K+)', 5, 'soil'); if (!paid) return;
+    withTx(() => {
+      addItem('ITEM_WOOD_ASH', -1);
+      runSql('UPDATE plots SET potassium=MIN(100,potassium+22), phosphorus=MIN(100,phosphorus+6), clay=MAX(6,clay-18) WHERE plot_id=?', [plotId]);
+      const prom = syncPlotReady(plotId);
+      logEvent('Soil', `🌫️ Dusted Wood Ash on ${p.plot_name}`, `${paid.cat.name} worked mineral Wood Ash into the clay (+22 K, +6 P, -18% Clay).` + (prom ? ` 🌟 ${p.plant_label} is Ready!` : ''), [`-${paid.cost}⚡ ${paid.cat.name}`, '-1 Wood Ash', '+22 K / -18% Clay'], 'Wood ash adds soluble potassium and helps sticky Midwest clay flocculate.', prom ? 'story' : 'good', paid.cat.name);
+    });
+  } else if (mode === 'biochar') {
+    if (itemQty('ITEM_BIOCHAR') < 1) { logEvent('Soil', 'Need 1 Charged Biochar', 'Complete the 3-step Fire Pit burn (Light → Tend → Quench) first!', [], '', 'warn'); saveDb(); render(); return; }
+    const paid = spendEnergy('Mix Charged Biochar', 5, 'soil'); if (!paid) return;
+    withTx(() => {
+      addItem('ITEM_BIOCHAR', -1);
+      runSql('UPDATE plots SET has_biochar=1, nitrogen=MIN(100,nitrogen+8), potassium=MIN(100,potassium+8), water=MIN(100,water+12), clay=MAX(6,clay-8) WHERE plot_id=?', [plotId]);
+      const prom = syncPlotReady(plotId);
+      logEvent('Soil', `🖤 Mixed Biochar into ${p.plot_name}`, `${paid.cat.name} tucked porous Biochar into the bed—reducing overnight evaporation and holding nutrients!`, [`-${paid.cost}⚡ ${paid.cat.name}`, '-1 Biochar', '+12% Water / -8% Clay'], 'Biochar stays in the soil for decades, buffering both drought and heavy rain.', prom ? 'story' : 'good', paid.cat.name);
+    });
+  } else if (mode === 'plant') {
+    const sc = qOne('SELECT * FROM crop_catalog WHERE crop_id=?', [seedCropId]);
+    if (!sc || !sc.seed_item_id || itemQty(sc.seed_item_id) < 1) { logEvent('Soil', 'Need 1 Seed', 'Check the East Porch Bird Feeder for fresh spring seeds!', [], '', 'warn'); saveDb(); render(); return; }
+    const paid = spendEnergy(`Plant ${sc.name}`, 5, 'soil'); if (!paid) return;
+    withTx(() => {
+      const gs = qOne('SELECT total_day FROM game_state WHERE id=1');
+      addItem(sc.seed_item_id, -1);
+      const rotBonus = (p.last_family !== 'None' && p.last_family !== sc.family) ? 10 : 0;
+      const nit = clamp(p.nitrogen + sc.n_delta + rotBonus, 0, 100);
+      const phos = clamp(p.phosphorus + sc.p_delta, 0, 100);
+      const pot = clamp(p.potassium + sc.k_delta, 0, 100);
+      const clay = clamp(p.clay + sc.clay_delta, 6, 95);
+      runSql("UPDATE plots SET nitrogen=?, phosphorus=?, potassium=?, clay=?, crop_id=?, custom_name=NULL, stage='Growing', planted_day=? WHERE plot_id=?",
+        [nit, phos, pot, clay, sc.crop_id, gs.total_day, plotId]);
+      const chips = [`-${paid.cost}⚡ ${paid.cat.name}`, '-1 Seed'];
+      if (rotBonus) chips.push('+10 N Rotation!');
+      if (sc.n_delta > 0) chips.push(`+${sc.n_delta} N`);
+      if (sc.clay_delta < 0) chips.push(`${sc.clay_delta}% Clay`);
+      logEvent('Soil', `🌱 Planted ${sc.name}!`, `${paid.cat.name} sowed ${sc.name} (${sc.role_tag}) in ${p.plot_name}. Keep soil targets met and rest overnight for it to mature!`, chips, sc.season_note, 'good', paid.cat.name);
+    });
+  } else if (mode === 'harvest') {
+    if (p.stage !== 'Ready' || !p.harvest_item_id) return;
+    const paid = spendEnergy(`Harvest ${p.plant_label}`, 4, 'soil'); if (!paid) return;
+    withTx(() => {
+      const gs = qOne('SELECT total_day FROM game_state WHERE id=1');
+      addItem(p.harvest_item_id, p.harvest_qty);
+      const hName = qOne('SELECT name FROM items WHERE item_id=?', [p.harvest_item_id]).name;
+      const chips = [`-${paid.cost}⚡ ${paid.cat.name}`, `+${p.harvest_qty} ${hName}`];
+      if (p.perennial) {
+        chips.push('Perennial Regrows 🌿');
+        runSql("UPDATE plots SET stage='Growing', planted_day=?, last_family=? WHERE plot_id=?", [gs.total_day, p.family, plotId]);
+        logEvent('Story', `🧺 Trimmed ${p.plant_label}!`, `${paid.cat.name} gathered ${p.harvest_qty} ${hName}—the perennial crown stays rooted to regrow tomorrow!`, chips, p.season_note, 'story', paid.cat.name);
+      } else {
+        if (p.seed_item_id) { addItem(p.seed_item_id, 1); chips.push('+1 Saved Seed'); }
+        runSql("UPDATE plots SET crop_id='CROP_WEEDY', custom_name='Spent Crop Stalks', stage='Weedy', clay=MIN(95, clay+10), last_family=? WHERE plot_id=?", [p.family, plotId]);
+        logEvent('Story', `🧺 Harvested ${p.plant_label}!`, `${paid.cat.name} gathered ${p.harvest_qty} ${hName} and saved a seed! Chop & Drop the spent stalks next to return mulch to the bed.`, chips, p.season_note, 'story', paid.cat.name);
+      }
+    });
   }
 
-  const catObj = qOne('SELECT * FROM cats WHERE cat_id=?', [ui.cat]);
-  const vars = { plant_name: seedCrop ? seedCrop.name : p.plant_label, plot_name: p.plot_name, cat_name: catObj.name };
-  const label = fillVars(act.label_tpl, vars);
-  const paid = spendEnergy(label, act.base_cost, act.domain);
-  if (!paid) return;
-
-  withTx(() => {
-    const gs = qOne('SELECT * FROM game_state WHERE id=1');
-    const chips = [`-${paid.cost}⚡ ${paid.cat.name}`];
-    let tone = 'good', catKind = 'Soil';
-
-    if (actId === 'ACT_PLANT_SEED') addItem(seedCrop.seed_item_id, -1);
-    else if (act.req_item_id) { addItem(act.req_item_id, -act.req_qty); chips.push(`-${act.req_qty} ${qOne('SELECT name FROM items WHERE item_id=?', [act.req_item_id]).name}`); }
-    if (act.grant_item_id) { addItem(act.grant_item_id, act.grant_qty); chips.push(`+${act.grant_qty} ${qOne('SELECT name FROM items WHERE item_id=?', [act.grant_item_id]).name}`); }
-
-    let food = clamp(p.food + act.food_d, 0, 100), nit = clamp(p.nitrogen + act.n_d, 0, 100);
-    let clay = clamp(p.clay + act.clay_d, 6, 95), water = clamp(p.water + act.water_d, 0, 100);
-    let char = actId === 'ACT_ADD_BIOCHAR' ? 1 : p.has_biochar;
-    let cropId = p.crop_id, cName = p.custom_name, stage = p.stage, lastFam = p.last_family;
-
-    if (actId === 'ACT_CHOP_DROP') { cropId = 'CROP_EMPTY'; cName = null; stage = 'Empty'; }
-    else if (actId === 'ACT_PLANT_SEED') {
-      cropId = seedCrop.crop_id; cName = null; stage = 'Growing';
-      if (p.last_family !== 'None' && p.last_family !== seedCrop.family) { nit = clamp(nit + 10, 0, 100); chips.push('+10 N Rotation!'); }
-      if (seedCrop.crop_id === 'CROP_TAPROOT') { clay = clamp(clay - 15, 6, 95); nit = clamp(nit + 12, 0, 100); chips.push('-15% Clay & +12 N'); }
-    } else if (actId === 'ACT_HARVEST') {
-      addItem(p.harvest_item_id, p.harvest_qty);
-      chips.push(`+${p.harvest_qty} ${qOne('SELECT name FROM items WHERE item_id=?', [p.harvest_item_id]).name}`);
-      if (p.seed_item_id) { addItem(p.seed_item_id, 1); chips.push('+1 Saved Seed'); }
-      lastFam = p.family;
-      if (p.perennial) stage = 'Growing';
-      else { cropId = 'CROP_WEEDY'; cName = 'Old Weed Stalks'; stage = 'Weedy'; clay = clamp(clay + 14, 6, 95); }
-    }
-
-    runSql('UPDATE plots SET food=?, nitrogen=?, clay=?, water=?, has_biochar=?, last_family=?, crop_id=?, custom_name=?, stage=? WHERE plot_id=?',
-      [food, nit, clay, water, char, lastFam, cropId, cName, stage, plotId]);
-
-    const promoted = syncPlotReady(plotId);
-    const up = getPlot(plotId);
-    let extra = '';
-    if (promoted) {
-      chips.push(`🌟 ${up.plant_label} Ready!`); tone = 'story'; catKind = 'Story';
-      extra = up.plant_label === 'Found Cherry Tomato' ? ' Found Cherry Tomato rescued and Ready to harvest!' : ` ${up.plant_label} hit every soil target!`;
-    }
-    if (actId === 'ACT_PAW_TEST' || up.last_test_total !== null) {
-      const diag = makeDiagnosis(up);
-      runSql('UPDATE plots SET last_test_total=?, last_test_day=?, last_test_season=?, last_test_cat=?, last_diagnosis=? WHERE plot_id=?',
-        [actId === 'ACT_PAW_TEST' ? gs.total_day : up.last_test_total, actId === 'ACT_PAW_TEST' ? gs.day : up.last_test_day, actId === 'ACT_PAW_TEST' ? gs.season : up.last_test_season, actId === 'ACT_PAW_TEST' ? paid.cat.name : up.last_test_cat, diag, plotId]);
-      if (actId === 'ACT_PAW_TEST') extra += ` Diagnosis: ${diag}`;
-    }
-    const gig = rollCatmintNear(plotId, up.plot_name);
-    if (gig) { chips.push('😹 Giggles (3)!'); if (tone !== 'story') tone = 'giggle'; extra += ' ' + gig; }
-
-    logEvent(catKind, label, fillVars(act.msg_tpl, vars) + extra, chips, fillVars(act.tip_tpl, vars), tone, paid.cat.name);
-  });
+  const up = getPlot(plotId);
+  if (up && up.last_test_total !== null) {
+    runSql('UPDATE plots SET last_diagnosis=? WHERE plot_id=?', [makeDiagnosis(up), plotId]);
+  }
   saveDb(); render();
 }
 
 /* ==========================================================================
- * 8. STASH TEA, KIBBLE (2/2 LEFT), WET FOOD SLEEP MODAL & RESET
+ * 8. APOTHECARY TEA, HARVEST SNACKS, KIBBLE & WET FOOD END-OF-DAY
  * ========================================================================== */
-function brewYarrowTea() {
-  if (itemQty('ITEM_YARROW') < 1) {
-    logEvent('Soil', 'Need 1 Wild Yarrow', 'Forage the Wild Hedge Sanctuary to gather Wild Yarrow!', [], '', 'warn');
+function brewRemedyTea() {
+  const hasHerb = itemQty('ITEM_YARROW') > 0 ? 'ITEM_YARROW' : (itemQty('ITEM_PLANTAIN') > 0 ? 'ITEM_PLANTAIN' : null);
+  if (!hasHerb) {
+    logEvent('Soil', 'Need Wild Yarrow or Plantain', 'Forage the Dead Hedge Sanctuary to gather Wild Yarrow or Broadleaf Plantain!', [], '', 'warn');
     saveDb(); render(); return;
   }
-  const paid = spendEnergy('Brew Yarrow Calm Tea', 2, null, true);
+  const paid = spendEnergy('Brew Apothecary Calm Tea', 2, 'soil', true);
   if (!paid) return;
   withTx(() => {
-    addItem('ITEM_YARROW', -1);
-    const target = qOne('SELECT * FROM cats WHERE unlocked=1 AND giggles>0') || paid.cat;
-    runSql('UPDATE cats SET giggles=0, stamina=MIN(max_stamina, stamina+4) WHERE cat_id=?', [target.cat_id]);
-    logEvent('Story', '🍵 Yarrow Calm Tea!', `${paid.cat.name} brewed warm Yarrow Tea for ${target.name}—cleared 😹 Giggles and restored +4⚡!`, [`-${paid.cost}⚡ ${paid.cat.name}`, '-1 Wild Yarrow', `${target.name}: Cured +4⚡`], 'Calming yarrow tea cures catmint zoomies right away.', 'good', paid.cat.name);
+    addItem(hasHerb, -1);
+    const herbName = qOne('SELECT name FROM items WHERE item_id=?', [hasHerb]).name;
+    const target = qOne('SELECT * FROM cats WHERE unlocked=1 AND (tummy_upset>0 OR giggles>0)') || paid.cat;
+    runSql('UPDATE cats SET giggles=0, tummy_upset=0, stamina=MAX(stamina, MIN(max_stamina, stamina+5)) WHERE cat_id=?', [target.cat_id]);
+    setFlag('DORA_CURED', 'Brewed soothing herbal tea');
+    logEvent('Story', '🍵 Apothecary Remedy Tea!', `${paid.cat.name} brewed warm ${herbName} tea for ${target.name}—soothing tummy upset & giggles (+5⚡)!`, [`-${paid.cost}⚡ ${paid.cat.name}`, `-1 ${herbName}`, `${target.name}: Cured +5⚡`], 'Yarrow & Broadleaf Plantain are classic backyard apothecary herbs.', 'good', paid.cat.name);
   });
   saveDb(); render();
 }
@@ -700,8 +1039,8 @@ function eatHarvest(itemId) {
   const nm = qOne('SELECT name FROM items WHERE item_id=?', [itemId]).name;
   withTx(() => {
     addItem(itemId, -1);
-    runSql('UPDATE cats SET stamina=MIN(max_stamina, stamina+5) WHERE unlocked=1');
-    logEvent('Story', '🍅 Shared Harvest Snack!', `The crew shared ${nm} (+5⚡ to all unlocked cats)!`, [`-1 ${nm}`, '+5⚡ Crew'], 'Homegrown harvests energize the whole team.', 'story', 'Crew');
+    runSql('UPDATE cats SET stamina=MAX(stamina, MIN(max_stamina, stamina+5)) WHERE unlocked=1');
+    logEvent('Story', '🥗 Homestead Harvest Boost!', `Fresh ${nm} energized all unlocked cats (+5⚡ Crew)!`, [`-1 ${nm}`, '+5⚡ Crew'], 'Homegrown harvests keep the crew thriving even when humans stay inside VR.', 'story', 'Crew');
   });
   saveDb(); render();
 }
@@ -709,47 +1048,103 @@ function eatHarvest(itemId) {
 function grazeKibble() {
   const gs = qOne('SELECT * FROM game_state WHERE id=1');
   if (gs.kibble_left <= 0) {
-    logEvent('Story', '🥣 Kibble Empty (0/2 left)', 'Dry kibble is empty for today! Tap "Wet Food (End Day)" to sleep and refill.', [], '', 'warn', 'Crew');
+    logEvent('Story', `🥣 Kibble Empty (0/${gs.kibble_cap} left)`, 'Dry kibble is empty for today! Tap "Wet Food (End Day)" to rest and refill.', [], '', 'warn', 'Crew');
     saveDb(); render(); return;
   }
   withTx(() => {
     const rem = gs.kibble_left - 1;
     runSql('UPDATE game_state SET kibble_left=? WHERE id=1', [rem]);
-    runSql('UPDATE cats SET stamina=MIN(max_stamina, stamina+6) WHERE unlocked=1');
-    logEvent('Story', '🥣 Dry Kibble Crunch!', `Unlocked cats munched dry kibble (+6⚡ each • ${rem}/2 left).`, ['+6⚡ Crew', `${rem}/2 left`], 'Handy energy boost for heavy lifting or soil care!', 'good', 'Crew');
+    runSql('UPDATE cats SET stamina=MAX(stamina, MIN(max_stamina, stamina+6)) WHERE unlocked=1');
+    logEvent('Story', '🥣 Dry Kibble Crunch!', `Unlocked cats grazed dry kibble (+6⚡ each • ${rem}/${gs.kibble_cap} left).`, ['+6⚡ Crew', `${rem}/${gs.kibble_cap} left`], 'Great mid-day stamina boost for heavy lifting or soil care!', 'good', 'Crew');
   });
   saveDb(); render();
 }
 
+function selectMorningBeat(season, day) {
+  if (season !== 'Spring') return null;
+  const beats = (DATA.storyBeats || []).filter(b =>
+    day >= b.minDay && day <= b.maxDay &&
+    (!b.reqFlag || hasFlag(b.reqFlag)) &&
+    (!b.forbidFlag || !hasFlag(b.forbidFlag))
+  ).sort((a, b) => b.priority - a.priority);
+  return beats[0] || null;
+}
+
 function serveWetFood() {
-  let wakeSeason = 'Spring', wakeDay = 2, readyBeds = 0;
+  let wakeSeason = 'Spring', wakeDay = 2, readyBeds = 0, curedCompost = 0, nextBeat = null, vignette = null, wasDay14 = false;
+
   withTx(() => {
     const gs = qOne('SELECT * FROM game_state WHERE id=1');
+    wasDay14 = (gs.season === 'Spring' && gs.day === 14);
     const nextTotal = gs.total_day + 1;
     wakeDay = gs.day + 1;
     let sIdx = SEASONS.indexOf(gs.season);
-    if (wakeDay > 7) { wakeDay = 1; sIdx = (sIdx + 1) % SEASONS.length; }
+    if (wakeDay > 14) { wakeDay = 1; sIdx = (sIdx + 1) % SEASONS.length; }
     wakeSeason = SEASONS[sIdx];
-    const wx = WEATHER_LIST[(nextTotal - 1) % WEATHER_LIST.length];
 
-    runSql('UPDATE game_state SET season=?, day=?, total_day=?, kibble_left=2, feeder_today=0, weather_note=? WHERE id=1', [wakeSeason, wakeDay, nextTotal, wx.text]);
+    const nextCap = (wakeSeason === 'Spring' && wakeDay >= 13) ? 1 : 2;
+    const pool = DATA.weatherPool || [];
+    const wx = pool[(nextTotal - 1) % pool.length] || { text: gs.weather_note, waterDelta: 2 };
+
+    if (gs.compost_curing > 0) {
+      curedCompost = gs.compost_quality || 2;
+      addItem('ITEM_COMPOST', curedCompost);
+    }
+
+    nextBeat = selectMorningBeat(wakeSeason, wakeDay);
+    if (nextBeat) {
+      setFlag(nextBeat.id + '_DONE', nextBeat.title);
+      if (nextBeat.branchId) setFlag('GATE_READY_' + nextBeat.branchId, nextBeat.title);
+    }
+
+    runSql(`UPDATE game_state SET season=?, day=?, total_day=?, kibble_left=?, kibble_cap=?, feeder_today=0,
+            compost_curing=0, active_beat_id=?, weather_note=? WHERE id=1`,
+      [wakeSeason, wakeDay, nextTotal, nextCap, nextCap, nextBeat ? nextBeat.id : null, nextBeat ? nextBeat.weather : wx.text]);
+
     runSql('UPDATE cats SET stamina=max_stamina, giggles=MAX(0, giggles-1) WHERE unlocked=1');
-    addItem('ITEM_LEAVES', 1); addItem('ITEM_CLOVER', 1);
+    addItem('ITEM_LEAVES', 1);
+
+    /* Filter vignettes strictly to unlocked cats and apply genuine bonus */
+    const unlockedIds = new Set(qAll('SELECT cat_id FROM cats WHERE unlocked=1').map(r => r.cat_id));
+    const vPool = (DATA.randomVignettes || []).filter(v => !v.catId || unlockedIds.has(v.catId));
+    if (vPool.length) {
+      vignette = vPool[(nextTotal - 1) % vPool.length];
+      if (vignette.grantItem) addItem(vignette.grantItem, 1);
+      if (vignette.bonusCatId && unlockedIds.has(vignette.bonusCatId)) {
+        runSql('UPDATE cats SET stamina = stamina + 1 WHERE cat_id = ?', [vignette.bonusCatId]);
+      }
+    }
 
     for (const p of qAll('SELECT * FROM plots WHERE unlocked=1')) {
-      const evap = p.has_biochar ? 3 : 7;
-      const w = clamp(p.water + wx.wDelta - evap, 18, 100);
-      const boost = (p.stage === 'Growing' && w >= 38) ? 6 : 0;
-      runSql('UPDATE plots SET food=MIN(100,food+?), nitrogen=MIN(100,nitrogen+?), water=? WHERE plot_id=?', [boost, boost, w, p.plot_id]);
+      const evap = p.has_biochar ? 2 : 6;
+      const rainBonus = (wakeSeason === 'Spring' && wakeDay === 8) ? 12 : wx.waterDelta;
+      const w = clamp(p.water + rainBonus - evap, 18, 100);
+      const boost = (p.stage === 'Growing' && w >= 38) ? 5 : 0;
+      const runoff = (wakeSeason === 'Spring' && wakeDay === 8 && !p.has_biochar) ? -4 : 0;
+      runSql('UPDATE plots SET nitrogen=MAX(0, MIN(100, nitrogen+?+?)), phosphorus=MIN(100, phosphorus+?), potassium=MIN(100, potassium+?), water=? WHERE plot_id=?',
+        [boost, runoff, boost, boost, w, p.plot_id]);
       if (syncPlotReady(p.plot_id)) readyBeds++;
+      const up = getPlot(p.plot_id);
+      if (up && up.last_test_total !== null) {
+        runSql('UPDATE plots SET last_diagnosis=? WHERE plot_id=?', [makeDiagnosis(up), p.plot_id]);
+      }
     }
-    const chips = [`${wakeSeason} Day ${wakeDay}`, 'Full Energy ⚡', 'Kibble 2/2', '+1 Leaves & Clover'];
+
+    const chips = [`${wakeSeason} Day ${wakeDay}`, 'Full Energy ⚡', `Kibble ${nextCap}/${nextCap}`];
+    if (curedCompost) chips.push(`+${curedCompost} Cured Compost!`);
+    if (vignette && vignette.label) chips.push(vignette.label);
     if (readyBeds) chips.push(`${readyBeds} Bed Ready!`);
-    logEvent('Story', `🌙 Slept into ${wakeSeason} Day ${wakeDay}!`, 'After warm wet food, the crew slept soundly and woke up refreshed in the Yard!', chips, wx.text, 'good', 'Crew');
+    logEvent('Story', nextBeat ? nextBeat.title : `☀️ ${wakeSeason} Day ${wakeDay}`,
+      (nextBeat ? nextBeat.body : 'The crew woke refreshed on the East Porch!') + (vignette ? ` (${vignette.title}: ${vignette.body})` : ''),
+      chips, nextBeat ? nextBeat.weather : wx.text, 'story', 'Crew');
   });
 
   ui.tab = 'yard'; ui.selectedPlotId = null; ui.logModalOpen = false; ui.popupOpen = false;
-  ui.sleepData = { season: wakeSeason, day: wakeDay, readyBeds };
+  if (wasDay14) {
+    ui.recapOpen = true;
+  } else {
+    ui.sleepData = { season: wakeSeason, day: wakeDay, readyBeds, curedCompost, nextBeat };
+  }
   saveDb(); render();
 }
 
@@ -764,7 +1159,7 @@ function tapReset() {
   try { if (window.localStorage) window.localStorage.removeItem(SAVE_KEY); } catch (_) {}
   idbRace('readwrite', (st, tx, done) => { st.delete(SAVE_KEY); tx.oncomplete = () => done(true); });
   memBytes = null; seedFreshDb();
-  logEvent('Story', '🌱 Fresh Homestead Morning!', 'Hope is awake on the East Porch (12/12⚡). Check the Bird Feeder for Robin\'s weather report!', ['Spring Day 1', 'Kibble 2/2'], 'Tap ✕ on popups to minimize them into the 📖 Log Book pill!', 'story', 'Hope');
+  logEvent('Story', '🌅 Day 1: Morning Sun on the East Porch', 'Hope (11) is awake on the East Porch (12/12⚡). Check the Bird Feeder (3⚡) for Robin’s weather report!', ['Spring Day 1', 'Kibble 2/2'], 'Tap ✕ on popups to minimize them into 📖 Log Book!', 'story', 'Hope');
   saveDb(); render();
 }
 
@@ -775,7 +1170,7 @@ function runDbCheck() {
   const qc = Object.values(qOne('PRAGMA quick_check'))[0];
   const fk = qAll('PRAGMA foreign_key_check').length;
   const tbls = qAll("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").map(r => r.name);
-  ui.sqlOut = `v5.1 DB INTEGRITY PASS ✓\n• quick_check: ${qc}\n• foreign_key_check errors: ${fk}\n• Tables (${tbls.length}): ${tbls.join(', ')}`;
+  ui.sqlOut = `v5.2.1-spring-mvp DB CHECK PASS ✓\n• quick_check: ${qc}\n• foreign_key_check errors: ${fk}\n• Tables (${tbls.length}): ${tbls.join(', ')}`;
   render();
 }
 
@@ -792,7 +1187,7 @@ function runCustomSql() {
 function exportSqlite() {
   if (!db) return;
   const url = URL.createObjectURL(new Blob([db.export()], { type: 'application/vnd.sqlite3' }));
-  const a = document.createElement('a'); a.href = url; a.download = 'purrmaculture_v5_1.sqlite'; a.click();
+  const a = document.createElement('a'); a.href = url; a.download = 'purrmaculture_v5_2_1_spring.sqlite'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -800,20 +1195,23 @@ function setTab(t) { ui.tab = t; if (t !== 'plots') ui.selectedPlotId = null; re
 
 function currentGoal(gs) {
   const gClear = qOne("SELECT fog_cleared FROM landmarks WHERE landmark_id='LM_GARDEN'").fog_cleared;
-  const notes = qAll('SELECT * FROM heavy_notes');
   const compFixed = qOne("SELECT state FROM landmarks WHERE landmark_id='LM_COMPOST'").state === 'Fixed';
-  const doneHeavy = notes.filter(n => n.cleared === 1).length;
   const p1 = getPlot('PLOT_1');
-  if (!gs.feeder_ever) return { s: 'Step 1 • Hope', m: 'Check East Porch Bird Feeder (3⚡) for the weather report!', t: 'yard' };
-  if (!gClear) return { s: 'Step 2 • Hope', m: 'Clear Overgrown Garden Edge (6⚡) to find the beds!', t: 'yard' };
-  if (notes.length < 3) return { s: `Step 3 • Dora (${notes.length}/3)`, m: 'Scout all 3 foggy backyard spots (5⚡ each) for Treegle!', t: 'yard' };
-  if (!compFixed || doneHeavy < 3) return { s: `Step 4 • Treegle (${doneHeavy}/3)`, m: 'Clear Hedge & Fire Pit, then fix Broken Compost Bin (4 Boards)!', t: 'yard' };
-  if (p1.plant_label === 'Found Cherry Tomato' && p1.stage !== 'Ready' && itemQty('ITEM_TOMATO') === 0) {
-    return p1.last_test_total === null
-      ? { s: 'Step 5 • Doc', m: 'Open Soil Plots → Sunny Tomato Bed → run Paw Soil Test!', t: 'plots' }
-      : { s: 'Step 5 • Heal Tomato', m: 'Feed Compost, Dust Wood Ash, and Water Sunny Tomato Bed!', t: 'plots' };
+  const beat = (DATA.storyBeats || []).find(b => b.id === gs.active_beat_id);
+  const openGateId = pendingBranchId();
+
+  if (openGateId) {
+    const bObj = DATA.branches[openGateId];
+    return { s: `${gs.season} Day ${gs.day} • Decision Gate`, m: `${bObj.title} — tap Choose to decide!`, branchId: openGateId, t: null };
   }
-  return { s: 'Homestead Thriving ★', m: 'Tomato saved! Harvest fruit, make Biochar & Ash, and rotate crops!', t: null };
+  if (!gs.feeder_ever) return { s: `${gs.season} Day ${gs.day} • Hope`, m: 'Check East Porch Bird Feeder (3⚡) for Robin’s weather report!', t: 'yard' };
+  if (!gClear) return { s: `${gs.season} Day ${gs.day} • Hope`, m: 'Clear Overgrown Garden Edge (6⚡) to reveal the 3 beds!', t: 'yard' };
+  if (!qOne("SELECT unlocked FROM cats WHERE cat_id='CAT_TREEGLE'").unlocked) return { s: `${gs.season} Day ${gs.day} • Dora`, m: 'Scout all 3 foggy backyard spots (5⚡ each) for Treegle!', t: 'yard' };
+  if (!compFixed) return { s: `${gs.season} Day ${gs.day} • Treegle`, m: 'Clear Dead Hedge & Fire Pit, then rebuild Compost Bin (4 Boards)!', t: 'yard' };
+  if (p1 && p1.stage !== 'Ready' && itemQty('ITEM_TOMATO') === 0 && !hasFlag('TOMATO_READY')) {
+    return { s: `${gs.season} Day ${gs.day} • Doc`, m: 'Heal Volunteer Cherry Tomato in Soil Plots (Compost, Wood Ash & Water)!', t: 'plots' };
+  }
+  return { s: `${gs.season} Day ${gs.day}/14 • Thriving`, m: beat ? beat.title : 'Grow Loofah, Peppers & Nasturtium, cure Compost, and run 3-step Biochar!', t: null };
 }
 
 function stagePill(s) {
@@ -821,96 +1219,98 @@ function stagePill(s) {
   return `<span class="pill ${c[s] || ''}">${esc(s)}</span>`;
 }
 
-function testBadge(p, totalDay) {
+function testFreshnessPill(p, totalDay) {
   if (p.last_test_total === null) return `<span class="pill warn">Untested</span>`;
-  const d = totalDay - p.last_test_total;
-  return d === 0 ? `<span class="pill good">Tested Today ✓</span>` : `<span class="pill sky">${d}d ago</span>`;
+  const diff = totalDay - p.last_test_total;
+  if (diff <= 0) return `<span class="pill good">Tested Today ✓</span>`;
+  return `<span class="pill ${diff === 1 ? 'sky' : 'warn'}">Tested ${diff}d ago</span>`;
 }
 
 function renderPlots(gs) {
   const plots = qAll(`SELECT p.*, COALESCE(p.custom_name, c.name) AS plant_label, c.sprite_key AS crop_sprite
                       FROM plots p JOIN crop_catalog c ON p.crop_id=c.crop_id WHERE p.unlocked=1`);
-  if (!plots.length) return `<div class="card text-xs text-[#adc0a4]">Check the Porch Bird Feeder and clear the Overgrown Garden Edge with Hope to unlock the 3 garden beds!</div>`;
+  if (!plots.length) return `<div class="card t-xs muted">Check the East Porch Bird Feeder and clear the Overgrown Garden Edge with Hope to unlock the 3 garden beds!</div>`;
 
   if (!ui.selectedPlotId) {
     return `
-      <div class="flex justify-between items-center mb-1.5 px-0.5">
-        <span class="text-xs font-extrabold text-[#adc0a4]">Tap a bed to view targets &amp; care actions:</span>
+      <div class="row-between" style="margin-bottom:6px;padding:0 2px;">
+        <span class="t-xs muted" style="font-weight:800;">Tap a bed for N-P-K targets &amp; care:</span>
         ${gs.catmint_intro ? `<span class="pill warn">🌿 Catmint Nearby</span>` : ''}
       </div>
       ${plots.map(p => `
         <article class="plot-card" onclick="openPlotDetail('${p.plot_id}')">
-          <div class="flex gap-2.5 items-center">
+          <div class="row" style="gap:10px;">
             ${getSvg(p.crop_sprite, 42)}
-            <div class="flex-1 min-w-0">
-              <div class="flex justify-between items-center gap-1.5"><strong class="text-sm">${esc(p.plot_name)}</strong>${stagePill(p.stage)}</div>
-              <div class="text-xs text-[#dce8d6] font-semibold mt-0.5">${esc(p.plant_label)} ${p.has_biochar ? '• 🖤 Biochar' : ''}</div>
-              <div class="text-[11px] text-[#adc0a4] mt-0.5">Food ${p.food}% • N ${p.nitrogen} • Clay ${p.clay}% • Water ${p.water}%</div>
+            <div class="flex-1">
+              <div class="row-between"><strong class="t-sm">${esc(p.plot_name)}</strong>${stagePill(p.stage)}</div>
+              <div class="t-xs soft" style="font-weight:600;margin-top:2px;">${esc(p.plant_label)} ${p.has_biochar ? '• 🖤 Biochar' : ''}</div>
+              <div class="t-2xs muted" style="margin-top:2px;">N ${p.nitrogen} • P ${p.phosphorus} • K ${p.potassium} • Clay ${p.clay}% • Water ${p.water}%</div>
             </div>
           </div>
-          <div class="flex justify-between items-center mt-2 pt-2 border-t border-[#384933]">
-            ${testBadge(p, gs.total_day)}
-            <span class="text-xs font-extrabold text-[#8dc665]">Inspect Bed →</span>
+          <div class="row-between" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--bdr);">
+            ${testFreshnessPill(p, gs.total_day)}
+            <span class="t-xs acc" style="font-weight:800;">Inspect Bed →</span>
           </div>
         </article>`).join('')}`;
   }
 
   const p = getPlot(ui.selectedPlotId);
   if (!p) { ui.selectedPlotId = null; return renderPlots(gs); }
-  const cat = qOne('SELECT * FROM cats WHERE cat_id=?', [ui.cat]);
-  const showT = p.need_food > 0;
-  const testInfo = p.last_test_total === null ? 'Untested — run Paw Soil Test below'
-    : `${p.last_test_season} D${p.last_test_day} by ${p.last_test_cat} (${p.last_test_total === gs.total_day ? 'Today ✓' : (gs.total_day - p.last_test_total) + 'd ago'})`;
-
-  const btns = [];
-  for (const act of qAll('SELECT * FROM std_plot_actions ORDER BY sort_order ASC')) {
-    if (!canShowPlotAction(act, p)) continue;
-    if (act.action_id === 'ACT_PLANT_SEED') {
-      for (const sc of qAll('SELECT c.*, i.qty AS sq FROM crop_catalog c JOIN items i ON c.seed_item_id=i.item_id')) {
-        const cost = calcCost(act.base_cost, act.domain);
-        const rot = (p.last_family !== 'None' && p.last_family !== sc.family) ? ' • +10 N Rotate!' : '';
-        btns.push(`<button class="act-btn col-span-2 ${sc.sq > 0 ? 'cta' : ''}" onclick="runStdPlotAction('ACT_PLANT_SEED','${p.plot_id}','${sc.crop_id}')">${esc(fillVars(act.label_tpl, { plant_name: sc.name, plot_name: p.plot_name, cat_name: cat.name }))} (-${cost}⚡ • ${sc.sq} seed${esc(rot)})</button>`);
-      }
-      continue;
-    }
-    const cost = calcCost(act.base_cost, act.domain);
-    const lbl = fillVars(act.label_tpl, { plant_name: p.stage === 'Empty' ? p.plot_name : p.plant_label, plot_name: p.plot_name, cat_name: cat.name });
-    const req = act.req_item_id ? qOne('SELECT name, qty FROM items WHERE item_id=?', [act.req_item_id]) : null;
-    const tag = req ? ` • ${req.qty}/${act.req_qty} ${req.name}` : '';
-    const cta = (act.action_id === 'ACT_PAW_TEST' && p.last_test_total === null) || act.action_id === 'ACT_HARVEST' || act.action_id === 'ACT_CHOP_DROP' || (p.plot_id === 'PLOT_1' && p.stage === 'Stressed' && ['ACT_ADD_COMPOST', 'ACT_ADD_ASH', 'ACT_WATER'].includes(act.action_id));
-    btns.push(`<button class="act-btn col-span-2 ${cta ? 'cta' : ''}" onclick="runStdPlotAction('${act.action_id}','${p.plot_id}')">${esc(lbl)} (-${cost}⚡${esc(tag)})</button>`);
-  }
-
+  const showT = p.need_n > 0;
   const bar = (title, val, target, isMax, color) => `
-    <div class="bg-[#1c2619] border border-[#384933] rounded-xl p-2">
-      <div class="flex justify-between text-[11px] font-bold text-[#adc0a4] mb-1"><span>${title}</span><b>${val}%${showT ? ` (${isMax ? '≤' : '≥'}${target}%)` : ''}</b></div>
-      <div class="bar-track"><div class="bar-fill" style="width:${val}%;background:${color}"></div>${showT ? `<div class="bar-target" style="left:${target}%"></div>` : ''}</div>
+    <div class="subcard">
+      <div class="row-between t-2xs muted" style="font-weight:700;margin-bottom:4px;"><span>${title}</span><b>${val}${showT ? ` (${isMax ? '≤' : '≥'}${target})` : ''}</b></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${clamp(val,0,100)}%;background:${color}"></div>${showT ? `<div class="bar-target" style="left:${target}%"></div>` : ''}</div>
     </div>`;
 
+  const seedBtns = p.stage === 'Empty' ? qAll('SELECT c.*, i.qty AS sq FROM crop_catalog c JOIN items i ON c.seed_item_id=i.item_id').map(sc => {
+    const rot = (p.last_family !== 'None' && p.last_family !== sc.family) ? ' • +10 N Rotate!' : '';
+    return `<button class="act-btn span-2 ${sc.sq > 0 ? 'cta' : 'dim'}" onclick="runPlotAction('plant','${p.plot_id}','${sc.crop_id}')">Plant ${esc(sc.name)} (-${calcCost(5, 'soil')}⚡ • ${sc.sq} seed${esc(rot)})</button>`;
+  }).join('') : '';
+
+  const testedMeta = p.last_test_total !== null
+    ? `Last tested ${p.last_test_season} D${p.last_test_day} by ${p.last_test_cat}`
+    : 'Untested — run Paw Soil Test!';
+
   return `
-    <div class="flex justify-between items-center mb-2 gap-2">
-      <button class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#1c2619] border border-[#384933]" onclick="ui.selectedPlotId=null;render()">← Back to All Beds</button>
-      <div class="flex gap-1">${plots.map((pl, i) => `<button class="pill ${pl.plot_id === p.plot_id ? 'good' : ''} cursor-pointer px-2.5 py-1" onclick="openPlotDetail('${pl.plot_id}')">Bed ${i + 1}</button>`).join('')}</div>
+    <div class="row-between" style="margin-bottom:8px;">
+      <button class="mini-btn" style="padding:6px 10px;" onclick="ui.selectedPlotId=null;render()">← All Beds</button>
+      <div class="row" style="gap:4px;">${plots.map((pl, i) => `<button class="pill ${pl.plot_id === p.plot_id ? 'good' : ''}" style="cursor:pointer;padding:4px 10px;" onclick="openPlotDetail('${pl.plot_id}')">Bed ${i + 1}</button>`).join('')}</div>
     </div>
     <article class="card">
-      <div class="flex gap-2.5 items-center">
+      <div class="row" style="gap:10px;">
         ${getSvg(p.crop_sprite, 44)}
         <div class="flex-1">
-          <div class="flex justify-between items-center gap-1.5"><strong class="text-sm">${esc(p.plot_name)}</strong>${stagePill(p.stage)}</div>
-          <div class="text-xs text-[#adc0a4] mt-0.5"><b class="text-[#f2f7ef]">${esc(p.plant_label)}</b> (${esc(p.family)}) • Last Fam: ${esc(p.last_family)}</div>
+          <div class="row-between"><strong class="t-sm">${esc(p.plot_name)}</strong>${stagePill(p.stage)}</div>
+          <div class="t-xs muted" style="margin-top:2px;"><b style="color:var(--txt);">${esc(p.plant_label)}</b> (${esc(p.family)}) • Last: ${esc(p.last_family)}</div>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-1.5 my-2.5">
-        ${bar('Plant Food', p.food, p.need_food, false, '#8dc665')}
-        ${bar('Leaf Nitrogen', p.nitrogen, p.need_n, false, '#6ad991')}
-        ${bar('Packed Clay', p.clay, p.max_clay, true, p.clay <= (showT ? p.max_clay : 42) ? '#ebb044' : '#de6e6e')}
-        ${bar('Water', p.water, p.need_water, false, '#6ec1d1')}
+      <div class="btn-grid" style="margin:10px 0;">
+        ${bar('Nitrogen (N)', p.nitrogen, p.need_n, false, '#6ad991')}
+        ${bar('Phosphorus (P)', p.phosphorus, p.need_p, false, '#8dc665')}
+        ${bar('Potassium (K)', p.potassium, p.need_k, false, '#ebb044')}
+        ${bar('Packed Clay %', p.clay, p.max_clay, true, p.clay <= (showT ? p.max_clay : 42) ? '#ebb044' : '#de6e6e')}
+        <div class="span-2">${bar('Soil Water %', p.water, p.need_water, false, '#6ec1d1')}</div>
       </div>
-      <div class="bg-[#11170f] border-l-2 border-[#6ec1d1] rounded-lg p-2 text-xs">
-        <div class="text-[11px] font-extrabold text-[#6ec1d1]">LAST SOIL TEST: ${esc(testInfo)}</div>
-        <div class="text-[#dce8d6] mt-0.5">${esc(p.last_diagnosis || 'Run Paw Soil Test below to inspect exact plant needs!')}</div>
+      <div class="diag-box t-xs">
+        <div class="row-between t-2xs sky-t" style="font-weight:800;"><span>SOIL DOCTOR DIAGNOSIS</span><span>${esc(testedMeta)}</span></div>
+        <div class="soft" style="margin-top:3px;">${esc(p.last_diagnosis || 'Run Paw Soil Test below to inspect exact N-P-K & Clay targets!')}</div>
       </div>
-      <div class="grid grid-cols-2 gap-1.5 mt-2.5">${btns.join('')}</div>
+      <div class="btn-grid">
+        <button class="act-btn span-2 ${p.last_test_total === null ? 'cta' : ''}" onclick="runPlotAction('test','${p.plot_id}')">Paw Soil Test (-${calcCost(4, 'soil')}⚡)</button>
+        ${p.stage === 'Weedy' ? `
+          <button class="act-btn cta" onclick="runPlotAction('chop','${p.plot_id}')">✂️ Chop &amp; Drop (-${calcCost(5, 'soil')}⚡)</button>
+          <button class="act-btn" onclick="runPlotAction('rip','${p.plot_id}')">⚠️ Rip Out Roots (-${calcCost(8, 'heavy')}⚡)</button>
+        ` : ''}
+        ${p.stage === 'Ready' ? `<button class="act-btn cta span-2" onclick="runPlotAction('harvest','${p.plot_id}')">🧺 Harvest ${esc(p.plant_label)} (-${calcCost(4, 'soil')}⚡)</button>` : ''}
+        ${p.stage !== 'Weedy' ? `
+          <button class="act-btn" onclick="runPlotAction('water','${p.plot_id}')">💧 Water (-${calcCost(4, 'soil')}⚡)</button>
+          <button class="act-btn" onclick="runPlotAction('compost','${p.plot_id}')">♻️ Feed Compost (${itemQty('ITEM_COMPOST')})</button>
+          <button class="act-btn" onclick="runPlotAction('ash','${p.plot_id}')">🌫️ Wood Ash K+ (${itemQty('ITEM_WOOD_ASH')})</button>
+          ${!p.has_biochar ? `<button class="act-btn" onclick="runPlotAction('biochar','${p.plot_id}')">🖤 Mix Biochar (${itemQty('ITEM_BIOCHAR')})</button>` : ''}
+        ` : ''}
+        ${seedBtns}
+      </div>
     </article>`;
 }
 
@@ -921,94 +1321,129 @@ function render() {
 
   const bootPill = document.getElementById('boot-pill');
   bootPill.className = 'pill good';
-  bootPill.textContent = `${gs.season} • Day ${gs.day}`;
+  bootPill.textContent = `${gs.season} • Day ${gs.day}/14`;
   document.getElementById('weather-line').textContent = `🐦 ${gs.weather_note}`;
 
   document.getElementById('goal-banner').innerHTML = `
-    <div><div class="text-[10px] font-extrabold uppercase tracking-wider text-[#ebb044]">${esc(goal.s)}</div><div class="text-xs font-bold leading-snug mt-0.5">${esc(goal.m)}</div></div>
-    ${goal.t && ui.tab !== goal.t ? `<button class="act-btn cta shrink-0" onclick="setTab('${goal.t}')">Go →</button>` : ''}`;
+    <div class="flex-1"><div class="t-2xs warn-t" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em;">${esc(goal.s)}</div><div class="t-xs" style="font-weight:700;margin-top:2px;">${esc(goal.m)}</div></div>
+    ${goal.branchId ? `<button class="act-btn cta shrink-0" onclick="openBranch('${goal.branchId}')">Choose →</button>`
+      : (goal.t && ui.tab !== goal.t ? `<button class="act-btn cta shrink-0" onclick="setTab('${goal.t}')">Go →</button>` : '')}`;
 
   const kBtn = document.getElementById('btn-kibble');
-  kBtn.textContent = `Dry Kibble +6⚡ (${gs.kibble_left}/2 left)`;
+  kBtn.textContent = `Dry Kibble +6⚡ (${gs.kibble_left}/${gs.kibble_cap} left)`;
   kBtn.style.opacity = gs.kibble_left > 0 ? '1' : '0.55';
 
   if (!qOne('SELECT unlocked FROM cats WHERE cat_id=?', [ui.cat])?.unlocked) ui.cat = 'CAT_HOPE';
   document.getElementById('cat-bar').innerHTML = qAll('SELECT * FROM cats').map(c => {
-    if (!c.unlocked) return `<button class="cat-btn locked" onclick="logEvent('Story','${esc(c.name)} Locked','Unlock: ${esc(c.lock_hint)}.',[],'','warn');syncLogUI();">${getSvg('cat_locked', 34)}<div class="min-w-0 flex-1"><span class="text-xs font-extrabold block">${esc(c.name)}</span><span class="text-[10px] text-[#adc0a4] block truncate">${esc(c.lock_hint)}</span></div></button>`;
-    const pct = Math.round((c.stamina / c.max_stamina) * 100);
-    return `<button class="cat-btn ${c.cat_id === ui.cat ? 'active' : ''}" onclick="ui.cat='${c.cat_id}';render()">${getSvg(c.sprite_key, 34)}<div class="min-w-0 flex-1"><span class="text-xs font-extrabold block">${esc(c.name)}</span><span class="text-[10px] text-[#adc0a4] block truncate">${esc(c.role_label)}</span><span class="text-[11px] font-extrabold text-[#8dc665] block">⚡${c.stamina}/${c.max_stamina} ${c.giggles > 0 ? `😹(${c.giggles})` : ''}</span><div class="h-1 bg-[#11170f] rounded-full overflow-hidden mt-0.5"><div class="h-full bg-[#8dc665]" style="width:${pct}%"></div></div></div></button>`;
+    if (!c.unlocked) return `<button class="cat-btn locked" onclick="logEvent('Story','${esc(c.name)} Locked','Unlock: ${esc(c.lock_hint)}.',[],'','warn');syncLogUI();">${getSvg('cat_locked', 34)}<div class="flex-1"><span class="t-xs trunc" style="font-weight:800;">${esc(c.name)} <span class="t-2xs muted">(${esc(c.age_yrs)})</span></span><span class="t-2xs muted trunc">${esc(c.lock_hint)}</span></div></button>`;
+    const pct = clamp(Math.round((c.stamina / c.max_stamina) * 100), 0, 100);
+    const status = `${c.giggles > 0 ? `😹(${c.giggles})` : ''}${c.tummy_upset > 0 ? '🤢' : ''}`;
+    return `<button class="cat-btn ${c.cat_id === ui.cat ? 'active' : ''}" onclick="ui.cat='${c.cat_id}';render()">${getSvg(c.sprite_key, 34)}<div class="flex-1"><span class="t-xs trunc" style="font-weight:800;">${esc(c.name)} <span class="t-2xs warn-t" style="font-weight:600;">${esc(c.age_yrs)}</span></span><span class="t-2xs muted trunc">${esc(c.role_label)}</span><span class="t-2xs acc trunc" style="font-weight:800;">⚡${c.stamina}/${c.max_stamina} ${status}</span><div class="stam-track"><div class="stam-fill" style="width:${pct}%"></div></div></div></button>`;
   }).join('');
 
   ['yard', 'plots', 'stash', 'crew'].forEach(t => document.getElementById('tab-' + t).classList.toggle('active', ui.tab === t));
   const box = document.getElementById('view-box');
 
   if (ui.tab === 'yard') {
+    const bioLbl = gs.biochar_stage === 0 ? `Step 1/3: Light Biochar Fire (-2 Leaves • -${calcCost(2, 'heavy')}⚡)`
+      : (gs.biochar_stage === 1 ? `Step 2/3: Tend Coals &amp; Airflow (-${calcCost(2, 'soil')}⚡)`
+      : `Step 3/3: Quench &amp; Collect Biochar (-${calcCost(2, null)}⚡)`);
+    const compLbl = gs.compost_curing > 0 ? `♻️ Compost Curing Overnight (Ready Dawn)`
+      : `Layer Compost (-1 Leaf, -1 Clover • -${calcCost(4, 'soil')}⚡)`;
+
     box.innerHTML = qAll('SELECT * FROM landmarks WHERE visible=1').map(l => {
       const icon = l.fog_cleared ? l.sprite_key : 'lm_garden_fog';
       let btns = '';
-      if (l.landmark_id === 'LM_PORCH') btns = `<button class="act-btn col-span-2 ${!gs.feeder_ever ? 'cta' : ''}" onclick="runYardStation('feeder')">Check Bird Feeder (-3⚡ • ${gs.feeder_today ? 'Done Today' : '1/day'})</button>`;
-      else if (!l.fog_cleared && l.landmark_id === 'LM_GARDEN') btns = `<button class="act-btn cta col-span-2" onclick="clearGardenFog()">Clear Garden Fog (-${calcCost(7, 'plan')}⚡)</button>`;
-      else if (!l.fog_cleared) btns = `<button class="act-btn cta col-span-2" onclick="scoutBackyard('${l.landmark_id}')">Scout &amp; Note Heavy Job (-${calcCost(7, 'scout')}⚡)</button>`;
-      else if (l.landmark_id === 'LM_GARDEN') btns = `<button class="act-btn col-span-2" onclick="setTab('plots')">Open Soil Plots (3 Beds) →</button>`;
-      else if (l.landmark_id === 'LM_HEDGE' && l.state === 'Heavy Brush') btns = `<button class="act-btn cta col-span-2" onclick="treegleHeavy('LM_HEDGE')">Clear Heavy Brush (-${calcCost(8, 'heavy')}⚡ → +4 Boards, +2 Yarrow)</button>`;
-      else if (l.landmark_id === 'LM_HEDGE') btns = `<button class="act-btn col-span-2" onclick="runYardStation('hedge')">Forage Edge (-4⚡ → +1 Clover, +1 Yarrow, +1 Seed)</button>`;
-      else if (l.landmark_id === 'LM_FIRE_PIT' && l.state === 'Blocked') btns = `<button class="act-btn cta col-span-2" onclick="treegleHeavy('LM_FIRE_PIT')">Clear Wet Limbs (-${calcCost(8, 'heavy')}⚡ → +2 Wood Ash, +2 Leaves)</button>`;
-      else if (l.landmark_id === 'LM_FIRE_PIT') btns = `<button class="act-btn col-span-2" onclick="runYardStation('biochar')">Make Biochar &amp; Ash (-2 Leaves • -4⚡ → +1 Biochar, +1 Ash)</button>`;
-      else if (l.landmark_id === 'LM_COMPOST' && l.state === 'Broken') btns = `<button class="act-btn cta col-span-2" onclick="treegleHeavy('LM_COMPOST')">Rebuild Compost Bin (4 Cedar Boards • -${calcCost(9, 'heavy')}⚡)</button>`;
-      else if (l.landmark_id === 'LM_COMPOST') btns = `<button class="act-btn col-span-2" onclick="runYardStation('compost')">Mix Compost (-1 Leaf, -1 Clover • -4⚡ → +2 Compost)</button>`;
+      if (l.landmark_id === 'LM_PORCH') btns = `<button class="act-btn span-2 ${!gs.feeder_ever ? 'cta' : ''}" onclick="runYardStation('feeder')">Check Bird Feeder (-${calcCost(3, null)}⚡ • ${gs.feeder_today ? 'Done Today' : '1/day'})</button>`;
+      else if (!l.fog_cleared && l.landmark_id === 'LM_GARDEN') btns = `<button class="act-btn cta span-2" onclick="clearGardenFog()">Clear Garden Fog (-${calcCost(7, 'plan')}⚡)</button>`;
+      else if (!l.fog_cleared) btns = `<button class="act-btn cta span-2" onclick="scoutBackyard('${l.landmark_id}')">Scout &amp; Route To-Do (-${calcCost(7, 'scout')}⚡)</button>`;
+      else if (l.landmark_id === 'LM_GARDEN') btns = `<button class="act-btn span-2" onclick="setTab('plots')">Open Soil Plots (3 Beds) →</button>`;
+      else if (l.landmark_id === 'LM_HEDGE' && l.state === 'Heavy Brush') btns = `<button class="act-btn cta span-2" onclick="treegleHeavy('LM_HEDGE')">Clear Heavy Brush (-${calcCost(8, 'heavy')}⚡ → +4 Boards, +2 Yarrow)</button>`;
+      else if (l.landmark_id === 'LM_HEDGE') btns = `<button class="act-btn span-2" onclick="runYardStation('hedge')">Forage Edge (-${calcCost(4, 'scout')}⚡ → +1 Clover, +1 Yarrow, +1 Plantain)</button>`;
+      else if (l.landmark_id === 'LM_FIRE_PIT' && l.state === 'Blocked') btns = `<button class="act-btn cta span-2" onclick="treegleHeavy('LM_FIRE_PIT')">Clear Wet Limbs (-${calcCost(8, 'heavy')}⚡ → +2 Wood Ash, +2 Leaves)</button>`;
+      else if (l.landmark_id === 'LM_FIRE_PIT') btns = `<button class="act-btn ${gs.biochar_stage > 0 ? 'cta' : ''} span-2" onclick="runYardStation('biochar_step')">${bioLbl}</button>`;
+      else if (l.landmark_id === 'LM_COMPOST' && l.state === 'Broken') btns = `<button class="act-btn cta span-2" onclick="treegleHeavy('LM_COMPOST')">Rebuild Compost Bin (4 Boards • -${calcCost(9, 'heavy')}⚡)</button>`;
+      else if (l.landmark_id === 'LM_COMPOST') btns = `<button class="act-btn span-2" onclick="runYardStation('compost')">${compLbl}</button>`;
 
-      return `<article class="card"><div class="flex gap-2.5 items-center">${getSvg(icon, 40)}<div class="flex-1"><div class="flex justify-between items-center gap-1.5"><strong class="text-sm">${esc(l.name)}</strong><span class="pill ${l.fog_cleared ? 'good' : 'warn'}">${esc(l.fog_cleared ? l.state : 'Fog of Neglect')}</span></div><div class="text-xs text-[#adc0a4] mt-0.5 leading-snug">${esc(l.zone)} — ${esc(l.fog_cleared ? l.desc : 'Thick fog and weeds hide this corner of the yard.')}</div></div></div><div class="grid grid-cols-2 gap-1.5 mt-2">${btns}</div></article>`;
+      return `<article class="card"><div class="row" style="gap:10px;">${getSvg(icon, 40)}<div class="flex-1"><div class="row-between"><strong class="t-sm">${esc(l.name)}</strong><span class="pill ${l.fog_cleared ? 'good' : 'warn'}">${esc(l.fog_cleared ? l.state : 'Fog of Neglect')}</span></div><div class="t-xs muted" style="margin-top:2px;">${esc(l.zone)} — ${esc(l.fog_cleared ? l.desc : 'Thick fog and weeds hide this corner of the yard.')}</div></div></div><div class="btn-grid" style="margin-top:8px;">${btns}</div></article>`;
     }).join('');
   } else if (ui.tab === 'plots') {
     box.innerHTML = renderPlots(gs);
   } else if (ui.tab === 'stash') {
-    const notes = qAll('SELECT * FROM heavy_notes');
+    const guide = DATA.floraGuide || [];
+    const herbCnt = itemQty('ITEM_YARROW') + itemQty('ITEM_PLANTAIN');
     box.innerHTML = `
       <section class="card">
-        <strong class="text-sm">🍵 Apothecary &amp; Harvest Snacks</strong>
-        <div class="grid grid-cols-2 gap-1.5 mt-2">
-          <button class="act-btn col-span-2" onclick="brewYarrowTea()">Brew Yarrow Calm Tea (-1 Yarrow • -2⚡ → Clears 😹 Giggles +4⚡)</button>
-          <button class="act-btn" onclick="eatHarvest('ITEM_TOMATO')">Eat Tomatoes (+5⚡ Crew)</button>
-          <button class="act-btn" onclick="eatHarvest('ITEM_KALE')">Eat Frost Kale (+5⚡ Crew)</button>
+        <strong class="t-sm">🍵 Apothecary &amp; Harvest Boosts</strong>
+        <div class="btn-grid" style="margin-top:8px;">
+          <button class="act-btn span-2 ${herbCnt > 0 ? '' : 'dim'}" onclick="brewRemedyTea()">Brew Yarrow/Plantain Tea (${herbCnt} left • -${calcCost(2, 'soil')}⚡ → Cures +5⚡)</button>
+          <button class="act-btn ${itemQty('ITEM_TOMATO') > 0 ? '' : 'dim'}" onclick="eatHarvest('ITEM_TOMATO')">Tomatoes (${itemQty('ITEM_TOMATO')}) +5⚡</button>
+          <button class="act-btn ${itemQty('ITEM_PEPPER') > 0 ? '' : 'dim'}" onclick="eatHarvest('ITEM_PEPPER')">Peppers (${itemQty('ITEM_PEPPER')}) +5⚡</button>
+          <button class="act-btn span-2 ${itemQty('ITEM_KALE') > 0 ? '' : 'dim'}" onclick="eatHarvest('ITEM_KALE')">Frost Kale (${itemQty('ITEM_KALE')}) +5⚡ Crew</button>
         </div>
-        ${gs.guide_found ? `<p class="text-xs text-[#8dc665] mt-2 mb-0">📖 <b>Pocket Guide:</b> Cherry Tomatoes thrive at ≥55% Food, ≥55 N, ≤32% Clay, and ≥55% Water. Make Biochar &amp; Ash at the Fire Pit anytime you need extra Wood Ash!</p>` : ''}
       </section>
       <section class="card">
-        <div class="flex justify-between items-center mb-1"><strong class="text-sm">📋 Heavy-Job Notes</strong><span class="pill warn">${notes.length}/3</span></div>
-        <div class="text-xs text-[#adc0a4] space-y-1">${notes.length ? notes.map(n => `<div>${n.cleared ? '✅' : '🪨'} ${esc(n.note_text)}</div>`).join('') : 'Dora records heavy backyard obstacles here for Treegle.'}</div>
+        <strong class="t-sm">🎒 Homestead Stash</strong>
+        <div class="divide-list t-xs" style="margin-top:6px;">
+          ${qAll('SELECT * FROM items').map(i => `<div class="row-between" style="padding:6px 0;"><span>${esc(i.name)} <span class="muted">(${esc(i.category)})</span></span><b class="${i.qty > 0 ? 'acc' : 'muted'}">x${i.qty}</b></div>`).join('')}
+        </div>
       </section>
       <section class="card">
-        <strong class="text-sm">🎒 Homestead Stash</strong>
-        <div class="divide-y divide-[#384933] mt-1.5 text-xs">
-          ${qAll('SELECT * FROM items').map(i => `<div class="py-1.5 flex justify-between"><span>${esc(i.name)} <span class="text-[#adc0a4]">(${esc(i.category)})</span></span><b class="${i.qty > 0 ? 'text-[#8dc665]' : 'text-[#adc0a4]'}">x${i.qty}</b></div>`).join('')}
+        <strong class="t-sm">🌿 Midwest Flora &amp; Future Years Guide</strong>
+        <div class="stack t-xs" style="margin-top:8px;">
+          ${guide.map(f => `
+            <div class="subcard">
+              <div class="row-between"><b>${esc(f.name)}</b><span class="pill ${f.status === 'Active' ? 'good' : (f.status === 'Next Step' ? 'sky' : 'warn')}">${esc(f.status)}</span></div>
+              <div class="t-2xs muted" style="margin-top:3px;">${esc(f.desc)}</div>
+            </div>`).join('')}
         </div>
       </section>`;
   } else {
+    const todos = qAll('SELECT t.*, c.name AS cat_name FROM crew_todos t JOIN cats c ON t.target_cat_id=c.cat_id');
     box.innerHTML = `
       <section class="card">
-        <strong class="text-sm">🐾 Homestead Crew Specialties</strong>
-        <div class="divide-y divide-[#384933] mt-1.5 text-xs">
-          ${qAll('SELECT * FROM cats').map(c => `<div class="py-1.5 flex justify-between"><span><b>${esc(c.name)}</b> (${esc(c.coat)}) — ${esc(c.role_label)}</span><span class="text-[#8dc665] font-bold">-${c.discount}⚡ ${esc(c.domain)}</span></div>`).join('')}
+        <strong class="t-sm">🐾 Homestead Crew &amp; Specialties</strong>
+        <div class="divide-list t-xs" style="margin-top:6px;">
+          ${qAll('SELECT * FROM cats').map(c => `<div class="row-between" style="padding:6px 0;"><span><b>${esc(c.name)}</b> (${esc(c.age_yrs)} • Bday: ${esc(c.bday_season)}) — ${esc(c.role_label)}</span><span class="acc" style="font-weight:700;">-${c.discount}⚡ ${esc(c.domain)}</span></div>`).join('')}
         </div>
       </section>
       <section class="card">
-        <div class="flex justify-between items-center mb-2">
-          <strong class="text-sm">🗄️ SQLite v5.1 Inspector</strong>
-          <div class="flex gap-1.5">
-            <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1c2619] border border-[#384933]" onclick="runDbCheck()">DB Check</button>
-            <button class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#1c2619] border border-[#384933]" onclick="exportSqlite()">Export .sqlite</button>
+        <div class="row-between" style="margin-bottom:4px;"><strong class="t-sm">📋 Routed Crew To-Dos</strong><span class="pill sky">${todos.filter(t => !t.done).length} open</span></div>
+        <div class="t-xs muted stack">${todos.length ? todos.map(t => `<div>${t.done ? '✅' : '📌'} <b>[${esc(t.cat_name)}]</b> ${esc(t.note_text)}</div>`).join('') : 'Tasks routed between Hope, Dora, Treegle, and Doc appear here.'}</div>
+      </section>
+      <section class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <strong class="t-sm">🗄️ SQLite v5.2.1 Inspector</strong>
+          <div class="row" style="gap:6px;">
+            <button class="mini-btn" onclick="runDbCheck()">DB Check</button>
+            <button class="mini-btn" onclick="exportSqlite()">Export .sqlite</button>
           </div>
         </div>
-        <textarea class="w-full bg-[#11170f] text-[#8dc665] border border-[#384933] rounded-lg p-2 font-mono text-xs" rows="3" oninput="ui.sqlDraft=this.value">${esc(ui.sqlDraft)}</textarea>
-        <button class="act-btn w-full mt-1.5" onclick="runCustomSql()">Run SQL</button>
-        <pre class="bg-[#11170f] text-[#dcecd5] rounded-lg p-2 mt-2 text-[11px] font-mono overflow-x-auto max-h-44 whitespace-pre-wrap">${esc(ui.sqlOut)}</pre>
+        <textarea class="sql-in" rows="3" oninput="ui.sqlDraft=this.value">${esc(ui.sqlDraft)}</textarea>
+        <button class="act-btn" style="width:100%;margin-top:6px;" onclick="runCustomSql()">Run SQL</button>
+        <pre class="sql-out">${esc(ui.sqlOut)}</pre>
       </section>`;
   }
 
+  /* Branch Modal */
+  const brEl = document.getElementById('branch-modal');
+  if (ui.activeBranch) {
+    document.getElementById('branch-title').textContent = ui.activeBranch.title;
+    document.getElementById('branch-body').textContent = ui.activeBranch.body;
+    document.getElementById('branch-choices').innerHTML = ui.activeBranch.choices.map(ch =>
+      `<button class="act-btn cta" style="width:100%;text-align:left;" onclick="pickBranchChoice('${ui.activeBranch.id}','${ch.id}')">${esc(ch.label)}</button>`).join('');
+    brEl.classList.add('open');
+  } else {
+    brEl.classList.remove('open');
+  }
+
+  /* Sleep Modal */
   const sleepEl = document.getElementById('sleep-modal');
   if (ui.sleepData) {
     document.getElementById('sleep-art').innerHTML = getSvg('cats_sleeping');
-    const tags = [`${ui.sleepData.season} Day ${ui.sleepData.day}`, 'Full Energy ⚡', 'Kibble 2/2', '+1 Leaves & Clover'];
+    document.getElementById('sleep-sub').textContent = ui.sleepData.nextBeat ? ui.sleepData.nextBeat.title : 'Full of warm wet food, the cats curl up together until morning.';
+    const tags = [`${ui.sleepData.season} Day ${ui.sleepData.day}`, 'Full Energy ⚡'];
+    if (ui.sleepData.curedCompost) tags.push(`+${ui.sleepData.curedCompost} Cured Compost!`);
     if (ui.sleepData.readyBeds) tags.push(`${ui.sleepData.readyBeds} Bed Ready!`);
     document.getElementById('sleep-highlights').innerHTML = tags.map(t => `<span class="pill good">${esc(t)}</span>`).join('');
     document.getElementById('sleep-start-btn').textContent = `Start Day ${ui.sleepData.day} ☀️`;
@@ -1016,49 +1451,69 @@ function render() {
   } else {
     sleepEl.classList.remove('open');
   }
+
+  /* Day 14 Recap Modal */
+  const recapEl = document.getElementById('recap-modal');
+  if (ui.recapOpen) {
+    const flags = qAll('SELECT * FROM story_flags');
+    const beds = qAll('SELECT plot_name, stage, has_biochar FROM plots WHERE unlocked=1');
+    document.getElementById('recap-stats').innerHTML = `
+      <div><b>🌱 Unlocked Beds:</b> ${beds.length ? beds.map(b => `${esc(b.plot_name)} (${esc(b.stage)}${b.has_biochar ? ', Biochar' : ''})`).join(' • ') : 'None yet'}</div>
+      <div><b>🏅 Spring Milestones:</b> ${flags.length} flags recorded across 14 days</div>
+      <div><b>🧽 Loofah Gourds Stored:</b> x${itemQty('ITEM_LOOFAH_GOURD')} (ready to cure &amp; craft scrubbers later!)</div>`;
+    recapEl.classList.add('open');
+  } else {
+    recapEl.classList.remove('open');
+  }
+
   syncLogUI(false);
 }
 
 /* ==========================================================================
- * 10. FAST BOOTSTRAP (With Clear Error Surfacing in #boot-pill)
+ * 10. FAST BOOTSTRAP
  * ========================================================================== */
 function seedFreshDb() {
   if (db) { try { db.close(); } catch (_) {} }
   db = new SQL_LIB.Database();
-  db.run('PRAGMA foreign_keys = ON;');
+  attachDbHelpers(db);
   db.run(SCHEMA_SQL);
+  seedCropCatalog();
+  seedInitialPlots();
+  setFlag('BEAT_D1_DONE', 'Started Spring Day 1');
   ui.cat = 'CAT_HOPE'; ui.tab = 'yard'; ui.selectedPlotId = null;
-  ui.popupOpen = true; ui.logModalOpen = false; ui.sleepData = null;
+  ui.popupOpen = true; ui.logModalOpen = false; ui.sleepData = null; ui.activeBranch = null; ui.recapOpen = false;
 }
 
 window.onload = async function () {
   const bootPill = document.getElementById('boot-pill');
   try {
+    if (!window.PURR_SPRING_DATA) throw new Error('Place spring-data.js beside index.html');
     SQL_LIB = await initSqlJs({ locateFile: f => 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/' + f });
     const saved = await loadSavedBytes();
     if (saved) {
       try {
         db = new SQL_LIB.Database(saved);
-        db.run('PRAGMA foreign_keys = ON;');
+        attachDbHelpers(db);
         const ver = qOne("SELECT meta_val FROM app_meta WHERE meta_key='schema_version'");
-        if (!ver || ver.meta_val !== '5.1') throw new Error('Schema upgrade');
+        const qc = Object.values(qOne('PRAGMA quick_check'))[0];
+        if (!ver || ver.meta_val !== '5.2.1' || qc !== 'ok') throw new Error('Schema upgrade to 5.2.1');
       } catch (_) {
         seedFreshDb();
-        logEvent('Story', '🌱 Morning on the East Porch!', 'Hope is awake (12/12⚡). Check the Bird Feeder (3⚡) for Robin\'s weather report!', ['Spring Day 1', 'Kibble 2/2'], 'Tap ✕ on popups to minimize into 📖 Log Book!', 'story', 'Hope');
+        logEvent('Story', '🌅 Day 1: Morning Sun on the East Porch', 'Hope (11) is awake on the East Porch (12/12⚡). Check the Bird Feeder (3⚡) for Robin’s weather report!', ['Spring Day 1', 'Kibble 2/2'], 'Tap ✕ on popups to minimize into 📖 Log Book!', 'story', 'Hope');
         await saveDb();
       }
     } else {
       seedFreshDb();
-      logEvent('Story', '🌱 Morning on the East Porch!', 'Hope is awake (12/12⚡). Check the Bird Feeder (3⚡) for Robin\'s weather report!', ['Spring Day 1', 'Kibble 2/2'], 'Tap ✕ on popups to minimize into 📖 Log Book!', 'story', 'Hope');
+      logEvent('Story', '🌅 Day 1: Morning Sun on the East Porch', 'Hope (11) is awake on the East Porch (12/12⚡). Check the Bird Feeder (3⚡) for Robin’s weather report!', ['Spring Day 1', 'Kibble 2/2'], 'Tap ✕ on popups to minimize into 📖 Log Book!', 'story', 'Hope');
       await saveDb();
     }
     render();
   } catch (err) {
     bootPill.className = 'pill err';
-    bootPill.textContent = 'Boot Error: ' + (err && err.message ? err.message : String(err));
+    bootPill.textContent = 'Boot Error';
+    document.getElementById('weather-line').textContent = '⚠️ ' + (err && err.message ? err.message : String(err));
   }
 };
 </script>
 </body>
 </html>
-```
