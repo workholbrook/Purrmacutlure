@@ -460,12 +460,14 @@ INSERT INTO items VALUES
   ('ITEM_NASTURTIUM', 'Nasturtium Blossoms', 'Companion', 0),
   ('ITEM_KALE', 'Crisp Frost Kale', 'Harvest', 0);
 
+COMMIT;
+`;
+
+const INITIAL_PLOTS_SQL = `
 INSERT INTO plots VALUES
   ('PLOT_1', 'Sunny Tomato Bed', 'Zone 2', 0, 38, 34, 34, 48, 38, 0, 'Nightshade', 'CROP_TOMATO', 'Volunteer Cherry Tomato', 'Stressed', NULL, NULL, NULL, NULL, NULL),
   ('PLOT_2', 'Middle Clay Bed', 'Zone 2', 0, 20, 22, 24, 74, 36, 0, 'None', 'CROP_WEEDY', 'Dandelion, Clover & Charlie', 'Weedy', NULL, NULL, NULL, NULL, NULL),
   ('PLOT_3', 'Porch Catmint Corner', 'Zone 1 Edge', 0, 42, 38, 40, 42, 36, 0, 'Mint', 'CROP_CATMINT', NULL, 'Growing', NULL, NULL, NULL, NULL, NULL);
-
-COMMIT;
 `;
 
 /* ==========================================================================
@@ -1475,6 +1477,7 @@ function seedFreshDb() {
   db.run('PRAGMA foreign_keys = ON;');
   db.run(SCHEMA_SQL);
   seedCropCatalog();
+  db.run(INITIAL_PLOTS_SQL);
   setFlag('BEAT_D1_DONE', 'Started Spring Day 1');
   ui.cat = 'CAT_HOPE'; ui.tab = 'yard'; ui.selectedPlotId = null;
   ui.popupOpen = true; ui.logModalOpen = false; ui.sleepData = null; ui.activeBranch = null; ui.recapOpen = false;
