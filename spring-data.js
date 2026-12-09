@@ -1,9 +1,58 @@
 /* ==========================================================================
- * Purr-maculture v5.3.0-spring-mvp — Content, 14-Day Reactive Arc & Flora Data
+ * Purr-maculture v5.4.0-spring-guided — Content, Guided Intro, 14-Day Arc & Flora
  * ========================================================================== */
 window.PURR_SPRING_DATA = {
-  version: '5.3.0-spring-mvp',
-  schemaVersion: '5.3',
+  version: '5.4.0-spring-guided',
+  schemaVersion: '5.4',
+
+  /* Step-by-Step Story Milestone Cards (Shown once at major transitions) */
+  introMilestones: {
+    WELCOME_D1: {
+      id: 'WELCOME_D1',
+      badge: 'Guided Intro • Step 1 of 10',
+      sprite: 'cat_hope',
+      title: '🌅 Morning Sun on the East Porch',
+      body: '11-year-old tuxedo matriarch Hope stretches on the sunny porch rail while the humans stay tucked indoors. Thick morning mist covers the neglected yard—let’s take things one calm paw-step at a time.',
+      tip: 'Tap the glowing gold button on the East Porch Bird Feeder (3⚡) to get Robin’s weather report and fallen seeds.',
+      cta: 'Check the Bird Feeder 🐦'
+    },
+    UNLOCK_DORA: {
+      id: 'UNLOCK_DORA',
+      badge: 'New Crew Member • Step 3 of 10',
+      sprite: 'cat_dora',
+      title: '🐾 Dora (1y) Bounds Onto the Porch!',
+      body: 'Hope cleared the garden edge (and caught a giggly whiff of Porch Catmint!). Curious 1-year-old Dora trotted over with her tail curled high—ready to scout the three misty corners of the backyard.',
+      tip: 'Dora’s Nimble Scout specialty cuts scouting costs by -2⚡ (only 5⚡ per foggy corner). Scout all 3 misty spots!',
+      cta: 'Start Scouting with Dora 🧭'
+    },
+    UNLOCK_TREEGLE: {
+      id: 'UNLOCK_TREEGLE',
+      badge: 'New Crew Member • Step 4 of 10',
+      sprite: 'cat_treegle',
+      title: '💪 Treegle (2y) Arrives in White Boots!',
+      body: 'Dora mapped every heavy obstacle and called in former street-forager Treegle! His Heavy Lifter specialty saves -2⚡ on brush clearing, wet limbs, and cedar carpentry.',
+      tip: 'Start with the Tangled Dead Hedge to salvage 4 Cedar Boards. If Treegle gets low on energy, Dry Kibble will unlock below!',
+      cta: 'Haul Brush with Treegle 🪵'
+    },
+    UNLOCK_DOC: {
+      id: 'UNLOCK_DOC',
+      badge: 'New Crew Member • Step 7 of 10',
+      sprite: 'cat_doc',
+      title: '🩺 Soft-Voiced Doc (7y) & The Soil Loop!',
+      body: 'With the Cedar Compost Bin rebuilt and the Pocket Guide recovered, gentle Soil Doctor Doc has joined the crew! A struggling Volunteer Cherry Tomato is waiting in Bed 1, and it needs living soil amendments.',
+      tip: 'Doc saves -2⚡ on Soil & Apothecary care. Let’s layer an overnight Compost batch and bake porous Biochar at the Fire Pit!',
+      cta: 'Brew Compost & Biochar ♻️'
+    },
+    INTRO_COMPLETE: {
+      id: 'INTRO_COMPLETE',
+      badge: 'Homestead Loop Mastered! 🌸',
+      sprite: 'crop_tomato',
+      title: '🍅 First Harvest & Full Yard Unlocked!',
+      body: 'You rescued and harvested the Volunteer Cherry Tomato—and saved a seed to keep the cycle thriving! Every mist veil across the homestead, all 3 garden beds, and all tabs are now wide open.',
+      tip: 'Explore Beds 2 & 3, rotate plant families for +10 N bonuses, and guide the 4-cat crew through Day 14: Hope’s 11th Birthday!',
+      cta: 'Explore the Full Homestead ☀️'
+    }
+  },
 
   weatherPool: [
     { id: 'WX_DEW', bird: 'Robin', text: 'Robin Report: "Cool dewy morning—ideal for paw-testing beds and loosening clay!"', waterDelta: 4 },
@@ -134,8 +183,8 @@ window.PURR_SPRING_DATA = {
     {
       id: 'BEAT_D2', minDay: 2, maxDay: 3, priority: 95, reqFlag: 'GARDEN_CLEARED', forbidFlag: 'BEAT_D2_DONE',
       bird: 'Robin', weather: 'Robin Report: "Soft breeze—Dora’s curled tail is twitching to scout the foggy corners!"',
-      title: '🧭 Day 2: Dora Scouts the Backyard',
-      body: 'With Dora (1) awake and curious, the tangled Back Hedge, blocked Fire Pit, and broken Compost Bin await scouting. Keep an eye on what Dora sniffs along the mossy garden border!',
+      title: '🧭 Day 2: Dora’s Mossy Border Discovery',
+      body: 'With morning dew sparkling along the cleared garden border, curious 1-year-old Dora spots something unusual tucked beside the moss!',
       branchId: 'DORA_RISKY_FIND'
     },
     {
@@ -149,21 +198,21 @@ window.PURR_SPRING_DATA = {
       id: 'BEAT_D4', minDay: 3, maxDay: 5, priority: 90, reqFlag: 'TREEGLE_UNLOCKED', forbidFlag: 'BEAT_D4_DONE',
       bird: 'Blue Jay', weather: 'Blue Jay Dispatch: "Heavy cedar boards and wet limbs are no match for Treegle’s white boots!"',
       title: '💪 Day 4: Heavy Lifting & The Creeping Charlie Fork',
-      body: 'Treegle (2) has arrived! He can haul heavy brush for Cedar Boards, clear the Fire Pit, and rebuild the Compost Bin—but first he spots a thick carpet of Creeping Charlie in Bed 2.',
+      body: 'Treegle (2) flexes his white boots! After clearing heavy yard brush, he spots a thick carpet of Creeping Charlie invading Bed 2.',
       branchId: 'TREEGLE_CHARLIE_CLASH'
     },
     {
       id: 'BEAT_D5', minDay: 5, maxDay: 7, priority: 88, reqFlag: 'COMPOST_FIXED', forbidFlag: 'BEAT_D5_DONE',
-      bird: 'Cardinal', weather: 'Cardinal Call: "Warm sun on the new Cedar Compost Bin—time to layer Browns and Greens!"',
-      title: '♻️ Day 5: First-Time Lesson — Compost & Biochar',
-      body: 'With the Cedar Compost Bin rebuilt (and the Pocket Guide recovered), Doc & Treegle can start curing Rich Compost overnight and running the 3-step Biochar burn at the Fire Pit!',
+      bird: 'Cardinal', weather: 'Cardinal Call: "Warm sun on the new Cedar Compost Bin—keep layering Browns and Greens!"',
+      title: '♻️ Day 5: Living Humus & Carbon Sponges',
+      body: 'With the Cedar Compost Bin and Fire Pit humming, Doc & Treegle can keep Rich Compost curing overnight and charge more beds with Biochar before spring rains arrive!',
       branchId: null
     },
     {
       id: 'BEAT_D6', minDay: 6, maxDay: 8, priority: 85, reqFlag: 'TOMATO_READY', forbidFlag: 'BEAT_D6_DONE',
       bird: 'Robin', weather: 'Robin Report: "Bright blossoms on the Volunteer Cherry Tomato—great day to plant Loofah & Peppers!"',
       title: '🌱 Day 6: Expanding the Spring Guilds',
-      body: 'The Volunteer Cherry Tomato is thriving! Open beds are ready for Climbing Loofah Gourds, Sweet Bell Peppers, and Nasturtium companion borders.',
+      body: 'With Bed 1 thriving, open beds are ready for Climbing Loofah Gourds, Sweet Bell Peppers, and Nasturtium companion borders.',
       branchId: null
     },
     {
@@ -204,7 +253,7 @@ window.PURR_SPRING_DATA = {
     {
       id: 'BEAT_D12', minDay: 12, maxDay: 12, priority: 90, reqFlag: null, forbidFlag: 'BEAT_D12_DONE',
       bird: 'Robin', weather: 'Robin Report: "Warm golden morning—first spring fruits and greens are ready to gather!"',
-      title: '🍅 Day 12: First Spring Harvests',
+      title: '🍅 Day 12: Abundant Spring Harvests',
       body: 'Ripe Cherry Tomatoes, crisp Frost Kale, and fragrant herbs reward the crew’s soil stewardship. Save seeds on every harvest to keep the cycle self-sustaining.',
       branchId: null
     },
