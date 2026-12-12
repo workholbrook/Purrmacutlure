@@ -1,6 +1,19 @@
-// Purr-maculture v5.5.0-spring-mvp — 14-Day Spring Narrative, Crew Unlock Order & Decision Tree Splash Arcs
+// Purr-maculture v5.6.0-spring-mvp — Day 1 Welcome Splash, Crew Unlock Arc, Items & 14-Day Spring Narrative
 window.PURR_SPRING_DATA = {
-  version: "5.5.0-spring-mvp",
+  version: "5.6.0-spring-mvp",
+
+  welcomeSplash: {
+    badge: "Spring Day 1 · 0.33-Acre Midwest Homestead",
+    title: "Welcome to Purr-maculture!",
+    intro: "While the humans drift back into their glowing VR headsets indoors, four resourceful homestead cats step out onto the sunlit East Porch to regenerate 0.33 acres of tight Heartland clay into thriving polyculture guilds.",
+    pacing_note: "Each cat brings daily stamina (⚡) and a -2⚡ specialty discount. On Day 1, Dry Kibble stays tucked indoors so you can feel natural crew pacing—when everyone's paws are tired, serve Wet Food (End Day) to cure compost, grow multi-crop beds overnight, and wake refreshed! (Dry Kibble unlocks on Day 2.)",
+    cta_label: "☀️ Begin Hope's Day 1 Morning Watch"
+  },
+
+  catmintBreezeEvent: {
+    title: "🌿 Garden Fog Cleared — Catmint Breeze & Dora Bounds Out!",
+    body: "Hope parts the waist-high weeds around Legacy Bed 1, uncovering a resilient Volunteer Cherry Tomato—and disturbing a sun-warmed border clump of wild Catmint! A fragrant breeze gives Hope playful Catmint Giggles (3 actions, 25% sunbeam-flop chance; sip Yarrow Calm Tea in Stash anytime to clear). Spotting Hope rolling happily in a porch sunbeam, nimble 1-year-old Dora bounds outside to take over scouting!"
+  },
 
   cats: [
     {
@@ -27,7 +40,7 @@ window.PURR_SPRING_DATA = {
       max_stamina: 15,
       unlocked: 0,
       sprite_key: "cat_dora",
-      bio: "Small curled-tail tabby explorer (1y). Squeezes under tight edges, scouts wild herbs, and spots hidden seeds."
+      bio: "Small curled-tail tabby explorer (1y). Squeezes under tight edges, scouts wild herbs, and sows seeds."
     },
     {
       cat_id: "CAT_TREEGLE",
@@ -53,7 +66,7 @@ window.PURR_SPRING_DATA = {
       max_stamina: 15,
       unlocked: 0,
       sprite_key: "cat_doc",
-      bio: "Soft-voiced brown mackerel tabby (7y). Tests N-P-K by paw and brews herbal remedies from backyard weeds."
+      bio: "Soft-voiced brown mackerel tabby (7y). Tests N-P-K by paw for free and brews herbal remedies from yard weeds."
     }
   ],
 
@@ -72,25 +85,35 @@ window.PURR_SPRING_DATA = {
     { item_id: "ITEM_PURSLANE", name: "Wild Purslane", category: "herb", start_qty: 0, sprite_key: "item_purslane", desc: "Warm-weather succulent forage (+2⚡ snack) and living ground mulch." },
     { item_id: "ITEM_CREEPING_CHARLIE", name: "Creeping Charlie", category: "herb", start_qty: 0, sprite_key: "item_charlie", desc: "Aromatic mint-family groundcover runners; compost greens or edge study." },
     { item_id: "ITEM_BURDOCK", name: "Burdock Leaf & Root", category: "herb", start_qty: 0, sprite_key: "item_burdock", desc: "Deep-mining biennial root and broad leaves for heavy compost biomass." },
-    { item_id: "ITEM_CATMINT", name: "Catmint Sprigs", category: "herb", start_qty: 1, sprite_key: "item_catmint", desc: "Fragrant perennial mint. Gives Calm Focus—or triggers playful Catmint Giggles!" },
-    { item_id: "ITEM_NASTURTIUM", name: "Nasturtium Blossoms", category: "herb", start_qty: 0, sprite_key: "item_nasturtium", desc: "Peppery edible flowers that lure aphids away from fruiting crops." },
+    { item_id: "ITEM_CATMINT", name: "Catmint Sprigs", category: "herb", start_qty: 1, sprite_key: "item_catmint", desc: "Fragrant perennial mint. Draws pollinators—or triggers playful Catmint Giggles!" },
+    { item_id: "ITEM_NASTURTIUM", name: "Nasturtium Blossoms", category: "herb", start_qty: 0, sprite_key: "item_nasturtium", desc: "Peppery companion flowers that lure aphids away from fruiting crops; usable as compost Greens." },
+    { item_id: "ITEM_MARIGOLD", name: "Marigold Blossoms", category: "herb", start_qty: 0, sprite_key: "crop_marigold", desc: "Golden companion blooms that deter soil nematodes and feed compost Greens." },
 
-    { item_id: "ITEM_TOMATO", name: "Cherry Tomatoes", category: "harvest", start_qty: 0, sprite_key: "item_tomato", desc: "Sun-warmed heirloom cherry tomatoes (+3⚡ crew snack in Stash)." },
-    { item_id: "ITEM_LUFFA", name: "Luffa Gourds", category: "harvest", start_qty: 0, sprite_key: "item_luffa", desc: "Climbing gourds harvested young for tender greens or cured into natural sponges." },
-    { item_id: "ITEM_PEPPER", name: "Sweet Bell Peppers", category: "harvest", start_qty: 0, sprite_key: "item_pepper", desc: "Crisp Heartland bell peppers (+3⚡ crew snack in Stash)." },
-    { item_id: "ITEM_KALE", name: "Frost Kale", category: "harvest", start_qty: 0, sprite_key: "item_kale", desc: "Hardy mineral-packed greens (+2⚡ crew snack in Stash)." },
+    { item_id: "ITEM_CORN", name: "Sweet Corn Ears", category: "harvest", start_qty: 0, sprite_key: "crop_corn", desc: "Golden Heartland sweet corn harvested from Three Sisters stalks (+3⚡ crew snack in Stash)." },
+    { item_id: "ITEM_BEANS", name: "Garden Snap Beans", category: "harvest", start_qty: 0, sprite_key: "crop_beans", desc: "Crisp nitrogen-fixing garden beans (+2⚡ crew snack in Stash)." },
+    { item_id: "ITEM_SQUASH", name: "Heartland Squash", category: "harvest", start_qty: 0, sprite_key: "crop_squash", desc: "Tender patch squash grown beneath sunny stalks (+3⚡ crew snack in Stash)." },
+    { item_id: "ITEM_TOMATO", name: "Cherry Tomatoes", category: "harvest", start_qty: 0, sprite_key: "crop_tomato", desc: "Sun-warmed heirloom cherry tomatoes (+3⚡ crew snack in Stash)." },
+    { item_id: "ITEM_LUFFA", name: "Luffa Gourds", category: "harvest", start_qty: 0, sprite_key: "crop_luffa", desc: "Climbing gourds harvested young for culinary greens or matured into natural scrub sponges." },
+    { item_id: "ITEM_PEPPER", name: "Sweet Bell Peppers", category: "harvest", start_qty: 0, sprite_key: "crop_pepper", desc: "Crisp Heartland bell peppers (+3⚡ crew snack in Stash)." },
+    { item_id: "ITEM_KALE", name: "Frost Kale", category: "harvest", start_qty: 0, sprite_key: "crop_kale", desc: "Hardy mineral-packed greens (+2⚡ crew snack in Stash)." },
+    { item_id: "ITEM_GREEN_ONION", name: "Green Onion Scallions", category: "harvest", start_qty: 0, sprite_key: "crop_onion", desc: "Pungent pest-masking scallions for the human kitchen or compost Greens (alliums are unsafe for cat snacks!)." },
 
     { item_id: "ITEM_YARROW_TEA", name: "Yarrow Calm Tea", category: "remedy", start_qty: 1, sprite_key: "item_tea_yarrow", desc: "Steeped by Doc. Immediately clears Catmint Giggles and restores +2⚡." },
     { item_id: "ITEM_PLANTAIN_TEA", name: "Plantain Tummy Tea", category: "remedy", start_qty: 0, sprite_key: "item_tea_plantain", desc: "Soothing herbal infusion that cures Dora's Tummy Upset (+1⚡ penalty) and restores +2⚡." },
 
-    { item_id: "ITEM_TOMATO_SEED", name: "Tomato Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Saved cherry tomato seeds (Fruiting — Solanaceae, 3d maturity)." },
-    { item_id: "ITEM_LUFFA_SEED", name: "Luffa Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Rattling dark gourd seeds (Climbing — Cucurbitaceae, 4d maturity)." },
-    { item_id: "ITEM_PEPPER_SEED", name: "Pepper Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Sweet bell pepper seeds (Fruiting — Solanaceae, 4d maturity)." },
-    { item_id: "ITEM_NASTURTIUM_SEED", name: "Nasturtium Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Wrinkled companion flower seeds (Companion — Tropaeolaceae, 2d maturity)." },
-    { item_id: "ITEM_CATMINT_SEED", name: "Catmint Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Hardy perennial mint seeds (Herb — Lamiaceae, 2d maturity)." },
-    { item_id: "ITEM_CLOVER_SEED", name: "Clover Seeds", category: "seed", start_qty: 3, sprite_key: "seed_packet", desc: "Nitrogen-fixing red & white clover mix (Cover — Fabaceae, 2d maturity)." },
-    { item_id: "ITEM_DANDELION_SEED", name: "Dandelion Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Fluffy taproot accumulator seeds (Accumulator — Asteraceae, 2d maturity)." },
-    { item_id: "ITEM_KALE_SEED", name: "Kale Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Cool-season leafy brassica seeds (Greens — Brassicaceae, 3d maturity)." }
+    { item_id: "ITEM_CORN_SEED", name: "Corn Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Three Sisters sweet corn kernels (Primary — Poaceae, Culinary 3d / Seeds 4d)." },
+    { item_id: "ITEM_BEAN_SEED", name: "Bean Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Nitrogen-fixing pole & bush bean seeds (Primary — Fabaceae, Culinary 2d / Seeds 3d)." },
+    { item_id: "ITEM_SQUASH_SEED", name: "Squash Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Living-mulch patch squash seeds (Primary — Cucurbitaceae, Culinary 3d / Seeds 4d)." },
+    { item_id: "ITEM_TOMATO_SEED", name: "Tomato Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Saved cherry tomato seeds (Primary — Solanaceae, Culinary 3d / Seeds 4d)." },
+    { item_id: "ITEM_LUFFA_SEED", name: "Luffa Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Rattling dark gourd seeds (Primary — Cucurbitaceae, Culinary 3d / Sponge+Seeds 5d)." },
+    { item_id: "ITEM_PEPPER_SEED", name: "Pepper Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Sweet bell pepper seeds (Primary — Solanaceae, Culinary 3d / Seeds 4d)." },
+    { item_id: "ITEM_KALE_SEED", name: "Kale Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Cool-season leafy brassica seeds (Primary — Brassicaceae, Culinary 2d / Seeds 4d)." },
+    { item_id: "ITEM_CLOVER_SEED", name: "Clover Seeds", category: "seed", start_qty: 3, sprite_key: "seed_packet", desc: "Nitrogen-fixing red & white clover mix (Primary/Companion — Fabaceae, Culinary 2d / Seeds 3d)." },
+    { item_id: "ITEM_DANDELION_SEED", name: "Dandelion Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Taproot mineral accumulator seeds (Primary/Companion — Asteraceae, Culinary 2d / Seeds 3d)." },
+    { item_id: "ITEM_NASTURTIUM_SEED", name: "Nasturtium Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Aphid-trap companion flower seeds (Companion — Tropaeolaceae, Culinary 2d / Seeds 3d)." },
+    { item_id: "ITEM_MARIGOLD_SEED", name: "Marigold Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Nematode-shield French marigold seeds (Companion — Asteraceae, Culinary 2d / Seeds 3d)." },
+    { item_id: "ITEM_ONION_SEED", name: "Green Onion Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Aromatic pest-masking scallion seeds (Companion — Amaryllidaceae, Culinary 2d / Seeds 3d)." },
+    { item_id: "ITEM_CATMINT_SEED", name: "Catmint Seeds", category: "seed", start_qty: 2, sprite_key: "seed_packet", desc: "Perennial pollinator mint seeds (Companion — Lamiaceae, Culinary 2d / Seeds 3d)." }
   ],
 
   landmarks: [
@@ -100,7 +123,7 @@ window.PURR_SPRING_DATA = {
       name: "East Porch Bird Feeder",
       domain: "plan",
       sprite_key: "lm_feeder",
-      summary: "Morning sun perch where songbirds trade Heartland weather reports for scattered seed."
+      summary: "Morning sun perch where songbirds trade Heartland weather reports. Auto-hides once checked until tomorrow!"
     },
     {
       landmark_id: "LM_GARDEN_FOG",
@@ -108,7 +131,7 @@ window.PURR_SPRING_DATA = {
       name: "Overgrown Legacy Garden",
       domain: "plan",
       sprite_key: "lm_garden_clear",
-      summary: "Waist-high spring weeds hiding legacy raised beds and a volunteer cherry tomato."
+      summary: "Waist-high spring weeds & wild Catmint hiding multi-crop raised beds and a Volunteer Cherry Tomato."
     },
     {
       landmark_id: "LM_COMPOST",
@@ -116,7 +139,7 @@ window.PURR_SPRING_DATA = {
       name: "Cedar Compost Bin",
       domain: "heavy",
       sprite_key: "lm_compost",
-      summary: "Turns Carbon Browns (Dry Leaves) + Nitrogen Greens into Rich Compost overnight."
+      summary: "Turns Carbon Browns (Dry Leaves) + Nitrogen Greens into +2 Rich Compost overnight (1 curing batch/day)."
     },
     {
       landmark_id: "LM_FIRE_PIT",
@@ -124,7 +147,7 @@ window.PURR_SPRING_DATA = {
       name: "Cinder-Block Fire Pit",
       domain: "heavy",
       sprite_key: "lm_fire_pit",
-      summary: "3-step controlled pyrolysis station (Light -> Tend Airflow -> Quench) capped at 1 batch/day."
+      summary: "3-step controlled pyrolysis station (Light -> 1 task -> Tend Airflow -> 1 task -> Quench), 1 batch/day."
     },
     {
       landmark_id: "LM_DEAD_HEDGE",
@@ -142,23 +165,23 @@ window.PURR_SPRING_DATA = {
       id: "CHECK_FEEDER",
       title: "Morning Watch on the East Porch",
       cat_id: "CAT_HOPE",
-      hint: "Have Hope check the highlighted East Porch Bird Feeder to read today's Midwest weather.",
+      hint: "Tap Check Feeder & Weather on the highlighted East Porch Bird Feeder card.",
       target_btn: "ACT_FEEDER"
     },
     {
       step: 2,
       id: "CLEAR_GARDEN_FOG",
-      title: "Part the Garden Fog",
+      title: "Part the Overgrown Garden Fog",
       cat_id: "CAT_HOPE",
-      hint: "Have Hope clear the Overgrown Legacy Garden fog to uncover Bed 1 and call Dora outside.",
+      hint: "Have Hope part the Overgrown Legacy Garden fog—watch out for that wild Catmint breeze!",
       target_btn: "ACT_CLEAR_GARDEN"
     },
     {
       step: 3,
       id: "DORA_SCOUT_SPOTS",
-      title: "Dora Scouts the Backyard Edges",
+      title: "Dora Scouts the Backyard Corners",
       cat_id: "CAT_DORA",
-      hint: "Switch to Dora and scout the foggy Compost Bay, Fire Pit, and Dead Hedge to unlock Treegle.",
+      hint: "With Hope giggling in a sunbeam, use nimble Dora to scout the Compost Bay, Fire Pit, and Dead Hedge.",
       target_btn: "SCOUT_ALL"
     },
     {
@@ -166,7 +189,7 @@ window.PURR_SPRING_DATA = {
       id: "TREEGLE_CLEAR_HEDGE",
       title: "Treegle Salvages Cedar & Leaves",
       cat_id: "CAT_TREEGLE",
-      hint: "Switch to Treegle and clear the Backline Dead Hedge for Cedar Boards and Dry Leaves.",
+      hint: "Use heavy-lifter Treegle to salvage 4 Cedar Boards and 3 Dry Leaves from the Backline Dead Hedge.",
       target_btn: "ACT_CLEAR_HEDGE"
     },
     {
@@ -174,15 +197,15 @@ window.PURR_SPRING_DATA = {
       id: "TREEGLE_REBUILD_COMPOST",
       title: "Rebuild the Cedar Compost Bin",
       cat_id: "CAT_TREEGLE",
-      hint: "Have Treegle rebuild the Cedar Compost Bin using salvaged Cedar Boards.",
+      hint: "Have Treegle slot the 4 Cedar Boards into the Cedar Compost Bin.",
       target_btn: "ACT_REBUILD_COMPOST"
     },
     {
       step: 6,
       id: "TREEGLE_LAYER_COMPOST",
-      title: "Layer Browns + Greens (Unlocks Doc!)",
+      title: "Layer Browns + Greens (Calls Doc!)",
       cat_id: "CAT_TREEGLE",
-      hint: "Have Treegle layer Dry Leaves + Greens into the Compost Bin—calling Doc outside to inspect the yard!",
+      hint: "Layer 1 Dry Leaves + 1 Greens into the Compost Bin—its earthy steam draws Doc outside!",
       target_btn: "ACT_LAYER_COMPOST"
     },
     {
@@ -190,23 +213,23 @@ window.PURR_SPRING_DATA = {
       id: "TREEGLE_CLEAR_FIRE",
       title: "Clear the Cinder-Block Fire Pit",
       cat_id: "CAT_TREEGLE",
-      hint: "Have Treegle clear overgrown brush from the Fire Pit so Doc can guide a biochar batch.",
+      hint: "Switch to Treegle (or Doc) to clear brush from the Fire Pit and sift Clean Wood Ash.",
       target_btn: "ACT_CLEAR_FIRE"
     },
     {
       step: 8,
       id: "DOC_GUIDE_BIOCHAR",
-      title: "Guided 3-Step Biochar Pyrolysis",
+      title: "3-Step Biochar Burn (1 Task Between Steps)",
       cat_id: "CAT_DOC",
-      hint: "Run the 3-step Fire Pit Biochar cycle (Light -> Tend Airflow -> Quench & Collect).",
+      hint: "Run Light -> Tend Airflow -> Quench at the Fire Pit, weaving 1 yard or plot task while coals stabilize!",
       target_btn: "ACT_BIOCHAR"
     },
     {
       step: 9,
       id: "DOC_SOIL_TEST",
-      title: "Doc's First Paw Soil Test",
+      title: "Run Doc's First Daily Paw Soil Test",
       cat_id: "CAT_DOC",
-      hint: "Open Soil Plots and have Doc run a daily Paw Soil Test on Bed 1's Volunteer Tomato.",
+      hint: "Open Plots (Legacy Bed 1 auto-expands with its 6 guild slots!) and run Doc's free Paw Soil Test.",
       target_btn: "TAB_PLOTS"
     },
     {
@@ -214,7 +237,7 @@ window.PURR_SPRING_DATA = {
       id: "INTRO_COMPLETE",
       title: "Homestead Crew Ready!",
       cat_id: "CAT_HOPE",
-      hint: "Tend crops across multiple days, explore the yard for herbs, and serve Wet Food to advance time!",
+      hint: "Build 6-slot crop guilds, test soil daily, and serve Wet Food when ready to advance the day!",
       target_btn: ""
     }
   ],
@@ -241,7 +264,7 @@ window.PURR_SPRING_DATA = {
             title: "Brew Plantain or Yarrow Tea for Dora",
             detail: "Dora sampled an unknown hedge sprout and has a mild tummy upset (+1⚡ action cost). Craft & use tea in Stash!"
           },
-          outcome: "Ouch—sour nightshade relative! Dora gets a gurgly Tummy Upset (+1⚡ cost on actions until it wears off or Doc brews Plantain/Yarrow Tea), though she spots a clump of soothing Plantain nearby (+1 Plantain)."
+          outcome: "Ouch—sour nightshade relative! Dora gets a gurgly Tummy Upset (+1⚡ cost on actions until it wears off or Doc brews Plantain/Yarrow Tea), though she spots soothing Plantain nearby (+1 Plantain)."
         },
         {
           choice_id: "DORA_CONSULT",
@@ -276,12 +299,12 @@ window.PURR_SPRING_DATA = {
         },
         {
           choice_id: "HOPE_SUN_MAP",
-          label: "Microclimate Sun-Map — Log warm pockets for fruiting crops",
-          sublabel: "Principle 7: +2 Tomato Seeds & +2 Nasturtium Seeds +2⚡ Hope inspiration",
+          label: "Microclimate Sun-Map — Log warm pockets for Three Sisters & Guilds",
+          sublabel: "Principle 7: +2 Corn Seeds, +2 Bean Seeds, +2 Marigold Seeds & +2⚡ Hope inspiration",
           cat_id: "CAT_HOPE",
           stamina_delta: 2,
-          give_items: { ITEM_TOMATO_SEED: 2, ITEM_NASTURTIUM_SEED: 2 },
-          outcome: "By napping in three sun-puddles across Zone 2, Hope maps the warmest microclimate pockets and uncovers forgotten seed packets tucked under the porch bench."
+          give_items: { ITEM_CORN_SEED: 2, ITEM_BEAN_SEED: 2, ITEM_MARIGOLD_SEED: 2 },
+          outcome: "By napping in three sun-puddles across Zone 2, Hope maps the warmest guild pockets and uncovers Three Sisters & Marigold seed packets under the porch bench."
         }
       ]
     },
@@ -309,7 +332,7 @@ window.PURR_SPRING_DATA = {
         {
           choice_id: "TREEGLE_SHEET_MULCH",
           label: "Sheet-Mulch Smother — Layer Dry Leaves on the edge",
-          sublabel: "Principle 6 & 11: Uses -1 Dry Leaves, softens Bed 2 (-8% Clay, +10 N, +8 K, +2 Clover Seeds)",
+          sublabel: "Principle 6 & 11: Uses -1 Dry Leaves, softens Bed 2 (-8% Clay, +10 N, +8 K, +2 Squash Seeds)",
           cat_id: "CAT_TREEGLE",
           stamina_delta: -2,
           item_costs: { ITEM_LEAVES: 1 },
@@ -317,7 +340,7 @@ window.PURR_SPRING_DATA = {
           plot_clay_delta: -8,
           plot_n_delta: 10,
           plot_k_delta: 8,
-          give_items: { ITEM_CLOVER_SEED: 2 },
+          give_items: { ITEM_SQUASH_SEED: 2 },
           outcome: "Treegle blankets the edge in thick leaf litter (-1 Dry Leaves), starving Creeping Charlie of light while earthworms pull organic matter into Bed 2 (-8% Clay, +10 N)!"
         }
       ]
@@ -375,7 +398,7 @@ window.PURR_SPRING_DATA = {
           plot_n_delta: 8,
           plot_p_delta: 6,
           give_items: { ITEM_BIOCHAR: 2 },
-          outcome: "Steam hisses as beneficial microbes colonize the porous carbon lattice—producing 2 Charged Biochar ready to lock fertility into any bed!"
+          outcome: "Steam hisses as beneficial microbes colonize the porous carbon lattice—producing 2 Charged Biochar ready to lock fertility into any guild bed!"
         },
         {
           choice_id: "TREEGLE_ASH_QUENCH",
@@ -400,15 +423,15 @@ window.PURR_SPRING_DATA = {
       choices: [
         {
           choice_id: "HOPE_GUILD_INTERPLANT",
-          label: "Integrate Guild — Ring Catmint with Nasturtium & Clover",
-          sublabel: "Principle 8: +2 Nasturtium, +2 Clover, & +8 N/P/K across all unlocked beds",
+          label: "Integrate Guild — Ring beds with Nasturtium, Marigold & Onion seeds",
+          sublabel: "Principle 8: +2 Nasturtium Seeds, +2 Marigold Seeds, +2 Onion Seeds & +8 N/P/K across beds",
           cat_id: "CAT_HOPE",
           stamina_delta: -2,
           plot_n_delta: 8,
           plot_p_delta: 8,
           plot_k_delta: 8,
-          give_items: { ITEM_NASTURTIUM: 2, ITEM_CLOVER: 2 },
-          outcome: "By weaving trap-crop Nasturtiums and Clover around the Catmint border, pollinators surge across all unlocked vegetable beds!"
+          give_items: { ITEM_NASTURTIUM_SEED: 2, ITEM_MARIGOLD_SEED: 2, ITEM_ONION_SEED: 2 },
+          outcome: "Hope stocks the Companion seed tray and weaves pollinator borders around the vegetable guilds, boosting soil vitality across every bed!"
         },
         {
           choice_id: "HOPE_HARVEST_MINT",
@@ -433,13 +456,13 @@ window.PURR_SPRING_DATA = {
         {
           choice_id: "DORA_BEE_SANCTUARY",
           label: "Protect Habitat — Mark the log as a Mason Bee Sanctuary",
-          sublabel: "Principle 11 (Use Edges): +10 P & +10 K pollination boost on all beds + 2 Luffa & Pepper Seeds",
+          sublabel: "Principle 11 (Use Edges): +10 P & +10 K pollination boost on all beds + 2 Luffa & Squash Seeds",
           cat_id: "CAT_DORA",
           stamina_delta: -1,
           plot_p_delta: 10,
           plot_k_delta: 10,
-          give_items: { ITEM_LUFFA_SEED: 2, ITEM_PEPPER_SEED: 2 },
-          outcome: "Dora guards the dead-hedge bee hotel! Gentle orchard mason bees boost blossom pollination across Tomatoes, Peppers, and Luffa."
+          give_items: { ITEM_LUFFA_SEED: 2, ITEM_SQUASH_SEED: 2 },
+          outcome: "Dora guards the dead-hedge bee hotel! Gentle orchard mason bees surge across Tomatoes, Peppers, Squash, and Luffa."
         },
         {
           choice_id: "DORA_BARK_SALVAGE",
@@ -469,7 +492,7 @@ window.PURR_SPRING_DATA = {
           stamina_delta: -1,
           bonus_kibble: 1,
           give_items: { ITEM_TOMATO: 2 },
-          outcome: "A warm breeze carries Yarrow, Catmint, and fresh tomato scent inside—a human steps out blinking in the sunshine, tops up the kibble bowl (+1 Kibble!), and smiles at the thriving garden."
+          outcome: "A warm breeze carries Yarrow, Catmint, and fresh tomato scent inside—a human steps out blinking in the sunshine, tops up the kibble bowl (+1 Kibble!), and smiles at the thriving guild beds."
         },
         {
           choice_id: "DOC_CREW_TONIC",
@@ -489,21 +512,21 @@ window.PURR_SPRING_DATA = {
       day: 1,
       cat_id: "CAT_HOPE",
       title: "Day 1 · Morning Sun on the East Porch",
-      text: "The humans slip back into their glowing VR headsets after pouring morning kibble. Hope steps onto the sunlit East Porch, spotting an American Robin by the bird feeder and a wild Volunteer Tomato tangling through the foggy backyard garden.",
+      text: "The humans slip back into their glowing VR headsets. Hope steps onto the sunlit East Porch—check the Bird Feeder, then part the garden fog (Dry Kibble unlocks tomorrow after your first Wet Food rest!).",
       gate_id: null
     },
     {
       day: 2,
       cat_id: "CAT_DORA",
-      title: "Day 2 · Whispers Along the Dead Hedge",
-      text: "With the morning dew lifting, Dora's curled tail bounces toward the backline dead hedge—where an unfamiliar glossy sprout catches her nose.",
+      title: "Day 2 · Dry Kibble Unlocked & Dead-Hedge Whispers",
+      text: "Morning Dry Kibble (2/2) is now set out on the porch! With the dew lifting, Dora's curled tail bounces toward the backline dead hedge—where an unfamiliar glossy sprout catches her nose.",
       gate_id: "DORA_RISKY_FIND"
     },
     {
       day: 3,
       cat_id: "CAT_HOPE",
       title: "Day 3 · Reading the Roof & Sun Patterns",
-      text: "Hope climbs the porch railing to trace how morning sunbeams and roof runoff cross the 0.33-acre lot before the crew tends today's sprouting beds.",
+      text: "Hope climbs the porch railing to trace how morning sunbeams and roof runoff cross the 0.33-acre lot before the crew tends today's multi-crop guild beds.",
       gate_id: "HOPE_PATTERN_D3"
     },
     {
@@ -517,7 +540,7 @@ window.PURR_SPRING_DATA = {
       day: 5,
       cat_id: "CAT_DOC",
       title: "Day 5 · Paw-Testing the Heartland Clay",
-      text: "Doc makes his morning rounds across all three plots, pressing a gentle paw into the soil to check how yesterday's tending shifted N-P-K and clay compaction.",
+      text: "Doc makes his morning rounds across all three plots, pressing a gentle paw into the soil to check how polyculture guilds shifted N-P-K and clay compaction.",
       gate_id: "DOC_SOIL_RX_D5"
     },
     {
@@ -531,14 +554,14 @@ window.PURR_SPRING_DATA = {
       day: 7,
       cat_id: "CAT_HOPE",
       title: "Day 7 · Mid-Spring Equinox Check-In",
-      text: "One full week into Spring! Cured compost, daily soil tests, and multi-day crops are transforming the neglected yard into living polyculture beds. Keep watering and rotating plant families!",
+      text: "One full week into Spring! Three Sisters triads, companion pest shields, and cured compost are turning tight clay into living sponge soil. Watch culinary vs. seed-saving harvest stages!",
       gate_id: null
     },
     {
       day: 8,
       cat_id: "CAT_DORA",
       title: "Day 8 · April Showers & Earthworm Castings",
-      text: "An overnight spring shower drums on the porch roof, soaking +12% moisture into every bed and bringing earthworms to the surface beneath mulched roots.",
+      text: "An overnight spring shower drums on the porch roof, soaking +12% moisture into every bed and bringing earthworms to the surface beneath Squash and Nasturtium leaves.",
       gate_id: null,
       weather_rain_bonus: 12
     },
@@ -546,7 +569,7 @@ window.PURR_SPRING_DATA = {
       day: 9,
       cat_id: "CAT_HOPE",
       title: "Day 9 · Pollinators & The Catmint Corner",
-      text: "Bumblebees and hoverflies dance above the Catmint border while Treegle eyes the patch for an afternoon roll. Hope considers how to weave companion flowers into the guild.",
+      text: "Bumblebees and hoverflies dance above the Catmint border while Treegle eyes the patch for an afternoon roll. Hope considers how to weave companion flowers into every guild.",
       gate_id: "HOPE_GUILD_D9"
     },
     {
@@ -566,22 +589,22 @@ window.PURR_SPRING_DATA = {
     {
       day: 12,
       cat_id: "CAT_TREEGLE",
-      title: "Day 12 · Trellis Vines & Compost Gold",
-      text: "Climbing Luffa tendrils reach for the warm sun while cured compost darkens the soil across Zone 2. Two days remain before Spring's seasonal harvest tally!",
+      title: "Day 12 · Guild Canopies & Compost Gold",
+      text: "Climbing Beans and Luffa tendrils reach for the warm sun while cured compost darkens the soil across Zone 2. Two days remain before Spring's seasonal harvest tally!",
       gate_id: null
     },
     {
       day: 13,
       cat_id: "CAT_HOPE",
       title: "Day 13 · Humans Deep in Simulation (1 Kibble/Day)",
-      text: "The humans are deeply immersed in their headsets today—only 1 afternoon Dry Kibble refill is set out, so our garden harvest and herbal teas carry the crew!",
+      text: "The humans are deeply immersed in their headsets today—only 1 afternoon Dry Kibble refill is set out, so our garden harvest snacks and herbal teas carry the crew!",
       gate_id: null
     },
     {
       day: 14,
       cat_id: "CAT_ALL",
       title: "Day 14 · Spring Harvest Finale!",
-      text: "Final day of Spring on the 0.33-acre Heartland homestead! Bring in any Ready crops, check your soil N-P-K balance, and serve Wet Food tonight for your Spring Recap.",
+      text: "Final day of Spring on the 0.33-acre Heartland homestead! Bring in Culinary or Botanical seed harvests, check your guild soil balance, and serve Wet Food tonight for your Spring Recap.",
       gate_id: null
     }
   ],
@@ -591,13 +614,13 @@ window.PURR_SPRING_DATA = {
       id: "WX_ROBIN_SUN",
       bird: "American Robin",
       headline: "62°F · Crisp Morning Sun",
-      detail: "Robin hops along the East Porch rail: 'Earthworms are near the surface—prime morning for soil testing and transplanting!'"
+      detail: "Robin hops along the East Porch rail: 'Earthworms are near the surface—prime morning for soil testing and sowing companion guilds!'"
     },
     {
       id: "WX_JAY_BREEZE",
       bird: "Blue Jay",
       headline: "58°F · Brisk Prairie Breeze",
-      detail: "Blue Jay calls from the oak limb: 'Dry afternoon wind incoming—mulched and biochar beds will hold moisture twice as long.'"
+      detail: "Blue Jay calls from the oak limb: 'Dry afternoon wind incoming—Squash mulch and biochar beds will hold moisture twice as long.'"
     },
     {
       id: "WX_CHICKADEE_DEW",
@@ -609,13 +632,13 @@ window.PURR_SPRING_DATA = {
       id: "WX_BLACKBIRD_SHOWER",
       bird: "Red-Winged Blackbird",
       headline: "64°F · Passing Spring Mist",
-      detail: "Red-Winged Blackbird trills: 'Light mist rolling across the creek—skip over-watering soggy beds and check N-P-K uptake!'"
+      detail: "Red-Winged Blackbird trills: 'Light mist rolling across the creek—check N-P-K uptake across your multi-crop beds!'"
     },
     {
       id: "WX_DOVE_WARM",
       bird: "Mourning Dove",
       headline: "68°F · Warm Golden Afternoon",
-      detail: "Mourning Dove coos on the eaves: 'Warm sunbeams ahead—fruiting Tomatoes, Peppers, and Luffa will drink extra water today.'"
+      detail: "Mourning Dove coos on the eaves: 'Warm sunbeams ahead—fruiting Corn, Tomatoes, Peppers, and Luffa will drink extra water today.'"
     }
   ]
 };
