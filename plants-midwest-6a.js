@@ -1,10 +1,10 @@
-// Purr-maculture v6.2.0-a-spring-mvp - Midwest Regional Botanical & Agronomy Data Pack
-// Schema Version: 6.2a (Zero em dashes, plain-language friendly, tag-based flora classification)
+// Purr-maculture v6.2.0-b-spring-mvp - Midwest Regional Botanical & Agronomy Data Pack
+// Schema Version: 6.2b (Zero em dashes, plain-language friendly, tag-based flora classification)
 (function () {
   "use strict";
 
   const REGION_ID = "midwest-6a";
-  const SCHEMA_VERSION = "6.2a";
+  const SCHEMA_VERSION = "6.2b";
 
   const W = {
     EARLY_SP_AU: [
@@ -926,9 +926,9 @@
         if (!efficiencyBadge) efficiencyBadge = { tone: "info", text: "Companion in Primary Spot" };
         notes.push("Allowed anywhere, though Primary spots usually produce more food with main vegetable crops.");
       } else if (slotType === "COMPANION" && plant.slot_type === "PRIMARY") {
-        score -= 15;
-        if (!efficiencyBadge) efficiencyBadge = { tone: "info", text: "Main Crop in Companion Spot" };
-        notes.push("Allowed anywhere, though Companion spots shine with helper flowers, herbs, or cover crops.");
+        score -= 45;
+        efficiencyBadge = { tone: "red", text: "Crowds Bed" };
+        notes.unshift("Crowding Warning: Planting a main crop in a Companion spot crowds the bed and lowers growth and yield for everything else here.");
       }
 
       // 4. Live Guild Impact Preview against currently planted crops in this bed
@@ -952,11 +952,13 @@
       if (rotation.status === "BONUS") score += 8;
       if (rotation.status === "PENALTY") score -= 12;
 
+      const overcrowding = (slotType === "COMPANION" && plant.slot_type === "PRIMARY");
       return {
         plant,
         score,
         window: win,
         efficiencyBadge,
+        overcrowding,
         synergies: [...new Set(synergies)],
         clashes: [...new Set(clashes)],
         rotation,
@@ -1327,7 +1329,7 @@
     regionId: REGION_ID,
     regionName: "Midwest Suburban Backyard",
     schemaVersion: SCHEMA_VERSION,
-    version: "6.2.0-a-spring-mvp",
+    version: "6.2.0-b-spring-mvp",
     globalMinClayPct: 15,
     regionMeta: {
       climateLabel: "Midwest Four-Season Climate",
