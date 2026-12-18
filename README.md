@@ -5,7 +5,7 @@
 [![Play Live](https://img.shields.io/badge/Play%20Now-Spring%20Playtest-245735?style=for-the-badge)](https://workholbrook.github.io/Purrmacutlure/?hl=en-US)
 [![Playtesting Guide](https://img.shields.io/badge/Join%20Playtest-Guide%20%26%20Feedback-b45309?style=for-the-badge)](./PLAYTESTING.md)
 
-* **Play in Your Browser:** [https://workholbrook.github.io/Purrmaculture/](https://workholbrook.github.io/Purrmaculture/) *(Works on phone and desktop, saves automatically)*
+* **Play in Your Browser:** [https://workholbrook.github.io/Purrmacutlure/?hl=en-US](https://workholbrook.github.io/Purrmacutlure/?hl=en-US) *(Works on phone and desktop, saves automatically)*
 * **Current Playtest Build:** `v6.2.0-c-spring-mvp` (14-Day Spring Season 1)
 * **Coming Soon:** Public Pay-What-You-Want release on itch.io
 
