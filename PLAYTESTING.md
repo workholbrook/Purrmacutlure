@@ -8,7 +8,7 @@ Pick the track below that fits your comfort level.
 
 ## Track 1: Quick Start (Experienced Testers - 30 Seconds)
 
-* **Playable Build:** [https://workholbrook.github.io/Purrmaculture/](https://workholbrook.github.io/Purrmaculture/)
+* **Playable Build:** [https://workholbrook.github.io/Purrmacutlure/?hl=en-US](https://workholbrook.github.io/Purrmacutlure/?hl=en-US)
 * **Feedback & Telemetry Email:** `work.holbrook@gmail.com`
 * **Playtester Companion Notebook:** [Purrmaculture Playtester Companion](https://notebook.google.com/notebook/a3837665-a995-40c8-99c1-faf7d1e937c2)
 
