@@ -1,10 +1,10 @@
-// Purr-maculture v6.2.0-b-spring-mvp - Midwest Regional Botanical & Agronomy Data Pack
-// Schema Version: 6.2b (Zero em dashes, plain-language friendly, tag-based flora classification)
+// Purr-maculture v6.2.0-c-spring-mvp - Midwest Regional Botanical & Agronomy Data Pack
+// Schema Version: 6.2c (Zero em dashes, plain-language friendly, tag-based flora classification)
 (function () {
   "use strict";
 
   const REGION_ID = "midwest-6a";
-  const SCHEMA_VERSION = "6.2b";
+  const SCHEMA_VERSION = "6.2c";
 
   const W = {
     EARLY_SP_AU: [
@@ -704,12 +704,12 @@
   ];
 
   const growthStages = [
-    { stage: 0, code: "SEED", label: "Seed", icon: "🌰", desc: "Resting under warm soil. Keep lightly moist while roots wake up." },
-    { stage: 1, code: "SEEDLING", label: "Seedling", icon: "🌱", desc: "First leaves peeking up. Gentle water and compost help roots take hold." },
-    { stage: 2, code: "START", label: "Young Start", icon: "🪴", desc: "Sturdy young stems expanding into the shared bed." },
-    { stage: 3, code: "VEGETATIVE", label: "Leafy Growth", icon: "🌿", desc: "Building full canopy. Many greens and roots reach Ready to Eat here." },
-    { stage: 4, code: "FLOWERING", label: "Flowering", icon: "🌼", desc: "Blossoms setting fruit. Watering during Flowering adds +1 bonus harvest yield." },
-    { stage: 5, code: "MATURE", label: "Mature / Seeds", icon: "🧺", desc: "Full maturity reached. Harvest produce plus saved seeds." }
+    { stage: 0, code: "SEED", label: "Seed", icon: "seed", desc: "Resting under warm soil. Keep lightly moist while roots wake up." },
+    { stage: 1, code: "SEEDLING", label: "Seedling", icon: "seedling", desc: "First leaves peeking up. Gentle water and compost help roots take hold." },
+    { stage: 2, code: "START", label: "Young Start", icon: "start", desc: "Sturdy young stems expanding into the shared bed." },
+    { stage: 3, code: "VEGETATIVE", label: "Leafy Growth", icon: "leaf", desc: "Building full canopy. Many greens and roots reach harvest readiness here." },
+    { stage: 4, code: "FLOWERING", label: "Flowering", icon: "flower", desc: "Blossoms setting fruit. Watering during Flowering adds +1 bonus harvest yield." },
+    { stage: 5, code: "MATURE", label: "Mature / Seeds", icon: "basket", desc: "Full maturity reached. Harvest produce plus saved seeds." }
   ];
 
   const stageActionMultipliers = {
@@ -730,12 +730,12 @@
       5: { n: 6, p: 5, k: 5, clay: -2, om: 3, note: "Refreshes soil biology for the next crop." }
     },
     biochar: {
-      0: { n: 6, p: 6, k: 9, clay: -4, water: 8, om: 3, note: "Seedbed Biochar: porous charcoal sponge locks water and plant food near new roots." },
-      1: { n: 6, p: 6, k: 8, clay: -4, water: 7, om: 3, note: "Seedling Biochar: builds long-term microbe housing." },
-      2: { n: 5, p: 5, k: 8, clay: -3, water: 6, om: 3, note: "Start Biochar: improves airflow in heavy clay." },
-      3: { n: 5, p: 5, k: 7, clay: -3, water: 5, om: 2, note: "Mid-Cycle Biochar: cuts nutrient washout during rain." },
-      4: { n: 4, p: 4, k: 6, clay: -2, water: 4, om: 2, note: "Flowering Biochar: holds moisture through warm afternoons." },
-      5: { n: 4, p: 4, k: 6, clay: -2, water: 4, om: 2, note: "Builds lasting soil carbon for future seasons." }
+      0: { n: 6, p: 6, k: 9, clay: -4, water: 0, om: 3, note: "Seedbed Biochar: porous charcoal sponge holds water and plant food near new roots." },
+      1: { n: 6, p: 6, k: 8, clay: -4, water: 0, om: 3, note: "Seedling Biochar: builds long-term microbe housing and moisture retention." },
+      2: { n: 5, p: 5, k: 8, clay: -3, water: 0, om: 3, note: "Start Biochar: improves airflow and slows water loss in heavy clay." },
+      3: { n: 5, p: 5, k: 7, clay: -3, water: 0, om: 2, note: "Mid-Cycle Biochar: cuts nutrient washout and holds moisture longer." },
+      4: { n: 4, p: 4, k: 6, clay: -2, water: 0, om: 2, note: "Flowering Biochar: helps soil retain water through warm afternoons." },
+      5: { n: 4, p: 4, k: 6, clay: -2, water: 0, om: 2, note: "Builds lasting soil carbon and moisture retention for future seasons." }
     },
     chop_drop: {
       0: { n: 3, p: 2, k: 2, clay: -1, om: 2, mulch: 1, note: "Light Cut at the Base: returns a thin protective cover (+1 in mulch)." },
@@ -789,6 +789,40 @@
 
     isForageOnlyHerb(plant) {
       return !!(plant && plant.item_tags && plant.item_tags.forageOnly);
+    },
+
+    // US-4.16: Accurate short harvest maturity labels (replaces generic Eat when inaccurate)
+    getHarvestLabels(plant) {
+      if (!plant || plant.slot_type === "SYSTEM") {
+        return { primaryVerb: "Harvest", seedVerb: "Seeds", actionLabel: "Harvest" };
+      }
+      if (plant.crop_id === "CROP_LUFFA") {
+        return { primaryVerb: "Pick", seedVerb: "Sponge", actionLabel: "Harvest Luffa" };
+      }
+      if (plant.tags && (plant.tags.includes("cover_crop") || plant.crop_id === "CROP_COMFREY")) {
+        return { primaryVerb: "Cut", seedVerb: "Seeds", actionLabel: "Cut Greens" };
+      }
+      if (plant.category === "Companion" && (plant.crop_id === "CROP_NASTURTIUM" || plant.crop_id === "CROP_MARIGOLD" || plant.crop_id === "CROP_CALENDULA")) {
+        return { primaryVerb: "Bloom", seedVerb: "Seeds", actionLabel: "Pick Blooms" };
+      }
+      if (plant.category === "Herb" || plant.category === "Yard Herb" || plant.crop_id === "CROP_FENNEL" || plant.crop_id === "CROP_SILVERVINE") {
+        return { primaryVerb: "Cut", seedVerb: "Seeds", actionLabel: "Cut Herb" };
+      }
+      if (plant.category === "Greens") {
+        return { primaryVerb: "Pick", seedVerb: "Seeds", actionLabel: "Pick Greens" };
+      }
+      if (plant.category === "Root") {
+        return { primaryVerb: "Harvest", seedVerb: "Seeds", actionLabel: "Harvest Root" };
+      }
+      return { primaryVerb: "Eat", seedVerb: "Seeds", actionLabel: "Harvest Food" };
+    },
+
+    // US-3.20: Shared check for harvest-exhausted (spent) slots
+    isSlotExhausted(plant, slot) {
+      if (!plant || !slot || plant.slot_type === "SYSTEM") return false;
+      const maxH = plant.max_harvests_per_cycle || 1;
+      const usedH = Number(slot.harvests_this_cycle) || 0;
+      return usedH >= maxH;
     },
 
     // BUG-2 FIX: Year-1 perennials advance smoothly through growth stages instead of locking at Stage 0.
@@ -1050,12 +1084,13 @@
       const maxH = plant.max_harvests_per_cycle || 1;
       const usedH = Number(slot.harvests_this_cycle) || 0;
       const cdLeft = Math.max(0, Math.round(Number(slot.harvest_cooldown_left) || 0));
+      const verbs = this.getHarvestLabels(plant);
 
       if (usedH >= maxH) {
         return {
           canHarvest: false,
           tier: "EXHAUSTED",
-          reason: `Cycle complete (${usedH}/${maxH} harvests). Use Cut at Base (Chop & Drop) to feed the soil and rotate crops.`
+          reason: `Spent (${usedH}/${maxH} harvests done). Chop & Drop to feed the bed and plant fresh.`
         };
       }
       if (cdLeft > 0) {
@@ -1067,10 +1102,11 @@
       }
       const canBot = !plant.needs_vernalization || !!slot.is_vernalized;
       if (canBot && grown >= plant.game_botanical_day) {
+        const botLbl = plant.crop_id === "CROP_LUFFA" ? "Harvest Sponge + Seeds" : `${verbs.actionLabel} + Seeds`;
         return {
           canHarvest: true,
           tier: "BOTANICAL",
-          label: "Harvest Food + Saved Seeds",
+          label: botLbl,
           reason: `Full maturity reached (Harvest ${usedH + 1} of ${maxH}).`
         };
       }
@@ -1079,17 +1115,17 @@
         return {
           canHarvest: true,
           tier: "CULINARY",
-          label: "Harvest Fresh Food",
+          label: verbs.actionLabel,
           reason: canBot
-            ? `Ready to eat now (Harvest ${usedH + 1} of ${maxH}). Wait ${waitDays} more ${waitDays === 1 ? "day" : "days"} for saved seeds.`
-            : `Ready to eat now (Harvest ${usedH + 1} of ${maxH}).`
+            ? `Ready to ${verbs.primaryVerb.toLowerCase()} now (Harvest ${usedH + 1} of ${maxH}). Wait ${waitDays} more ${waitDays === 1 ? "day" : "days"} for ${verbs.seedVerb.toLowerCase()}.`
+            : `Ready to ${verbs.primaryVerb.toLowerCase()} now (Harvest ${usedH + 1} of ${maxH}).`
         };
       }
       const left = Math.max(1, plant.game_culinary_day - grown);
       return {
         canHarvest: false,
         tier: "GROWING",
-        reason: `Ready to eat in ${left} ${left === 1 ? "day" : "days"}.`
+        reason: `Ready to ${verbs.primaryVerb.toLowerCase()} in ${left} ${left === 1 ? "day" : "days"}.`
       };
     },
 
@@ -1329,7 +1365,7 @@
     regionId: REGION_ID,
     regionName: "Midwest Suburban Backyard",
     schemaVersion: SCHEMA_VERSION,
-    version: "6.2.0-b-spring-mvp",
+    version: "6.2.0-c-spring-mvp",
     globalMinClayPct: 15,
     regionMeta: {
       climateLabel: "Midwest Four-Season Climate",
