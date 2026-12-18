@@ -23,7 +23,7 @@ Pick the track below that fits your comfort level.
 ## Track 2: Step-by-Step Walkthrough (First-Time Testers)
 
 ### Step 1: Play the 14-Day Spring Season
-1. Open [https://workholbrook.github.io/Purrmaculture/](https://workholbrook.github.io/Purrmaculture/) in your phone or computer browser.
+1. Open [https://workholbrook.github.io/Purrmacutlure/?hl=en-US](https://workholbrook.github.io/Purrmacutlure/?hl=en-US) in your phone or computer browser.
 2. Play naturally through **Days 1 to 14**. You do not need any gardening or permaculture experience, and your progress saves automatically if you close your browser and come back later.
 3. Jot down anything that feels confusing, buggy, or especially fun as you play.
 
