@@ -2,7 +2,7 @@
 
 **A cozy, mobile-first permaculture gardening game where four backyard cats restore a neglected Midwest yard into a thriving food forest.**
 
-[![Play Live](https://img.shields.io/badge/Play%20Now-Spring%20Playtest-245735?style=for-the-badge)](https://workholbrook.github.io/Purrmaculture/)
+[![Play Live](https://img.shields.io/badge/Play%20Now-Spring%20Playtest-245735?style=for-the-badge)](https://workholbrook.github.io/Purrmacutlure/?hl=en-US)
 [![Playtesting Guide](https://img.shields.io/badge/Join%20Playtest-Guide%20%26%20Feedback-b45309?style=for-the-badge)](./PLAYTESTING.md)
 
 * **Play in Your Browser:** [https://workholbrook.github.io/Purrmaculture/](https://workholbrook.github.io/Purrmaculture/) *(Works on phone and desktop, saves automatically)*
