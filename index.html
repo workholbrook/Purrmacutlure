@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Purr-maculture v6.2.0-b (Spring MVP)</title>
+<title>Purr-maculture v6.2.0-c (Spring MVP)</title>
 <link rel="stylesheet" href="./styles.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
 <script src="./plants-midwest-6a.js"></script>
@@ -33,14 +33,23 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "6.2.0-b-spring-mvp";
-  const SCHEMA_VERSION = "6.2b";
+  const APP_VERSION = "6.2.0-c-spring-mvp";
+  const SCHEMA_VERSION = "6.2c";
   const REGION_ID = "midwest-6a";
   const GLOBAL_MIN_CLAY_PCT = 15;
+  const DAILY_FORAGE_CAP = 5;
+  const MAX_CAT_STAMINA_CAP = 16;
   const STORAGE_KEY = "purrmaculture_save_v6";
   const STORAGE_REV_KEY = STORAGE_KEY + "_rev";
   const IDB_NAME = "PurrmacultureDB";
   const IDB_STORE = "saves";
+
+  // Configurable External & Playtest Flags (US-4.22, US-10.2, US-11.2, US-11.5)
+  const ENABLE_PLAYTEST_MODAL = true;
+  const PLAYTEST_EMAIL = "work.holbrook@gmail.com";
+  const PLAYTEST_NOTEBOOK_URL = "https://notebook.google.com/notebook/a3837665-a995-40c8-99c1-faf7d1e937c2";
+  const ROADMAP_WEBSITE_URL = "";
+  const ENABLE_EXTERNAL_TIP_JAR = false;
 
   const PLANT_PACK = window.PURR_PLANT_REGIONS && window.PURR_PLANT_REGIONS[REGION_ID]
     ? window.PURR_PLANT_REGIONS[REGION_ID]
@@ -54,7 +63,6 @@
   let activeTab = "yard";
   let activeCatId = "CAT_HOPE";
   let expandedPlotId = null;     // US-4.5: Only 1 bed open at a time
-  let selectedSlotId = null;     // US-4.5: Only 1 plant card expanded at a time
   let storageMode = "Memory";
   let idbConnPromise = null;
   let saveRevCounter = 0;
@@ -282,6 +290,10 @@
   }
 
   // --- US-4.2 & US-4.3: Opaque Modal Backdrop + Scroll Lock ---
+  function isModalOpen() {
+    return document.getElementById("center-modal").classList.contains("open");
+  }
+
   function openModal(title, htmlBody, allowClose = true) {
     document.getElementById("modal-title").textContent = title;
     const bodyEl = document.getElementById("modal-body");
@@ -297,6 +309,11 @@
     document.body.classList.remove("modal-open");
   }
   window.closeModal = closeModal;
+
+  function maybeOpenUnlockModal(unlockId) {
+    if (isModalOpen()) return false;
+    return UI.openUnlockModal(unlockId, true);
+  }
 
   // --- Flags, Daily Stats & Log ---
   function getFlag(k, defVal = "") {
@@ -321,6 +338,34 @@
     );
   }
 
+  // --- US-3.21: 3-Tier Stoplight Presentation Layer (Underlying SQLite Numbers Untouched) ---
+  function getStoplightTier(metric, val) {
+    const v = Number(val) || 0;
+    if (metric === "water") {
+      if (v >= 45 && v <= 82) return { label: "Good", cls: "good" };
+      if ((v >= 28 && v < 45) || v > 82) return { label: "Okay", cls: "okay" };
+      return { label: "Bad", cls: "bad" };
+    }
+    if (metric === "clay") {
+      if (v <= 28) return { label: "Good", cls: "good" };
+      if (v <= 45) return { label: "Okay", cls: "okay" };
+      return { label: "Bad", cls: "bad" };
+    }
+    if (metric === "om") {
+      if (v >= 45) return { label: "Good", cls: "good" };
+      if (v >= 25) return { label: "Okay", cls: "okay" };
+      return { label: "Bad", cls: "bad" };
+    }
+    // N, P, K
+    if (v >= 50) return { label: "Good", cls: "good" };
+    if (v >= 30) return { label: "Okay", cls: "okay" };
+    return { label: "Bad", cls: "bad" };
+  }
+
+  function renderStoplightPill(tier) {
+    return `<span class="stoplight-pill ${tier.cls}"><span class="stoplight-dot"></span>${tier.label}</span>`;
+  }
+
   // --- US-6.3: Weather Atmosphere Applier ---
   function applyWeatherAtmosphere() {
     const wxKey = getFlag("weather_key", "FROST_RISK");
@@ -338,7 +383,7 @@
   }
   window.toggleWeatherFx = toggleWeatherFx;
 
-  // --- Schema Creation & Backward-Compatible 6.2b Migration (TD-01) ---
+  // --- Schema Creation & Idempotent 6.2c Migration (TD-01 + US-2.4/US-2.5 Energy Rescale) ---
   function createCoreTables() {
     db.run(`
       PRAGMA foreign_keys = ON;
@@ -375,7 +420,9 @@
       CREATE TABLE IF NOT EXISTS skill_buckets (
         bucket_id TEXT PRIMARY KEY,
         xp INTEGER DEFAULT 0,
-        level INTEGER DEFAULT 1
+        level INTEGER DEFAULT 1,
+        points_earned INTEGER DEFAULT 0,
+        points_spent INTEGER DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS crew_skills (
         skill_id TEXT PRIMARY KEY,
@@ -493,80 +540,177 @@
     }
   }
 
-  function migrateDbIfNeeded() {
-    createCoreTables();
-    ensureColumn("plots", "unlock_day", "INTEGER DEFAULT 1");
-    ensureColumn("plots", "clay_floor", "REAL DEFAULT 22");
-    ensureColumn("plots", "protects_frost", "INTEGER DEFAULT 0");
-    ensureColumn("plots", "season_mulch_events", "INTEGER DEFAULT 0");
-    ensureColumn("plots", "season_taproot_events", "INTEGER DEFAULT 0");
-    ensureColumn("plots", "season_biochar_events", "INTEGER DEFAULT 0");
-    ensureColumn("plots", "season_compaction_events", "INTEGER DEFAULT 0");
-
-    ensureColumn("plot_plants", "remnant_id", "TEXT DEFAULT ''");
-    ensureColumn("plot_plants", "harvest_cooldown_left", "INTEGER DEFAULT 0");
-    ensureColumn("plot_plants", "spot_n_mod", "REAL DEFAULT 0");
-    ensureColumn("plot_plants", "spot_p_mod", "REAL DEFAULT 0");
-    ensureColumn("plot_plants", "spot_k_mod", "REAL DEFAULT 0");
-    ensureColumn("plot_plants", "spot_water_mod", "REAL DEFAULT 0");
-    ensureColumn("plot_plants", "spot_clay_mod", "REAL DEFAULT 0");
-
-    ensureColumn("crew_skills", "status", "TEXT DEFAULT 'LOCKED'");
-    ensureColumn("crew_skills", "skill_xp", "INTEGER DEFAULT 0");
-    ensureColumn("inventory", "tags_json", "TEXT DEFAULT '{}'");
-    ensureColumn("inventory", "desc_text", "TEXT DEFAULT ''");
-
-    ensureColumn("cats", "age_years", "INTEGER DEFAULT 1");
-    ensureColumn("cats", "role_title", "TEXT DEFAULT ''");
-    ensureColumn("cats", "domain", "TEXT DEFAULT 'plan'");
-    ensureColumn("cats", "specialty_discount", "INTEGER DEFAULT 1");
-    ensureColumn("cats", "sprite_key", "TEXT DEFAULT 'cat_hope'");
-
-    for (const cDef of SPRING.cats) {
-      execSql(`
-        UPDATE cats SET
-          age_years = COALESCE(NULLIF(age_years, 0), ?),
-          role_title = CASE WHEN role_title IS NULL OR role_title = '' THEN ? ELSE role_title END,
-          domain = CASE WHEN domain IS NULL OR domain = '' THEN ? ELSE domain END,
-          specialty_discount = COALESCE(specialty_discount, ?),
-          sprite_key = CASE WHEN sprite_key IS NULL OR sprite_key = '' THEN ? ELSE sprite_key END
-        WHERE cat_id = ?
-      `, [cDef.age_years, cDef.role_title, cDef.domain, cDef.specialty_discount, cDef.sprite_key, cDef.cat_id]);
+  function calcBucketLevel(xp) {
+    const th = SPRING.xpConfig.bucketLevelThresholds;
+    let lvl = 1;
+    for (let i = 2; i < th.length; i++) {
+      if (xp >= th[i]) lvl = i;
     }
+    return clamp(lvl, 1, 10);
+  }
 
-    const skillCols = qAll("PRAGMA table_info(crew_skills)").map((c) => c.name);
-    if (skillCols.includes("unlocked")) {
-      execSql("UPDATE crew_skills SET status = 'UNLOCKED' WHERE unlocked = 1 AND (status IS NULL OR status = '' OR status = 'LOCKED')");
+  function calcCrewLevel(xp, season, year) {
+    const th = SPRING.xpConfig.levelThresholds;
+    let lvl = 1;
+    for (let i = 2; i < th.length; i++) {
+      if (xp >= th[i]) lvl = i;
     }
+    if (season === "Spring" && year === 1) lvl = Math.min(lvl, SPRING.xpConfig.springMaxLevel || 4);
+    return lvl;
+  }
 
-    // Ensure 4 skill buckets exist (US-2.1)
-    for (const b of SPRING.skillBuckets) {
-      execSql("INSERT OR IGNORE INTO skill_buckets (bucket_id, xp, level) VALUES (?, 0, 1)", [b.bucket_id]);
-    }
+  function syncReadySkillStates() {
+    const season = getFlag("season", "Spring");
+    const year = getIntFlag("year", 1);
+    const seasonRank = { Spring: 1, Summer: 2, Autumn: 3, Winter: 4 };
+    const curRank = (year - 1) * 4 + (seasonRank[season] || 1);
 
-    // Ensure Cold Frame exists and align Bed 2/3 unlock_day to US-3.14 (Day 4 / Day 5)
-    if (!qOne("SELECT plot_id FROM plots WHERE plot_id = 'PLOT_COLD_FRAME'")) {
-      seedPlotFromDef(SPRING.plotDefinitions[0]);
-    }
-    execSql("UPDATE plots SET unlock_day = 4 WHERE plot_id = 'PLOT_2' AND unlocked = 0");
-    execSql("UPDATE plots SET unlock_day = 5 WHERE plot_id = 'PLOT_3' AND unlocked = 0");
-
-    const plots = qAll("SELECT * FROM plots");
-    for (const p of plots) {
-      const floor = Math.max(GLOBAL_MIN_CLAY_PCT, roundInt(p.clay_floor || 22));
-      const clay = Math.max(floor, roundInt(p.clay));
-      execSql("UPDATE plots SET clay_floor = ?, clay = ?, water = ?, n = ?, p = ?, k = ?, organic_matter = ? WHERE plot_id = ?",
-        [floor, clay, clamp(roundInt(p.water), 0, 100), clamp(roundInt(p.n), 0, 100), clamp(roundInt(p.p), 0, 100), clamp(roundInt(p.k), 0, 100), clamp(roundInt(p.organic_matter), 0, 100), p.plot_id]);
+    const bucketAvail = {};
+    for (const b of qAll("SELECT * FROM skill_buckets")) {
+      bucketAvail[b.bucket_id] = Math.max(0, (b.points_earned || 0) - (b.points_spent || 0));
     }
 
     for (const sk of SPRING.skillCatalog) {
-      execSql("INSERT OR IGNORE INTO crew_skills (skill_id, status, skill_xp, unlocked_day) VALUES (?, 'LOCKED', 0, 0)", [sk.skill_id]);
+      const row = qOne("SELECT * FROM crew_skills WHERE skill_id = ?", [sk.skill_id]);
+      if (!row) continue;
+      if (row.status !== "LOCKED" && row.status !== "READY_TO_UNLOCK") continue;
+      const reqRank = seasonRank[sk.min_season] || 1;
+      const cost = sk.point_cost || 1;
+      const eligible = curRank >= reqRank && (bucketAvail[sk.bucket_id] || 0) >= cost;
+      const desired = eligible ? "READY_TO_UNLOCK" : "LOCKED";
+      if (row.status !== desired) {
+        execSql("UPDATE crew_skills SET status = ? WHERE skill_id = ?", [desired, sk.skill_id]);
+      }
     }
+  }
 
-    autoRegisterPlantItems();
-    execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('schema_version', ?)", [SCHEMA_VERSION]);
-    execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('app_version', ?)", [APP_VERSION]);
-    setFlag("schema_version", SCHEMA_VERSION);
+  function hasActiveSkill(skillId) {
+    const row = qOne("SELECT status FROM crew_skills WHERE skill_id = ?", [skillId]);
+    return !!(row && (row.status === "UNLOCKED" || row.status === "LEARNING" || row.status === "MASTERED"));
+  }
+
+  function migrateDbIfNeeded() {
+    createCoreTables();
+    const metaRow = qOne("SELECT val FROM app_meta WHERE key = 'schema_version'");
+    const oldSchema = metaRow ? metaRow.val : "6.1";
+
+    withTx(() => {
+      ensureColumn("plots", "unlock_day", "INTEGER DEFAULT 1");
+      ensureColumn("plots", "clay_floor", "REAL DEFAULT 22");
+      ensureColumn("plots", "protects_frost", "INTEGER DEFAULT 0");
+      ensureColumn("plots", "season_mulch_events", "INTEGER DEFAULT 0");
+      ensureColumn("plots", "season_taproot_events", "INTEGER DEFAULT 0");
+      ensureColumn("plots", "season_biochar_events", "INTEGER DEFAULT 0");
+      ensureColumn("plots", "season_compaction_events", "INTEGER DEFAULT 0");
+
+      ensureColumn("plot_plants", "remnant_id", "TEXT DEFAULT ''");
+      ensureColumn("plot_plants", "harvest_cooldown_left", "INTEGER DEFAULT 0");
+      ensureColumn("plot_plants", "spot_n_mod", "REAL DEFAULT 0");
+      ensureColumn("plot_plants", "spot_p_mod", "REAL DEFAULT 0");
+      ensureColumn("plot_plants", "spot_k_mod", "REAL DEFAULT 0");
+      ensureColumn("plot_plants", "spot_water_mod", "REAL DEFAULT 0");
+      ensureColumn("plot_plants", "spot_clay_mod", "REAL DEFAULT 0");
+
+      ensureColumn("skill_buckets", "points_earned", "INTEGER DEFAULT 0");
+      ensureColumn("skill_buckets", "points_spent", "INTEGER DEFAULT 0");
+
+      ensureColumn("crew_skills", "status", "TEXT DEFAULT 'LOCKED'");
+      ensureColumn("crew_skills", "skill_xp", "INTEGER DEFAULT 0");
+      ensureColumn("inventory", "tags_json", "TEXT DEFAULT '{}'");
+      ensureColumn("inventory", "desc_text", "TEXT DEFAULT ''");
+
+      ensureColumn("cats", "age_years", "INTEGER DEFAULT 1");
+      ensureColumn("cats", "role_title", "TEXT DEFAULT ''");
+      ensureColumn("cats", "domain", "TEXT DEFAULT 'plan'");
+      ensureColumn("cats", "specialty_discount", "INTEGER DEFAULT 1");
+      ensureColumn("cats", "sprite_key", "TEXT DEFAULT 'cat_hope'");
+
+      const skillCols = qAll("PRAGMA table_info(crew_skills)").map((c) => c.name);
+      if (skillCols.includes("unlocked")) {
+        execSql("UPDATE crew_skills SET status = 'UNLOCKED' WHERE unlocked = 1 AND (status IS NULL OR status = '' OR status = 'LOCKED')");
+      }
+
+      for (const b of SPRING.skillBuckets) {
+        execSql("INSERT OR IGNORE INTO skill_buckets (bucket_id, xp, level, points_earned, points_spent) VALUES (?, 0, 1, 0, 0)", [b.bucket_id]);
+      }
+
+      for (const sk of SPRING.skillCatalog) {
+        execSql("INSERT OR IGNORE INTO crew_skills (skill_id, status, skill_xp, unlocked_day) VALUES (?, 'LOCKED', 0, 0)", [sk.skill_id]);
+      }
+
+      if (!qOne("SELECT plot_id FROM plots WHERE plot_id = 'PLOT_COLD_FRAME'")) {
+        seedPlotFromDef(SPRING.plotDefinitions[0]);
+      }
+      execSql("UPDATE plots SET unlock_day = 4 WHERE plot_id = 'PLOT_2' AND unlocked = 0");
+      execSql("UPDATE plots SET unlock_day = 5 WHERE plot_id = 'PLOT_3' AND unlocked = 0");
+
+      for (const p of qAll("SELECT * FROM plots")) {
+        const floor = Math.max(GLOBAL_MIN_CLAY_PCT, roundInt(p.clay_floor || 22));
+        const clay = Math.max(floor, roundInt(p.clay));
+        execSql("UPDATE plots SET clay_floor = ?, clay = ?, water = ?, n = ?, p = ?, k = ?, organic_matter = ? WHERE plot_id = ?",
+          [floor, clay, clamp(roundInt(p.water), 0, 100), clamp(roundInt(p.n), 0, 100), clamp(roundInt(p.p), 0, 100), clamp(roundInt(p.k), 0, 100), clamp(roundInt(p.organic_matter), 0, 100), p.plot_id]);
+      }
+
+      // Upgrade from < 6.2c: Rescale cat max_stamina to 28-energy base + 2/unlocked primary skill,
+      // and recalibrate per-tree skill points & XP curves cleanly
+      if (oldSchema !== SCHEMA_VERSION) {
+        const activeSkillMap = {};
+        for (const r of qAll("SELECT skill_id, status FROM crew_skills")) {
+          if (r.status === "UNLOCKED" || r.status === "LEARNING" || r.status === "MASTERED") {
+            activeSkillMap[r.skill_id] = true;
+          }
+        }
+
+        for (const b of SPRING.skillBuckets) {
+          const bRow = qOne("SELECT * FROM skill_buckets WHERE bucket_id = ?", [b.bucket_id]);
+          const bXp = bRow ? (bRow.xp || 0) : 0;
+          const newLvl = calcBucketLevel(bXp);
+          const unlockedInBucket = SPRING.skillCatalog.filter((s) => s.bucket_id === b.bucket_id && activeSkillMap[s.skill_id]).length;
+          const earned = Math.max(unlockedInBucket, newLvl - 1);
+          execSql("UPDATE skill_buckets SET level = ?, points_earned = ?, points_spent = ? WHERE bucket_id = ?",
+            [newLvl, earned, unlockedInBucket, b.bucket_id]);
+        }
+
+        for (const cDef of SPRING.cats) {
+          const unlockedPrimary = SPRING.skillCatalog.filter((s) => s.cat_id === cDef.cat_id && activeSkillMap[s.skill_id]).length;
+          const rescaledMax = clamp(cDef.max_stamina + (unlockedPrimary * 2), cDef.max_stamina, MAX_CAT_STAMINA_CAP);
+          execSql(`
+            UPDATE cats SET
+              age_years = COALESCE(NULLIF(age_years, 0), ?),
+              role_title = ?,
+              domain = ?,
+              specialty_discount = ?,
+              sprite_key = ?,
+              max_stamina = ?,
+              stamina = MIN(stamina, ?)
+            WHERE cat_id = ?
+          `, [cDef.age_years, cDef.role_title, cDef.domain, cDef.specialty_discount, cDef.sprite_key, rescaledMax, rescaledMax, cDef.cat_id]);
+        }
+
+        const season = getFlag("season", "Spring");
+        const year = getIntFlag("year", 1);
+        const curXp = getIntFlag("crew_xp", 0);
+        setFlag("crew_xp_level", calcCrewLevel(curXp, season, year));
+
+        if (season === "Spring" && year === 1) {
+          for (const sk of SPRING.skillCatalog) {
+            execSql("UPDATE crew_skills SET skill_xp = MIN(skill_xp, ?) WHERE skill_id = ?", [sk.xp_to_learning, sk.skill_id]);
+          }
+        }
+      }
+
+      if (getFlag("daily_forage_scouts", "") === "") setFlag("daily_forage_scouts", "0");
+      if (getFlag("compost_ready", "") === "") setFlag("compost_ready", "0");
+      if (getFlag("compost_has_invasive", "") === "") setFlag("compost_has_invasive", "0");
+      if (getFlag("day14_playtest_modal_seen", "") === "") setFlag("day14_playtest_modal_seen", "0");
+      if (getFlag("playtest_modal_pending", "") === "") setFlag("playtest_modal_pending", "0");
+
+      syncReadySkillStates();
+      autoRegisterPlantItems();
+      execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('schema_version', ?)", [SCHEMA_VERSION]);
+      execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('app_version', ?)", [APP_VERSION]);
+      setFlag("schema_version", SCHEMA_VERSION);
+    });
   }
 
   function rollInitialClayFloor(def) {
@@ -636,10 +780,13 @@
         COLD_FRAME_BUILT: "0",
         FIRE_PIT_CLEARED: "0",
         compost_curing: "0",
+        compost_ready: "0",
+        compost_has_invasive: "0",
         biochar_stage: "0",
         biochar_stage_actions: "0",
         biochar_done_today: "0",
         action_seq: "0",
+        daily_forage_scouts: "0",
         daily_discovery_rolls: "0",
         rolls_since_new_unlock: "0",
         crew_xp: "0",
@@ -647,6 +794,8 @@
         total_harvests: "0",
         total_chop_drops: "0",
         pending_gate_id: "",
+        day14_playtest_modal_seen: "0",
+        playtest_modal_pending: "0",
         weather_id: "WX_CHICKADEE_FROST",
         weather_key: "FROST_RISK",
         weather_headline: "Check East Porch Feeder",
@@ -656,7 +805,7 @@
       for (const [k, v] of Object.entries(initFlags)) setFlag(k, v);
 
       for (const b of SPRING.skillBuckets) {
-        execSql("INSERT INTO skill_buckets (bucket_id, xp, level) VALUES (?, 0, 1)", [b.bucket_id]);
+        execSql("INSERT INTO skill_buckets (bucket_id, xp, level, points_earned, points_spent) VALUES (?, 0, 1, 0, 0)", [b.bucket_id]);
       }
 
       for (const c of SPRING.cats) {
@@ -738,7 +887,8 @@
     return slots.some((s) => {
       if (s.slot_type !== "COMPANION" || s.crop_id === "CROP_EMPTY" || s.crop_id === "CROP_WEEDY") return false;
       const c = H.getPlantById(s.crop_id);
-      return c && c.slot_type === "PRIMARY";
+      if (!c || H.isSlotExhausted(c, s)) return false;
+      return c.slot_type === "PRIMARY";
     });
   }
 
@@ -747,7 +897,7 @@
     const cost = calcCost(baseCost, domain);
     if (!cat || cat.stamina < cost) {
       const kibbleRem = Math.max(0, getIntFlag("kibble_cap", 0) - getIntFlag("kibble_used", 0));
-      const hint = kibbleRem > 0 ? "Switch cats or eat Kibble." : "Switch cats or end day.";
+      const hint = kibbleRem > 0 ? "Switch cats, snack, or eat Kibble." : "Switch cats, eat a snack, or end day.";
       showToast(`Low energy (${cat ? cat.stamina : 0}/${cost}⚡). ${hint}`, "error");
       return false;
     }
@@ -793,7 +943,7 @@
     }
   }
 
-  // --- US-2.1, US-2.2 & US-2.3: 4 Skill Buckets, 3-Tier Mastery & Anti-Grind XP ---
+  // --- US-2.4, US-2.5 & BUG-10: Per-Tree XP, Spendable Tree Points & Zero Summer Level Cliff ---
   function awardXp(xpKey, bonusSkillId = null) {
     const amt = (SPRING.xpConfig.actionXp && SPRING.xpConfig.actionXp[xpKey]) || 2;
     const season = getFlag("season", "Spring");
@@ -802,37 +952,35 @@
     setFlag("crew_xp", curXp);
     bumpDailyStat("xp", amt);
 
-    // Update 4 Permaculture Skill Buckets (US-2.1)
+    let earnedPointTree = null;
     const bucketId = (SPRING.xpConfig.xpBucketMap && SPRING.xpConfig.xpBucketMap[xpKey]) || "BUCKET_OBSERVE";
     const bRow = qOne("SELECT * FROM skill_buckets WHERE bucket_id = ?", [bucketId]);
     if (bRow) {
       const nextBxp = (bRow.xp || 0) + amt;
-      const nextBlvl = clamp(1 + Math.floor(nextBxp / 55), 1, 10);
-      execSql("UPDATE skill_buckets SET xp = ?, level = ? WHERE bucket_id = ?", [nextBxp, nextBlvl, bucketId]);
+      const nextBlvl = calcBucketLevel(nextBxp);
+      const oldPts = bRow.points_earned || 0;
+      const nextPts = Math.max(oldPts, nextBlvl - 1);
+      execSql("UPDATE skill_buckets SET xp = ?, level = ?, points_earned = ? WHERE bucket_id = ?",
+        [nextBxp, nextBlvl, nextPts, bucketId]);
+      if (nextPts > oldPts) {
+        const bDef = SPRING.skillBuckets.find((b) => b.bucket_id === bucketId);
+        earnedPointTree = bDef ? bDef.name : bucketId;
+        showToast(`+1 ${bDef ? bDef.cat_name : "Crew"} Skill Point! Check Crew tab.`);
+      }
     }
 
-    const thresholds = SPRING.xpConfig.levelThresholds;
-    let lvl = 1;
-    for (let i = 2; i < thresholds.length; i++) {
-      if (curXp >= thresholds[i]) lvl = i;
-    }
-    if (season === "Spring" && year === 1) lvl = Math.min(lvl, SPRING.xpConfig.springMaxLevel || 4);
     const oldLvl = getIntFlag("crew_xp_level", 1);
-    setFlag("crew_xp_level", lvl);
-    if (lvl > oldLvl) showToast(`Crew Level ${lvl}! Check Crew tab for skills.`);
+    const nextLvl = calcCrewLevel(curXp, season, year);
+    setFlag("crew_xp_level", nextLvl);
+    if (nextLvl > oldLvl) showToast(`Crew Level ${nextLvl}!`);
 
-    const seasonRank = { Spring: 1, Summer: 2, Autumn: 3, Winter: 4 };
-    const curRank = (year - 1) * 4 + (seasonRank[season] || 1);
-
-    for (const sk of SPRING.skillCatalog) {
-      const row = qOne("SELECT * FROM crew_skills WHERE skill_id = ?", [sk.skill_id]);
-      if (!row) continue;
-      const reqRank = seasonRank[sk.min_season] || 1;
-      if (row.status === "LOCKED" && lvl >= sk.min_level && curRank >= reqRank) {
-        execSql("UPDATE crew_skills SET status = 'READY_TO_UNLOCK' WHERE skill_id = ?", [sk.skill_id]);
-        showToast(`Skill ready: ${sk.name} (Crew tab)`);
-      } else if ((row.status === "UNLOCKED" || row.status === "LEARNING") && bonusSkillId === sk.skill_id) {
-        const nextSx = (row.skill_xp || 0) + amt;
+    // Advance mastery on active skills without pre-buffering past LEARNING during Year 1 Spring
+    if (bonusSkillId) {
+      const sk = SPRING.skillCatalog.find((s) => s.skill_id === bonusSkillId);
+      const row = qOne("SELECT * FROM crew_skills WHERE skill_id = ?", [bonusSkillId]);
+      if (sk && row && (row.status === "UNLOCKED" || row.status === "LEARNING")) {
+        const capXp = (season === "Spring" && year === 1) ? sk.xp_to_learning : sk.xp_to_mastered;
+        const nextSx = Math.min(capXp, (row.skill_xp || 0) + amt);
         let nextStatus = row.status;
         if (row.status === "UNLOCKED" && nextSx >= sk.xp_to_learning) nextStatus = "LEARNING";
         else if (row.status === "LEARNING" && nextSx >= sk.xp_to_mastered && !(season === "Spring" && year === 1)) {
@@ -841,16 +989,37 @@
         execSql("UPDATE crew_skills SET skill_xp = ?, status = ? WHERE skill_id = ?", [nextSx, nextStatus, sk.skill_id]);
       }
     }
+
+    syncReadySkillStates();
+    return earnedPointTree;
   }
 
+  // US-2.4 & US-2.5: Spend a point strictly inside that skill's own tree & grant +2 Max Energy to its paired cat
   function unlockSkill(skillId) {
     const row = qOne("SELECT * FROM crew_skills WHERE skill_id = ?", [skillId]);
     const def = SPRING.skillCatalog.find((s) => s.skill_id === skillId);
     if (!row || !def || row.status !== "READY_TO_UNLOCK") return;
-    execSql("UPDATE crew_skills SET status = 'UNLOCKED', unlocked_day = ? WHERE skill_id = ?",
-      [getIntFlag("total_day", 1), skillId]);
-    addLog("Skill", `Unlocked: ${def.name}`, def.desc);
-    showToast(`Unlocked ${def.name} (+${def.l1_pct}%)`);
+    const bRow = qOne("SELECT * FROM skill_buckets WHERE bucket_id = ?", [def.bucket_id]);
+    const cost = def.point_cost || 1;
+    if (!bRow || ((bRow.points_earned || 0) - (bRow.points_spent || 0)) < cost) {
+      showToast("Need a skill point in this tree first.", "warn");
+      return;
+    }
+
+    const catRow = qOne("SELECT * FROM cats WHERE cat_id = ?", [def.cat_id]);
+    withTx(() => {
+      execSql("UPDATE skill_buckets SET points_spent = points_spent + ? WHERE bucket_id = ?", [cost, def.bucket_id]);
+      execSql("UPDATE crew_skills SET status = 'UNLOCKED', unlocked_day = ? WHERE skill_id = ?",
+        [getIntFlag("total_day", 1), skillId]);
+      if (catRow) {
+        const nextMax = clamp((catRow.max_stamina || 6) + 2, 6, MAX_CAT_STAMINA_CAP);
+        const nextStam = Math.min(nextMax, (catRow.stamina || 0) + 2);
+        execSql("UPDATE cats SET max_stamina = ?, stamina = ? WHERE cat_id = ?", [nextMax, nextStam, def.cat_id]);
+      }
+      syncReadySkillStates();
+      addLog("Skill", `Unlocked: ${def.name}`, `${def.desc}`);
+    });
+    showToast(`Unlocked ${def.name}! ${catRow ? catRow.name : "Cat"} +2 Max Energy!`);
     renderAll();
     saveDb();
   }
@@ -887,13 +1056,16 @@
   }
 
   // --- Yard & Station Actions ---
+  // NOTE-S2: Season-aware weather selection (clean Summer fallback)
   function checkBirdFeeder() {
     if (getFlag("feeder_checked_today", "0") === "1") return;
     if (!spendStamina(1, "plan")) return;
     const day = getIntFlag("day", 1);
     const season = getFlag("season", "Spring");
-    const pool = SPRING.weatherPool.filter((w) => (season === "Spring" && day <= 5) ? w.earlySpringPreferred : true);
-    const pick = pool[(day + getIntFlag("total_day", 1)) % pool.length] || SPRING.weatherPool[0];
+    const seasonPool = SPRING.weatherPool.filter((w) => !w.seasons || w.seasons.includes(season));
+    const filtered = seasonPool.filter((w) => (season === "Spring" && day <= 5) ? w.earlySpringPreferred : true);
+    const pool = filtered.length ? filtered : (seasonPool.length ? seasonPool : SPRING.weatherPool);
+    const pick = pool[(day + getIntFlag("total_day", 1)) % pool.length] || pool[0];
 
     withTx(() => {
       setFlag("feeder_checked_today", "1");
@@ -905,7 +1077,7 @@
       if (pick.rain > 0) {
         execSql("UPDATE plots SET water = MIN(100, ROUND(water + ?)) WHERE unlocked = 1", [pick.rain]);
       }
-      awardXp("routine");
+      awardXp("feeder", "SKILL_YARD_PATTERNS");
       addLog("Weather", `${pick.bird}: ${pick.headline}`, pick.detail);
       triggerDiscoveryRoll("BIRD_FEEDER");
     });
@@ -932,7 +1104,7 @@
       addItemQty("ITEM_COLD_FRAME_PARTS", 1);
       addItemQty("ITEM_LEAVES", 3);
       activeCatId = "CAT_DORA";
-      awardXp("story_gate");
+      awardXp("story_gate", "SKILL_YARD_PATTERNS");
       addLog("Story", SPRING.catmintBreezeEvent.title, SPRING.catmintBreezeEvent.body);
     });
     showToast("Dora joined! +Cold Frame parts, +3 Leaves.");
@@ -950,7 +1122,7 @@
       addItemQty("ITEM_LEAVES", 3);
       addItemQty("ITEM_COMPOST_GREENS", 2);
       activeCatId = "CAT_TREEGLE";
-      awardXp("story_gate");
+      awardXp("story_gate", "SKILL_ROOT_HANDLING");
       addLog("Crew", "Treegle Joined!", "Dora called Treegle outside to rebuild the Compost Bin and Cold Frame.");
     });
     showToast("Treegle joined! +3 Leaves, +2 Greens.");
@@ -964,8 +1136,8 @@
     if (!spendStamina(2, "heavy")) return;
     withTx(() => {
       setFlag("COMPOST_FIXED", "1");
-      awardXp("compost_set");
-      addLog("Compost", "Rebuilt Cedar Compost Bin", "Layer 1 Dry Leaves + 1 Fresh Greens to cure overnight.");
+      awardXp("compost_set", "SKILL_TAPROOT_SPADE");
+      addLog("Compost", "Rebuilt Cedar Compost Bin", "Layer 1 Dry Leaves + 1 Fresh Greens, sleep overnight, then tap Gather Compost.");
     });
     showToast("Compost Bin rebuilt!");
     renderAll();
@@ -974,7 +1146,7 @@
   }
   window.rebuildCompostBin = rebuildCompostBin;
 
-  // US-3.7 Rule Update: Dora cannot build the Cold Frame; requires Treegle unlocked & asks Treegle for help
+  // US-3.7 Rule Update: Dora cannot build the Cold Frame; prompts to ask Treegle for help
   function rebuildColdFrame() {
     if (getFlag("COLD_FRAME_BUILT", "0") === "1") return;
     const tr = qOne("SELECT unlocked FROM cats WHERE cat_id = 'CAT_TREEGLE'");
@@ -996,7 +1168,7 @@
       addItemQty("ITEM_COLD_FRAME_PARTS", -1);
       setFlag("COLD_FRAME_BUILT", "1");
       execSql("UPDATE plots SET unlocked = 1 WHERE plot_id = 'PLOT_COLD_FRAME'");
-      awardXp("story_gate");
+      awardXp("story_gate", "SKILL_MULCH_RETENTION");
       addLog("Cold Frame", "Mini Sun-Box Built!", "Your Day 1 Cold Frame protects early crops from frost.");
     });
     showToast("Cold Frame built! Open Plots to plant.");
@@ -1017,6 +1189,10 @@
   }
 
   function layerCompost() {
+    if (getFlag("compost_ready", "0") === "1") {
+      showToast("Gather your cured Compost first!", "warn");
+      return;
+    }
     if (getFlag("compost_curing", "0") === "1") {
       showToast("Compost already curing overnight.", "warn");
       return;
@@ -1027,6 +1203,7 @@
       return;
     }
     if (!spendStamina(2, "heavy")) return;
+    let docJustJoined = false;
     withTx(() => {
       addItemQty("ITEM_LEAVES", -1);
       addItemQty(greenId, -1);
@@ -1036,17 +1213,57 @@
       if (doc && doc.unlocked === 0) {
         execSql("UPDATE cats SET unlocked = 1 WHERE cat_id = 'CAT_DOC'");
         activeCatId = "CAT_DOC";
+        docJustJoined = true;
         addLog("Crew", "Doc Joined!", "Warm compost scent draws Doc outside for Paw Soil Tests and herbal teas.");
         showToast("Compost curing! Doc joined for Soil Tests.");
       } else {
-        showToast("Compost layered (+2 Rich Compost tomorrow).");
+        showToast("Compost layered! Gather it tomorrow morning.");
       }
-      awardXp("compost_set");
+      awardXp("compost_set", "SKILL_TAPROOT_SPADE");
     });
     renderAll();
     saveDb();
+    // US-1.8: Show plain-English Soil Test & N-P-K unlock modal right when Doc joins!
+    if (docJustJoined) maybeOpenUnlockModal("soil_test_npk");
   }
   window.layerCompost = layerCompost;
+
+  // US-3.15 & US-3.16: Active Compost Gather + Hidden Invasive-Compost Check
+  function gatherCompost() {
+    if (getFlag("compost_ready", "0") !== "1") return;
+    if (!spendStamina(1, "heavy")) return;
+    const hadInvasive = getFlag("compost_has_invasive", "0") === "1";
+
+    withTx(() => {
+      setFlag("compost_ready", "0");
+      setFlag("compost_has_invasive", "0");
+      if (hadInvasive) {
+        addItemQty("ITEM_COMPOST", 1);
+        addLog("Compost Lesson", "Invasive Runners Sprouted!", "Live invasive weeds survived the cool cedar compost pile, cutting this batch to +1 Compost. Pull and discard invasives next time!");
+      } else {
+        addItemQty("ITEM_COMPOST", 2);
+        addLog("Compost", "Gathered Rich Compost", "Collected +2 Rich Compost from the cedar bin.");
+      }
+      awardXp("compost_gather", "SKILL_TAPROOT_SPADE");
+    });
+
+    renderAll();
+    saveDb();
+    if (hadInvasive) {
+      openModal("Watch Out: Invasive Runners Sprouted!", `
+        <div class="warn-banner">
+          <strong>Cool Compost Lesson:</strong> Live invasive roots or runners tossed into the cedar bin survived overnight and sprouted tangles!
+        </div>
+        <p style="font-size:13px; margin:0 0 10px;">
+          You salvaged <strong>+1 Rich Compost</strong> instead of +2. In the real world, backyard compost bins rarely get hot enough to kill creeping weeds like Creeping Charlie or Thistle. Always <strong>Pull &amp; Discard</strong> live invasives instead!
+        </p>
+        <button class="act-btn primary" style="width:100%;" onclick="closeModal()">Good Catch</button>
+      `);
+    } else {
+      showToast("Gathered +2 Rich Compost!");
+    }
+  }
+  window.gatherCompost = gatherCompost;
 
   function clearFirePit() {
     if (getIntFlag("total_day", 1) < 3) {
@@ -1057,7 +1274,7 @@
     withTx(() => {
       setFlag("FIRE_PIT_CLEARED", "1");
       addItemQty("ITEM_HARDWOOD_TWIGS", 2);
-      awardXp("routine");
+      awardXp("biochar_step", "SKILL_MULCH_RETENTION");
       addLog("Fire Pit", "Fire Pit Cleared", "Ready for 3-step Biochar burns. Wait 1 action between steps; coals burn out at action 5.");
     });
     showToast("Fire Pit cleared (+2 Twigs)!");
@@ -1082,7 +1299,7 @@
         addItemQty("ITEM_LEAVES", -2);
         setFlag("biochar_stage", "1");
         setFlag("biochar_stage_actions", "0");
-        awardXp("biochar_step");
+        awardXp("biochar_step", "SKILL_MULCH_RETENTION");
         addLog("Fire Pit", "Biochar Lit (1/3)", "Do 1 to 4 actions, then Tend Airflow.");
       });
       showToast("Biochar Lit (1/3). Do 1-4 actions, then Tend.");
@@ -1092,7 +1309,7 @@
       withTx(() => {
         setFlag("biochar_stage", "2");
         setFlag("biochar_stage_actions", "0");
-        awardXp("biochar_step");
+        awardXp("biochar_step", "SKILL_MULCH_RETENTION");
       });
       showToast("Tended (2/3). Do 1-4 actions, then Quench.");
     } else if (stage === 2) {
@@ -1105,7 +1322,7 @@
         addItemQty("ITEM_BIOCHAR", 2);
         addItemQty("ITEM_WOOD_ASH", 1);
         bumpDailyStat("biochar", 1);
-        awardXp("biochar_quench");
+        awardXp("biochar_quench", "SKILL_MULCH_RETENTION");
         addLog("Fire Pit", "Biochar Collected", "+2 Charged Biochar and +1 Clean Wood Ash.");
       });
       showToast("Quenched! +2 Biochar, +1 Wood Ash.");
@@ -1115,25 +1332,35 @@
   }
   window.stepBiochar = stepBiochar;
 
+  // BUG-8 / US-6.8: Hard 5/Day Yard Forage Scout Limit
   function exploreYard() {
+    const used = getIntFlag("daily_forage_scouts", 0);
+    if (used >= DAILY_FORAGE_CAP) {
+      showToast(`Yard fully scouted today (${DAILY_FORAGE_CAP}/${DAILY_FORAGE_CAP}). Check back tomorrow!`, "warn");
+      return;
+    }
     if (!spendStamina(2, "scout")) return;
     const season = getFlag("season", "Spring");
     const totalDay = getIntFlag("total_day", 1);
     const pool = PLANT_PACK.yardForagePool.filter((f) => f.seasons.includes(season) && totalDay >= f.min_total_day);
     const pick = pool[Math.floor(Math.random() * pool.length)] || PLANT_PACK.yardForagePool[0];
+    let earnedPt = null;
     withTx(() => {
+      setFlag("daily_forage_scouts", used + 1);
       addItemQty(pick.item_id, pick.qty);
       if (pick.crop_id) {
         execSql("INSERT OR IGNORE INTO discovered_plants (crop_id, unlocked_day, source) VALUES (?, ?, 'YARD_FORAGE')",
           [pick.crop_id, totalDay]);
       }
-      awardXp("routine");
+      earnedPt = awardXp("forage", "SKILL_ROOT_HANDLING");
       addLog("Forage", `Found ${pick.title} (+${pick.qty})`, pick.edu);
       triggerDiscoveryRoll("YARD_FORAGE");
     });
-    showToast(`Foraged +${pick.qty} ${pick.title}`);
+    showToast(`Foraged +${pick.qty} ${pick.title} (${used + 1}/${DAILY_FORAGE_CAP})`);
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
+    else maybeOpenUnlockModal("fence_swap");
   }
   window.exploreYard = exploreYard;
 
@@ -1147,6 +1374,7 @@
     if (getItemQty("ITEM_LEAVES") < 2) { showToast("Need 2 Dry Leaves to swap.", "warn"); return; }
     if (!spendStamina(2, "scout")) return;
     const critter = getTodayCritter();
+    let earnedPt = null;
     withTx(() => {
       addItemQty("ITEM_LEAVES", -2);
       setFlag("neighbor_swap_done_today", "1");
@@ -1156,56 +1384,49 @@
         addItemQty("ITEM_COMPOST", 1);
         showToast(`${critter.name} traded +1 Compost & +1 Clover!`);
       }
-      awardXp("routine");
+      earnedPt = awardXp("neighbor_swap", "SKILL_ROOT_HANDLING");
     });
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
   }
   window.neighborSwap = neighborSwap;
 
-  // --- Plot & Per-Plant Actions (US-3.1, US-3.8, US-3.10, US-3.11, US-3.12, US-4.5) ---
+  // --- Plot & Plant Actions (US-3.15 to US-3.21, US-4.5, US-4.11) ---
   function togglePlot(plotId) {
-    // US-4.5: Single open bed accordion
-    if (expandedPlotId === plotId) {
-      expandedPlotId = null;
-      selectedSlotId = null;
-    } else {
-      expandedPlotId = plotId;
-      selectedSlotId = null;
-    }
+    expandedPlotId = (expandedPlotId === plotId) ? null : plotId;
     renderAll();
     if (expandedPlotId) UI.openFieldGuide("plot_detail", true);
   }
   window.togglePlot = togglePlot;
 
-  function selectPlantTile(slotId) {
-    // US-4.5: Opening a second plant minimizes the first and reflows the 2-wide grid
-    selectedSlotId = (selectedSlotId === slotId) ? null : slotId;
-    renderAll();
-  }
-  window.selectPlantTile = selectPlantTile;
-
   function soilTestPlot(plotId) {
     const plot = qOne("SELECT * FROM plots WHERE plot_id = ?", [plotId]);
     if (!plot || plot.tested_today === 1) return;
     if (!spendStamina(1, "soil")) return;
+    let earnedPt = null;
     withTx(() => {
       execSql("UPDATE plots SET tested_today = 1 WHERE plot_id = ?", [plotId]);
-      awardXp("soil_test", "SKILL_TAPROOT_SPADE");
-      addLog("Soil Test", `Tested ${plot.name}`,
-        `N ${roundInt(plot.n)} P ${roundInt(plot.p)} K ${roundInt(plot.k)} | Clay ${roundInt(plot.clay)}% (Floor ${roundInt(plot.clay_floor)}%) | Water ${roundInt(plot.water)}%`);
+      earnedPt = awardXp("soil_test", "SKILL_TAPROOT_SPADE");
+      const nT = getStoplightTier("n", plot.n).label;
+      const wT = getStoplightTier("water", plot.water).label;
+      const cT = getStoplightTier("clay", plot.clay).label;
+      addLog("Soil Test", `Tested ${plot.name}`, `N: ${nT} | Water: ${wT} | Clay: ${cT} | Mulch: ${roundOne(plot.mulch_depth_inches)} in`);
     });
-    showToast(`Soil Tested · Clay ${roundInt(plot.clay)}% · Water ${roundInt(plot.water)}%`);
+    showToast(`Soil Tested · Water ${getStoplightTier("water", plot.water).label} · Clay ${getStoplightTier("clay", plot.clay).label}`);
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
   }
   window.soilTestPlot = soilTestPlot;
 
+  // US-3.17: Zero instant water gain from dry soil amendments (Biochar boosts retention, not direct water)
   function applyPlotAction(plotId, kind) {
     const plot = qOne("SELECT * FROM plots WHERE plot_id = ?", [plotId]);
     if (!plot) return;
     const slots = qAll("SELECT * FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')", [plotId]);
     const avgStage = slots.length ? clamp(Math.round(slots.reduce((s, r) => s + (r.growth_stage || 0), 0) / slots.length), 0, 5) : 0;
+    let earnedPt = null;
 
     if (kind === "water") {
       if (!spendStamina(2, "heavy")) return;
@@ -1214,9 +1435,9 @@
         execSql("UPDATE plots SET water = MIN(100, ROUND(water + ?)) WHERE plot_id = ?", [mult.water, plotId]);
         execSql("UPDATE plot_plants SET watered_today = 1 WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')", [plotId]);
         execSql("UPDATE plot_plants SET yield_bonus = MIN(2, yield_bonus + 1) WHERE plot_id = ? AND growth_stage = 4", [plotId]);
-        awardXp("routine");
+        earnedPt = awardXp("water", "SKILL_MULCH_RETENTION");
       });
-      showToast(`Watered bed (+${mult.water}% Water)`);
+      showToast("Watered bed! Soil moisture boosted.");
     } else if (kind === "mulch") {
       if (getItemQty("ITEM_LEAVES") < 1) { showToast("Need 1 Dry Leaves.", "warn"); return; }
       if (plot.mulch_depth_inches >= 4) { showToast("Bed already at 4 in mulch.", "warn"); return; }
@@ -1225,10 +1446,10 @@
         addItemQty("ITEM_LEAVES", -1);
         execSql("UPDATE plots SET mulch_depth_inches = MIN(4, mulch_depth_inches + 1), organic_matter = MIN(100, ROUND(organic_matter + 3)), season_mulch_events = season_mulch_events + 1 WHERE plot_id = ?", [plotId]);
         execSql("UPDATE plot_plants SET is_mulched = 1 WHERE plot_id = ?", [plotId]);
-        awardXp("mulch", "SKILL_TAPROOT_SPADE");
-        addLog("Mulch", `Mulched ${plot.name}`, "+1 in Dry Leaves (+3 OM). Reduces overnight evaporation.");
+        earnedPt = awardXp("mulch", "SKILL_MULCH_RETENTION");
+        addLog("Mulch", `Mulched ${plot.name}`, "+1 in Dry Leaves. Slows overnight water evaporation.");
       });
-      showToast("+1 in Leaf Mulch · Less evaporation");
+      showToast("+1 in Leaf Mulch · Holds moisture longer");
     } else if (kind === "compost") {
       if (getItemQty("ITEM_COMPOST") < 1) { showToast("Need 1 Rich Compost.", "warn"); return; }
       if (!spendStamina(2, "soil")) return;
@@ -1237,20 +1458,21 @@
         addItemQty("ITEM_COMPOST", -1);
         execSql("UPDATE plots SET n = MIN(100, ROUND(n + ?)), p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)), clay = MAX(clay_floor, ROUND(clay + ?)), organic_matter = MIN(100, ROUND(organic_matter + ?)) WHERE plot_id = ?",
           [m.n, m.p, m.k, m.clay, m.om, plotId]);
-        awardXp("routine", "SKILL_TAPROOT_SPADE");
+        earnedPt = awardXp("amend", "SKILL_TAPROOT_SPADE");
       });
-      showToast(`+Compost · N+${m.n} P+${m.p} K+${m.k}`);
+      showToast("+Compost · Fed soil N-P-K & organic matter");
     } else if (kind === "biochar") {
       if (getItemQty("ITEM_BIOCHAR") < 1) { showToast("Need 1 Charged Biochar.", "warn"); return; }
       if (!spendStamina(2, "soil")) return;
       const m = PLANT_PACK.stageActionMultipliers.biochar[avgStage];
       withTx(() => {
         addItemQty("ITEM_BIOCHAR", -1);
-        execSql("UPDATE plots SET n = MIN(100, ROUND(n + ?)), p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)), clay = MAX(clay_floor, ROUND(clay + ?)), water = MIN(100, ROUND(water + ?)), organic_matter = MIN(100, ROUND(organic_matter + ?)), has_biochar = 1, season_biochar_events = season_biochar_events + 1 WHERE plot_id = ?",
-          [m.n, m.p, m.k, m.clay, m.water, m.om, plotId]);
-        awardXp("routine", "SKILL_TAPROOT_SPADE");
+        // US-3.17: Zero direct water addition; sets has_biochar = 1 for stronger overnight moisture retention
+        execSql("UPDATE plots SET n = MIN(100, ROUND(n + ?)), p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)), clay = MAX(clay_floor, ROUND(clay + ?)), organic_matter = MIN(100, ROUND(organic_matter + ?)), has_biochar = 1, season_biochar_events = season_biochar_events + 1 WHERE plot_id = ?",
+          [m.n, m.p, m.k, m.clay, m.om, plotId]);
+        earnedPt = awardXp("amend", "SKILL_MULCH_RETENTION");
       });
-      showToast("+Biochar · Clay airflow & water boost");
+      showToast("+Biochar · Clay airflow & water retention improved");
     } else if (kind === "wood_ash") {
       if (getItemQty("ITEM_WOOD_ASH") < 1) { showToast("Need 1 Clean Wood Ash.", "warn"); return; }
       if (!spendStamina(1, "soil")) return;
@@ -1259,16 +1481,17 @@
         addItemQty("ITEM_WOOD_ASH", -1);
         execSql("UPDATE plots SET p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)), clay = MAX(clay_floor, ROUND(clay + ?)) WHERE plot_id = ?",
           [m.p, m.k, m.clay, plotId]);
-        awardXp("routine");
+        earnedPt = awardXp("amend", "SKILL_TAPROOT_SPADE");
       });
-      showToast(`+Wood Ash · K+${m.k}`);
+      showToast("+Wood Ash · Boosted Potassium (K) & clay crumbs");
     }
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
   }
   window.applyPlotAction = applyPlotAction;
 
-  // --- US-3.1: Targeted Per-Plant Care (Localized Modifiers + Small Halo to Parent Bed) ---
+  // --- US-3.1 (Year 2+): Targeted Per-Plant Care ---
   function applySpotAction(slotId, kind) {
     const slot = qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     if (!slot || slot.crop_id === "CROP_EMPTY") return;
@@ -1277,9 +1500,9 @@
       withTx(() => {
         execSql("UPDATE plot_plants SET spot_water_mod = MIN(30, spot_water_mod + 16), watered_today = 1, yield_bonus = CASE WHEN growth_stage = 4 THEN MIN(2, yield_bonus + 1) ELSE yield_bonus END WHERE slot_id = ?", [slotId]);
         execSql("UPDATE plots SET water = MIN(100, ROUND(water + 3)) WHERE plot_id = ?", [slot.plot_id]);
-        awardXp("routine");
+        awardXp("water", "SKILL_MULCH_RETENTION");
       });
-      showToast("Spot Watered (+16% root moisture)");
+      showToast("Spot Watered (+root moisture)");
     } else if (kind === "side_dress") {
       if (getItemQty("ITEM_COMPOST") < 1) { showToast("Need 1 Rich Compost.", "warn"); return; }
       if (!spendStamina(1, "soil")) return;
@@ -1287,19 +1510,19 @@
         addItemQty("ITEM_COMPOST", -1);
         execSql("UPDATE plot_plants SET spot_n_mod = MIN(30, spot_n_mod + 12), spot_p_mod = MIN(30, spot_p_mod + 8), spot_k_mod = MIN(30, spot_k_mod + 8), spot_clay_mod = MAX(-15, spot_clay_mod - 3) WHERE slot_id = ?", [slotId]);
         execSql("UPDATE plots SET n = MIN(100, ROUND(n + 3)), organic_matter = MIN(100, ROUND(organic_matter + 2)) WHERE plot_id = ?", [slot.plot_id]);
-        awardXp("routine", "SKILL_TAPROOT_SPADE");
+        awardXp("amend", "SKILL_TAPROOT_SPADE");
       });
-      showToast("Side-Dressed Compost (+12 N locally)");
+      showToast("Side-Dressed Compost");
     } else if (kind === "root_biochar") {
       if (getItemQty("ITEM_BIOCHAR") < 1) { showToast("Need 1 Charged Biochar.", "warn"); return; }
       if (!spendStamina(1, "soil")) return;
       withTx(() => {
         addItemQty("ITEM_BIOCHAR", -1);
-        execSql("UPDATE plot_plants SET spot_n_mod = MIN(30, spot_n_mod + 6), spot_water_mod = MIN(30, spot_water_mod + 10), spot_clay_mod = MAX(-20, spot_clay_mod - 6) WHERE slot_id = ?", [slotId]);
+        execSql("UPDATE plot_plants SET spot_n_mod = MIN(30, spot_n_mod + 6), spot_clay_mod = MAX(-20, spot_clay_mod - 6) WHERE slot_id = ?", [slotId]);
         execSql("UPDATE plots SET has_biochar = 1, season_biochar_events = season_biochar_events + 1 WHERE plot_id = ?", [slot.plot_id]);
-        awardXp("routine", "SKILL_TAPROOT_SPADE");
+        awardXp("amend", "SKILL_MULCH_RETENTION");
       });
-      showToast("Root-Zone Biochar added (-6% local clay)");
+      showToast("Root-Zone Biochar added (better clay retention)");
     }
     renderAll();
     saveDb();
@@ -1314,6 +1537,7 @@
     if (!rem) return;
     if (!spendStamina(1, "scout")) return;
 
+    let earnedPt = null;
     withTx(() => {
       if (action === "SAVE_ITEM") {
         addItemQty(rem.saveItemId, rem.saveQty || 2);
@@ -1323,15 +1547,19 @@
         }
         showToast(`Saved +${rem.saveQty || 2} ${rem.name}`);
       } else if (action === "SEND_COMPOST") {
+        // US-3.16: Hidden invasive-compost check reveals consequence when gathering next morning!
         if (!rem.compostSafe) {
-          showToast(rem.compostWarnNote, "warn", 5500);
-          addLog("Compost Lesson", `Watch Out: ${rem.name}`, rem.compostWarnNote);
+          setFlag("compost_has_invasive", "1");
+          addItemQty("ITEM_COMPOST_GREENS", 1);
+          showToast(`Tossed ${rem.name} into Compost Greens.`);
+          addLog("Compost", `Added ${rem.name} to Greens`, "Tossed leftover weeds into the compost greens bucket.");
         } else {
           addItemQty("ITEM_COMPOST_GREENS", 2);
           showToast("+2 Fresh Compost Greens");
         }
       } else if (action === "CHOP_DROP") {
         const b = rem.chopBoost;
+        const tapBonus = hasActiveSkill("SKILL_TAPROOT_SPADE") ? -1 : 0;
         execSql(`
           UPDATE plots SET
             n = MIN(100, ROUND(n + ?)), p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)),
@@ -1339,19 +1567,20 @@
             mulch_depth_inches = MIN(4, mulch_depth_inches + ?),
             season_mulch_events = season_mulch_events + ?, season_taproot_events = season_taproot_events + ?
           WHERE plot_id = ?
-        `, [b.n, b.p, b.k, b.clay, b.om, b.mulch, b.mulch > 0 ? 1 : 0, b.taprootEvent || 0, slot.plot_id]);
+        `, [b.n, b.p, b.k, b.clay + tapBonus, b.om, b.mulch, b.mulch > 0 ? 1 : 0, b.taprootEvent || 0, slot.plot_id]);
         setFlag("total_chop_drops", getIntFlag("total_chop_drops", 0) + 1);
-        showToast(`Chop & Drop: +${b.n} N, +${b.mulch} in mulch`);
+        showToast(`Chop & Drop: Fed bed & +${b.mulch} in mulch`);
       } else if (action === "PULL_DISCARD") {
         showToast(rem.kind === "INVASIVE_WEED" ? `Removed ${rem.name} cleanly` : `Cleared ${rem.name}`);
       }
       execSql("UPDATE plot_plants SET crop_id = 'CROP_EMPTY', remnant_id = '', days_grown = 0, growth_stage = 0 WHERE slot_id = ?", [slotId]);
-      awardXp("weed_sort", "SKILL_TAPROOT_SPADE");
+      earnedPt = awardXp("weed_sort", "SKILL_TAPROOT_SPADE");
     });
 
     closeModal();
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
   }
   window.resolveWeedSort = resolveWeedSort;
 
@@ -1366,6 +1595,7 @@
     const rot = H.evaluateRotation(c, slot.last_plant_family || plot.last_plant_family);
     const totalDay = getIntFlag("total_day", 1);
     const crowded = (slot.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
+    let earnedPt = null;
 
     withTx(() => {
       addItemQty(c.seed_item_id, -1);
@@ -1384,14 +1614,20 @@
         execSql("UPDATE plots SET n = MAX(0, MIN(100, ROUND(n + ?))) WHERE plot_id = ?", [rot.nDelta, slot.plot_id]);
       }
       bumpDailyStat("planted", 1);
-      awardXp("plant", "SKILL_ROOT_HANDLING");
+      earnedPt = awardXp("plant", "SKILL_ROOT_HANDLING");
+      if (rot.status === "BONUS") {
+        const pt2 = awardXp("rotation_bonus", "SKILL_YARD_PATTERNS");
+        if (pt2) earnedPt = pt2;
+      }
       addLog("Plant", `Planted ${c.label}`, `${plot.name}. ${crowded ? "Companion spot crowded." : rot.note}`);
     });
 
     closeModal();
-    showToast(crowded ? `Planted ${c.label} (Bed crowded!)` : `Planted ${c.label}${rot.status === "BONUS" ? " (+6 N)" : ""}`, crowded ? "warn" : "ok");
+    showToast(crowded ? `Planted ${c.label} (Bed crowded!)` : `Planted ${c.label}${rot.status === "BONUS" ? " (Good Rotation!)" : ""}`, crowded ? "warn" : "ok");
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
+    else maybeOpenUnlockModal("planting_guilds");
   }
   window.plantSeedInSlot = plantSeedInSlot;
 
@@ -1403,8 +1639,10 @@
     if (!plant || !plot) return;
 
     const allSlots = qAll("SELECT * FROM plot_plants WHERE plot_id = ?", [plot.plot_id]);
-    const bedCropIds = allSlots.filter((r) => r.crop_id !== "CROP_EMPTY" && r.crop_id !== "CROP_WEEDY").map((r) => r.crop_id);
-    const guild = H.evaluatePlotGuild(bedCropIds);
+    const livingIds = allSlots
+      .filter((r) => r.crop_id !== "CROP_EMPTY" && r.crop_id !== "CROP_WEEDY" && !H.isSlotExhausted(H.getPlantById(r.crop_id), r))
+      .map((r) => r.crop_id);
+    const guild = H.evaluatePlotGuild(livingIds);
     const effSoil = getEffectiveSpotSoil(plot, slot);
     const crowdPenalty = isPlotCrowded(allSlots) ? -1 : 0;
 
@@ -1412,6 +1650,7 @@
     if (!res.ok) { showToast(res.preview.reason, "warn"); return; }
     if (!spendStamina(1, "scout")) return;
 
+    let earnedPt = null;
     withTx(() => {
       for (const it of res.items) addItemQty(it.item_id, it.qty);
       setFlag("total_harvests", getIntFlag("total_harvests", 0) + 1);
@@ -1424,14 +1663,20 @@
         execSql("UPDATE plot_plants SET last_harvest_day = ?, harvests_this_cycle = ?, harvest_cooldown_left = ?, yield_bonus = 0 WHERE slot_id = ?",
           [getIntFlag("total_day", 1), res.nextHarvestsCount, res.cooldownDays, slotId]);
       }
-      awardXp("harvest");
+      earnedPt = awardXp("harvest", "SKILL_ROOT_HANDLING");
+      if (guild.synergies.length > 0) {
+        const pt2 = awardXp("guild_harvest", "SKILL_YARD_PATTERNS");
+        if (pt2) earnedPt = pt2;
+      }
       const itemSummary = res.items.map((x) => `+${x.qty} ${x.item_id.replace("ITEM_", "").replace(/_/g, " ")}`).join(", ");
-      addLog("Harvest", `${plant.label} (${res.grade})`, `${itemSummary}. ${res.exhausted ? "Cycle complete." : `Regrows in ${res.cooldownDays}d.`}`);
+      addLog("Harvest", `${plant.label} (${res.grade})`, `${itemSummary}. ${res.exhausted ? "Cycle complete. Chop & Drop to feed soil!" : `Regrows in ${res.cooldownDays}d.`}`);
       showToast(`Harvested ${plant.label}: ${itemSummary}`);
     });
 
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
+    else maybeOpenUnlockModal("harvest_chop_drop");
   }
   window.harvestSlot = harvestSlot;
 
@@ -1445,10 +1690,12 @@
     const m = PLANT_PACK.stageActionMultipliers.chop_drop[stage];
     const isTaproot = plant && plant.tags && plant.tags.includes("taproot");
     const isFixer = plant && plant.tags && plant.tags.includes("n_fixer");
+    const tapSkillBonus = (isTaproot && hasActiveSkill("SKILL_TAPROOT_SPADE")) ? -2 : 0;
+    let earnedPt = null;
 
     withTx(() => {
       const nAdd = m.n + (isFixer ? 8 : 0);
-      const clayAdd = m.clay - (isTaproot ? 3 : 0);
+      const clayAdd = m.clay - (isTaproot ? 3 : 0) + tapSkillBonus;
       execSql(`
         UPDATE plots SET
           n = MIN(100, ROUND(n + ?)), p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)),
@@ -1460,17 +1707,44 @@
       execSql("UPDATE plot_plants SET crop_id = 'CROP_EMPTY', remnant_id = '', days_grown = 0, growth_stage = 0, yield_bonus = 0, harvests_this_cycle = 0, harvest_cooldown_left = 0, spot_n_mod = 0, spot_p_mod = 0, spot_k_mod = 0, spot_water_mod = 0, spot_clay_mod = 0, last_plant_family = ? WHERE slot_id = ?",
         [plant ? plant.family : "None", slotId]);
       setFlag("total_chop_drops", getIntFlag("total_chop_drops", 0) + 1);
-      awardXp("chop_drop", "SKILL_TAPROOT_SPADE");
-      addLog("Chop & Drop", `Cut ${plant ? plant.label : "Plant"}`, `+${nAdd} N, +${m.om} OM, +${m.mulch} in mulch.`);
+      earnedPt = awardXp("chop_drop", "SKILL_TAPROOT_SPADE");
+      addLog("Chop & Drop", `Cut ${plant ? plant.label : "Plant"}`, `Left roots in soil to loosen clay and added +${m.mulch} in green mulch.`);
     });
-    if (selectedSlotId === slotId) selectedSlotId = null;
-    showToast(`Chop & Drop: +${nAdd} N, +${m.mulch} in mulch`);
+    showToast(`Chop & Drop: Fed soil & +${m.mulch} in mulch`);
     renderAll();
     saveDb();
+    if (earnedPt) maybeOpenUnlockModal("skill_points");
   }
   window.chopDropSlot = chopDropSlot;
 
-  // --- Stash Crafting, Snacks & Day 5 Dry Kibble (US-3.14) ---
+  // US-3.19: Rip Out Roots (teaches compaction & soil-disturbance tradeoff vs Chop & Drop)
+  function ripOutSlot(slotId) {
+    const slot = qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
+    if (!slot || slot.crop_id === "CROP_EMPTY") return;
+    const plant = H.getPlantById(slot.crop_id);
+    if (!spendStamina(1, "heavy")) return;
+
+    withTx(() => {
+      execSql(`
+        UPDATE plots SET
+          clay = MIN(100, ROUND(clay + 2)),
+          organic_matter = MAX(0, ROUND(organic_matter - 2)),
+          last_plant_family = ?,
+          season_compaction_events = season_compaction_events + 1
+        WHERE plot_id = ?
+      `, [plant ? plant.family : "None", slot.plot_id]);
+      execSql("UPDATE plot_plants SET crop_id = 'CROP_EMPTY', remnant_id = '', days_grown = 0, growth_stage = 0, yield_bonus = 0, harvests_this_cycle = 0, harvest_cooldown_left = 0, spot_n_mod = 0, spot_p_mod = 0, spot_k_mod = 0, spot_water_mod = 0, spot_clay_mod = 0, last_plant_family = ? WHERE slot_id = ?",
+        [plant ? plant.family : "None", slotId]);
+      addItemQty("ITEM_COMPOST_GREENS", 1);
+      addLog("Rip Out", `Pulled ${plant ? plant.label : "Plant"}`, "Ripping out roots disturbed soil and compacted clay slightly (+1 Compost Greens). Chop & Drop feeds beds better!");
+    });
+    showToast("Ripped out roots (+1 Greens). Soil disturbed slightly.", "warn");
+    renderAll();
+    saveDb();
+  }
+  window.ripOutSlot = ripOutSlot;
+
+  // --- Stash Crafting, Snacks & Day 5 Dry Kibble (US-2.5 +4 energy/cat) ---
   function craftTea(kind) {
     const herbId = kind === "yarrow" ? "ITEM_YARROW" : "ITEM_PLANTAIN";
     const outId = kind === "yarrow" ? "ITEM_YARROW_TEA" : "ITEM_PLANTAIN_TEA";
@@ -1480,7 +1754,7 @@
     withTx(() => {
       addItemQty(herbId, -1);
       addItemQty(outId, 1);
-      awardXp("routine");
+      awardXp("tea_brew", "SKILL_TAPROOT_SPADE");
     });
     showToast(`Brewed +1 ${name}`);
     renderAll();
@@ -1521,6 +1795,7 @@
   }
   window.useStashItem = useStashItem;
 
+  // US-2.5: Dry Kibble tuned to +4 energy per cat (+16/scoop, +32/day)
   function eatDryKibble() {
     const cap = getIntFlag("kibble_cap", 0);
     const used = getIntFlag("kibble_used", 0);
@@ -1530,20 +1805,20 @@
     withTx(() => {
       setFlag("kibble_used", used + 1);
       for (const c of cats) {
-        execSql("UPDATE cats SET stamina = MIN(max_stamina, stamina + 10) WHERE cat_id = ?", [c.cat_id]);
+        execSql("UPDATE cats SET stamina = MIN(max_stamina, stamina + 4) WHERE cat_id = ?", [c.cat_id]);
       }
     });
-    showToast(`Dry Kibble! Crew +10⚡ (${used + 1}/${cap})`);
+    showToast(`Dry Kibble! Crew +4⚡ (${used + 1}/${cap})`);
     renderAll();
     saveDb();
   }
   window.eatDryKibble = eatDryKibble;
 
-  // --- Decision Gates & US-9.3 Post-Decision Result Modal ---
+  // --- Decision Gates (US-4.23 High-Contrast Choices) & US-9.3 Post-Decision Result Modal ---
   function checkAndOpenDecisionGate() {
     const day = getIntFlag("day", 1);
     const season = getFlag("season", "Spring");
-    if (season !== "Spring") return;
+    if (season !== "Spring") return false;
 
     const pendingId = getFlag("pending_gate_id", "");
     const gates = Object.values(SPRING.decisionGates);
@@ -1563,15 +1838,14 @@
         return true;
       });
     }
-    if (!target) return;
+    if (!target) return false;
 
     setFlag("pending_gate_id", target.gate_id);
     const cat = SPRING.cats.find((c) => c.cat_id === target.speaker_cat_id) || SPRING.cats[0];
     const choiceBtns = target.choices.map((ch) => `
-      <button class="act-btn secondary" style="width:100%; text-align:left; flex-direction:column; align-items:flex-start; padding:9px 11px;"
-        onclick="resolveDecisionChoice('${esc(target.gate_id)}','${esc(ch.choice_id)}')">
-        <span>${esc(ch.label)}</span>
-        <span style="font-size:11px; font-weight:500; color:var(--muted);">${esc(ch.sublabel)}</span>
+      <button class="decision-choice-btn" onclick="resolveDecisionChoice('${esc(target.gate_id)}','${esc(ch.choice_id)}')">
+        <span class="decision-choice-title">${esc(ch.label)}</span>
+        <span class="decision-choice-sub">${esc(ch.sublabel)}</span>
       </button>
     `).join("");
 
@@ -1580,12 +1854,13 @@
         <span class="sprite-box lg">${UI.getSpriteSvg(cat.sprite_key)}</span>
         <span class="badge amber">${esc(target.badge)}</span>
       </div>
-      <p style="font-size:13px; margin:0 0 10px;">${esc(target.prompt)}</p>
-      <div style="display:flex; flex-direction:column; gap:7px;">${choiceBtns}</div>
-      <div style="margin-top:9px; text-align:right;">
-        <button class="act-btn compact" onclick="closeModal()">Decide Later</button>
+      <p style="font-size:13.5px; margin:0 0 11px;">${esc(target.prompt)}</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">${choiceBtns}</div>
+      <div style="margin-top:10px; text-align:right;">
+        <button class="act-btn secondary compact" onclick="closeModal()">Decide Later</button>
       </div>
     `);
+    return true;
   }
   window.checkAndOpenDecisionGate = checkAndOpenDecisionGate;
 
@@ -1644,26 +1919,25 @@
         if (ch.plot_mulch_delta) execSql("UPDATE plots SET mulch_depth_inches = MIN(4, mulch_depth_inches + ?), season_mulch_events = season_mulch_events + 1 WHERE plot_id = ?", [ch.plot_mulch_delta, tp.plot_id]);
         if (ch.plot_compaction_event) execSql("UPDATE plots SET season_compaction_events = season_compaction_events + 1 WHERE plot_id = ?", [tp.plot_id]);
       }
-      if (ch.plot_water_delta) deltas.push({ text: `+${ch.plot_water_delta}% Water`, tone: "blue" });
-      if (ch.plot_clay_delta) deltas.push({ text: `${ch.plot_clay_delta > 0 ? "+" : ""}${ch.plot_clay_delta}% Clay`, tone: ch.plot_clay_delta < 0 ? "green" : "red" });
+      if (ch.plot_water_delta) deltas.push({ text: "Water Boost", tone: "blue" });
+      if (ch.plot_clay_delta) deltas.push({ text: ch.plot_clay_delta < 0 ? "Loosened Clay" : "Packed Clay", tone: ch.plot_clay_delta < 0 ? "green" : "red" });
       if (ch.plot_mulch_delta) deltas.push({ text: `+${ch.plot_mulch_delta} in Mulch`, tone: "green" });
-      if (ch.plot_n_delta) deltas.push({ text: `+${ch.plot_n_delta} N`, tone: "green" });
+      if (ch.plot_n_delta) deltas.push({ text: "Fed Soil", tone: "green" });
 
       setFlag("GATE_DONE_" + gateId, "1");
       setFlag("pending_gate_id", "");
-      awardXp("story_gate");
+      awardXp("story_gate", "SKILL_YARD_PATTERNS");
       deltas.push({ text: "+8 XP · Systems", tone: "blue" });
       addLog("Decision", gate.title, ch.outcome);
     });
 
     renderAll();
     saveDb();
-    // US-9.3: Transition directly to Post-Decision Result & Teachable Takeaway Modal
     UI.openDecisionResultModal(gate, ch, deltas);
   }
   window.resolveDecisionChoice = resolveDecisionChoice;
 
-  // --- US-9.1 -> US-9.2 -> Decision Fork -> US-9.3 Strict Daily Rhythm Chain ---
+  // --- US-9.1 -> US-9.2 -> Decision Fork / Day 14 Modal Strict Daily Rhythm Chain ---
   function computeNextCalendar() {
     const curDay = getIntFlag("day", 1);
     const curSeason = getFlag("season", "Spring");
@@ -1721,10 +1995,14 @@
 
   function collectMorningGardenAlerts() {
     const alerts = [];
-    const plots = qAll("SELECT * FROM plots WHERE unlocked = 1");
+    if (getFlag("compost_ready", "0") === "1") {
+      alerts.push("Cedar Compost Bin is ready! Tap Gather Compost in the Yard.");
+    }
+    const plots = qAll("SELECT * FROM plots WHERE unlocked = 1 ORDER BY unlock_day ASC");
     for (const p of plots) {
       const slots = qAll("SELECT * FROM plot_plants WHERE plot_id = ?", [p.plot_id]);
       let readyCount = 0;
+      let spentCount = 0;
       let weedCount = 0;
       let flowerWater = 0;
       for (const s of slots) {
@@ -1732,29 +2010,33 @@
         if (s.crop_id === "CROP_EMPTY") continue;
         const c = H.getPlantById(s.crop_id);
         if (!c) continue;
+        if (H.isSlotExhausted(c, s)) { spentCount++; continue; }
         const prev = H.getHarvestPreview(c, s, getEffectiveSpotSoil(p, s));
         if (prev.canHarvest) readyCount++;
         if (s.growth_stage === 4) flowerWater++;
       }
       if (readyCount) alerts.push(`${p.name}: ${readyCount} crop(s) ready to harvest!`);
+      if (spentCount) alerts.push(`${p.name}: ${spentCount} spent plant(s) ready for Chop & Drop.`);
       if (weedCount) alerts.push(`${p.name}: ${weedCount} leftover plant(s) to Weed & Sort.`);
       if (flowerWater) alerts.push(`${p.name}: Water flowering crop for bonus yield.`);
-      if (p.water < 35) alerts.push(`${p.name}: Soil is dry (${roundInt(p.water)}%). Water or mulch!`);
       if (isPlotCrowded(slots)) alerts.push(`${p.name}: Companion spot is crowded by a main crop.`);
     }
     return alerts.slice(0, 5);
   }
 
+  // US-3.15, US-3.20, BUG-8, BUG-9, US-10.2: Overnight ecological rollover
   function confirmAdvanceToMorning() {
     const cal = computeNextCalendar();
     const weatherKey = getFlag("weather_key", "MILD_SUN");
     const recapNotes = [];
+    const hasMulchSkill = hasActiveSkill("SKILL_MULCH_RETENTION");
 
     withTx(() => {
+      // US-3.15: Compost finishes curing overnight and waits for active Gather Compost
       if (getFlag("compost_curing", "0") === "1") {
         setFlag("compost_curing", "0");
-        addItemQty("ITEM_COMPOST", 2);
-        recapNotes.push("Compost cured overnight (+2 Rich Compost).");
+        setFlag("compost_ready", "1");
+        recapNotes.push("Cedar Compost finished curing overnight! Tap Gather Compost in the Yard.");
       }
 
       setFlag("biochar_stage", "0");
@@ -1762,6 +2044,7 @@
       setFlag("biochar_done_today", "0");
       setFlag("feeder_checked_today", "0");
       setFlag("neighbor_swap_done_today", "0");
+      setFlag("daily_forage_scouts", "0");
       setFlag("daily_discovery_rolls", "0");
       setFlag("kibble_used", "0");
       setFlag("today_planted", "0");
@@ -1777,7 +2060,7 @@
       else if (cal.nextSeason === "Spring" && cal.nextDay === 13) nextKibbleCap = 1;
       setFlag("kibble_cap", nextKibbleCap);
       if (cal.nextYear === 1 && cal.nextSeason === "Spring" && cal.nextDay === 5) {
-        recapNotes.push("Dry Kibble bowls are now open (2/2)!");
+        recapNotes.push("Dry Kibble bowls are now open (+4 energy per cat, 2/2)!");
       }
       if (cal.nextYear === 1 && cal.nextSeason === "Spring" && cal.nextDay === 6) {
         recapNotes.push("Frost Watch cleared! Warm veggies are in their Ideal Window outdoors.");
@@ -1790,24 +2073,43 @@
       for (const p of plots) {
         const allSlots = qAll("SELECT * FROM plot_plants WHERE plot_id = ?", [p.plot_id]);
         const activeSlots = allSlots.filter((s) => s.crop_id !== "CROP_EMPTY" && s.crop_id !== "CROP_WEEDY");
-        const guild = H.evaluatePlotGuild(activeSlots.map((s) => s.crop_id));
+        // US-3.20: Only living (non-exhausted) crops participate in guild synergies and N-fixation
+        const livingSlots = activeSlots.filter((s) => !H.isSlotExhausted(H.getPlantById(s.crop_id), s));
+        const guild = H.evaluatePlotGuild(livingSlots.map((s) => s.crop_id));
         const crowded = isPlotCrowded(allSlots);
 
         let evap = H.calcOvernightWaterEvap(p.mulch_depth_inches, weatherKey);
-        if (p.has_biochar) evap = Math.max(2, Math.round(evap * 0.85));
+        if (p.has_biochar) evap = Math.max(2, Math.round(evap * 0.78));
+        if (hasMulchSkill && (p.mulch_depth_inches || 0) >= 1) evap = Math.max(2, Math.round(evap * 0.90));
         evap = Math.max(2, Math.round(evap * (1 + (guild.waterEvapMod || 0))));
 
-        let nDelta = guild.nBonus || 0;
+        // Diminishing N-fixer guild bonus above N=65 (US-3.20)
+        const rawGuildN = guild.nBonus || 0;
+        let nDelta = rawGuildN > 0 ? (p.n >= 75 ? 0 : p.n >= 65 ? rawGuildN * 0.4 : rawGuildN) : rawGuildN;
         let pDelta = 0, kDelta = 0, waterDelta = -evap, clayDelta = 0;
 
         for (const s of activeSlots) {
           const crop = H.getPlantById(s.crop_id);
           if (!crop) continue;
           const eff = getEffectiveSpotSoil(p, s);
-          nDelta += crop.daily_n;
+          const isSpent = H.isSlotExhausted(crop, s);
+
+          if (isSpent) {
+            // US-3.20: Spent crops halt nutrient uptake/N-fixation and only sip minimal residual moisture
+            waterDelta += Math.max(-1, roundOne(crop.daily_water * 0.08));
+            execSql("UPDATE plot_plants SET watered_today = 0 WHERE slot_id = ?", [s.slot_id]);
+            continue;
+          }
+
+          // Active living crop nutrient and water cycling with diminishing N-fixer cap
+          if (crop.daily_n > 0) {
+            nDelta += (p.n >= 75) ? 0 : (p.n >= 65) ? roundOne(crop.daily_n * 0.4) : crop.daily_n;
+          } else {
+            nDelta += crop.daily_n;
+          }
           pDelta += crop.daily_p;
           kDelta += crop.daily_k;
-          waterDelta += crop.daily_water * 0.35;
+          waterDelta += crop.daily_water * 0.30;
 
           let growthStep = 1.0 + (guild.growthMod || 0) - (crowded ? 0.15 : 0);
           if (eff.water < crop.need_water - 15) growthStep *= 0.65;
@@ -1829,7 +2131,6 @@
             establishedYears: s.established_years || 0
           });
 
-          // US-3.1: Gentle ~15% overnight diffusion of localized spot modifiers toward bed baseline
           const diff = (v) => Math.abs(v) < 0.5 ? 0 : roundOne(v * 0.85);
           execSql(`
             UPDATE plot_plants SET
@@ -1853,7 +2154,6 @@
           [nextN, nextP, nextK, nextWater, nextClay, p.plot_id]);
       }
 
-      // US-3.14: Progressive Plot Unlocks (Bed 1 D2, Bed 2 D4, Bed 3 D5)
       if (cal.nextSeason === "Spring" && cal.nextYear === 1) {
         const newlyUnlocked = qAll("SELECT plot_id, name FROM plots WHERE unlocked = 0 AND unlock_day <= ? AND plot_id != 'PLOT_COLD_FRAME'", [cal.nextDay]);
         for (const np of newlyUnlocked) {
@@ -1877,6 +2177,11 @@
             [newFloor, newFloor, decayedMulch, p.plot_id]);
         }
         recapNotes.push(`Entered ${cal.nextSeason} (Year ${cal.nextYear})! Bed clay floors updated.`);
+
+        // US-10.2: Queue Day 14 End-of-Spring Playtest Telemetry Modal
+        if (ENABLE_PLAYTEST_MODAL && cal.curSeason === "Spring" && cal.curYear === 1 && getFlag("day14_playtest_modal_seen", "0") !== "1") {
+          setFlag("playtest_modal_pending", "1");
+        }
       }
 
       setFlag("day", cal.nextDay);
@@ -1884,10 +2189,10 @@
       setFlag("year", cal.nextYear);
       setFlag("total_day", cal.curTotalDay + 1);
       setFlag("weather_headline", "Check East Porch Feeder");
+      syncReadySkillStates();
 
       // US-3.6 & US-9.7: Auto-collapse beds & reset morning to Yard + Hope
       expandedPlotId = null;
-      selectedSlotId = null;
       activeTab = "yard";
       activeCatId = "CAT_HOPE";
     });
@@ -1901,14 +2206,24 @@
     applyWeatherAtmosphere();
     renderAll();
     saveDb();
-    // US-9.2: Morning Briefing strictly BEFORE any Decision Fork
     UI.openMorningBriefingModal(recapNotes);
   }
   window.confirmAdvanceToMorning = confirmAdvanceToMorning;
 
   function finishMorningModal() {
     closeModal();
-    checkAndOpenDecisionGate();
+    // US-10.2: Show Day 14 End-of-Spring Playtest Telemetry Modal right after Morning Briefing
+    if (ENABLE_PLAYTEST_MODAL && getFlag("playtest_modal_pending", "0") === "1") {
+      setFlag("playtest_modal_pending", "0");
+      setFlag("day14_playtest_modal_seen", "1");
+      saveDb();
+      UI.openDay14PlaytestModal();
+      return;
+    }
+    const openedGate = checkAndOpenDecisionGate();
+    if (!openedGate && getFlag("season", "Spring") === "Spring" && getIntFlag("year", 1) === 1 && getIntFlag("day", 1) === 5) {
+      maybeOpenUnlockModal("dry_kibble");
+    }
   }
   window.finishMorningModal = finishMorningModal;
 
@@ -1932,16 +2247,18 @@
     };
   }
 
-  function exportTelemetry() {
+  function exportTelemetry(isDay14 = false) {
     const data = JSON.stringify(buildPlaytestTelemetry(), null, 2);
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `purrmaculture-${APP_VERSION}-telemetry.json`;
+    a.download = isDay14
+      ? `purrmaculture-${APP_VERSION}-spring-day14-telemetry.json`
+      : `purrmaculture-${APP_VERSION}-telemetry.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Downloaded telemetry JSON");
+    showToast("Saved telemetry .json to Downloads!");
   }
   window.exportTelemetry = exportTelemetry;
 
@@ -1952,7 +2269,6 @@
     db = new SQL.Database();
     seedFreshDb();
     expandedPlotId = null;
-    selectedSlotId = null;
     activeCatId = "CAT_HOPE";
     activeTab = "yard";
     await saveDb();
@@ -1979,7 +2295,7 @@
   }
   window.selectCat = selectCat;
 
-  // --- US-9.5 & US-9.6: Continuous Guided Next-Step Walkthrough Past Treegle to Doc + Temporary Year-1 Highlights ---
+  // --- US-9.5, US-9.6 & US-9.8: Guided Walkthrough + Same-Bed Planting + Top-to-Bottom Soil Tests ---
   function getGuidanceState() {
     const year = getIntFlag("year", 1);
     const showTutorialHighlights = (year === 1);
@@ -2004,66 +2320,35 @@
     if (getFlag("COLD_FRAME_BUILT", "0") !== "1") {
       return Object.assign(base, { text: "Next: Build the Cold Frame with Treegle.", targetTab: "yard", targetAction: "build_cold_frame", targetCatId: "CAT_TREEGLE" });
     }
+    if (getFlag("compost_ready", "0") === "1") {
+      return Object.assign(base, { text: "Next: Gather cured Rich Compost from the Cedar Bin.", targetTab: "yard", targetAction: "gather_compost", targetCatId: "CAT_TREEGLE" });
+    }
     const doc = qOne("SELECT unlocked FROM cats WHERE cat_id = 'CAT_DOC'");
     if (!doc || doc.unlocked !== 1) {
       return Object.assign(base, { text: "Next: Layer Browns + Greens in Compost to wake Doc.", targetTab: "yard", targetAction: "layer_compost", targetCatId: "CAT_TREEGLE" });
     }
 
-    // Past Treegle -> Doc & Bed progression (US-9.5 & US-9.6)
-    const bed1 = qOne("SELECT * FROM plots WHERE plot_id = 'PLOT_1' AND unlocked = 1");
-    if (bed1) {
-      const remSlot = qOne("SELECT slot_id FROM plot_plants WHERE plot_id = 'PLOT_1' AND remnant_id != '' ORDER BY slot_index ASC LIMIT 1");
+    // US-9.8: Top-to-bottom bed inspection (ORDER BY unlock_day ASC)
+    // For each unlocked bed: weed remnants -> plant same cleared bed -> soil test in top-to-bottom order
+    const unlockedPlots = qAll("SELECT * FROM plots WHERE unlocked = 1 ORDER BY unlock_day ASC");
+    for (const pl of unlockedPlots) {
+      const remSlot = qOne("SELECT slot_id FROM plot_plants WHERE plot_id = ? AND remnant_id != '' ORDER BY slot_index ASC LIMIT 1", [pl.plot_id]);
       if (remSlot) {
         return Object.assign(base, {
-          text: "Next: Open Plots and Weed & Sort Garden Bed 1.",
-          targetTab: "plots", targetAction: "weed_sort", targetPlotId: "PLOT_1", targetSlotId: remSlot.slot_id
+          text: `Next: Weed & Sort leftover plants in ${pl.name}.`,
+          targetTab: "plots", targetAction: "weed_sort", targetPlotId: pl.plot_id, targetSlotId: remSlot.slot_id
         });
       }
-      if (bed1.tested_today === 0) {
-        return Object.assign(base, {
-          text: "Next: Switch to Doc and run Paw Soil Test on Bed 1.",
-          targetTab: "plots", targetAction: "soil_test", targetPlotId: "PLOT_1", targetCatId: "CAT_DOC"
-        });
-      }
-      const bed1Planted = qOne("SELECT COUNT(*) AS c FROM plot_plants WHERE plot_id = 'PLOT_1' AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')").c;
-      if (bed1Planted === 0) {
-        const emptySlot = qOne("SELECT slot_id FROM plot_plants WHERE plot_id = 'PLOT_1' AND crop_id = 'CROP_EMPTY' ORDER BY slot_index ASC LIMIT 1");
+      const plantedCount = qOne("SELECT COUNT(*) AS c FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')", [pl.plot_id]).c;
+      if (plantedCount === 0) {
+        const emptySlot = qOne("SELECT slot_id FROM plot_plants WHERE plot_id = ? AND crop_id = 'CROP_EMPTY' ORDER BY slot_index ASC LIMIT 1", [pl.plot_id]);
         if (emptySlot) {
           return Object.assign(base, {
-            text: "Next: Plant your first seed in cleared Garden Bed 1.",
-            targetTab: "plots", targetAction: "plant_bed1", targetPlotId: "PLOT_1", targetSlotId: emptySlot.slot_id
+            text: `Next: Plant your first seed in ${pl.name}.`,
+            targetTab: "plots", targetAction: "plant_bed", targetPlotId: pl.plot_id, targetSlotId: emptySlot.slot_id, targetCatId: "CAT_DORA"
           });
         }
       }
-    }
-
-    const cf = qOne("SELECT * FROM plots WHERE plot_id = 'PLOT_COLD_FRAME' AND unlocked = 1");
-    if (cf && cf.tested_today === 0) {
-      return Object.assign(base, {
-        text: "Next: Run Doc's Paw Soil Test on the Cold Frame.",
-        targetTab: "plots", targetAction: "soil_test", targetPlotId: "PLOT_COLD_FRAME", targetCatId: "CAT_DOC"
-      });
-    }
-    if (cf) {
-      const cfPlanted = qOne("SELECT COUNT(*) AS c FROM plot_plants WHERE plot_id = 'PLOT_COLD_FRAME' AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')").c;
-      if (cfPlanted === 0) {
-        const emptyCf = qOne("SELECT slot_id FROM plot_plants WHERE plot_id = 'PLOT_COLD_FRAME' AND crop_id = 'CROP_EMPTY' ORDER BY slot_index ASC LIMIT 1");
-        if (emptyCf) {
-          return Object.assign(base, {
-            text: "Next: Open Plots and plant an early crop in the Cold Frame.",
-            targetTab: "plots", targetAction: "plant_cf", targetPlotId: "PLOT_COLD_FRAME", targetSlotId: emptyCf.slot_id
-          });
-        }
-      }
-    }
-
-    // Any unlocked plot with unsorted remnants or ready harvests
-    const anyWeed = qOne("SELECT pp.slot_id, pp.plot_id, p.name FROM plot_plants pp JOIN plots p ON pp.plot_id = p.plot_id WHERE p.unlocked = 1 AND pp.remnant_id != '' LIMIT 1");
-    if (anyWeed) {
-      return Object.assign(base, {
-        text: `Next: Weed & Sort leftover plants in ${anyWeed.name}.`,
-        targetTab: "plots", targetAction: "weed_sort", targetPlotId: anyWeed.plot_id, targetSlotId: anyWeed.slot_id
-      });
     }
 
     if (getIntFlag("total_day", 1) >= 3 && getFlag("FIRE_PIT_CLEARED", "0") !== "1") {
@@ -2084,13 +2369,14 @@
 
     const readySkill = qOne("SELECT skill_id FROM crew_skills WHERE status = 'READY_TO_UNLOCK' LIMIT 1");
     if (readySkill) {
-      return Object.assign(base, { text: "Next: Open Crew tab to unlock a ready Permaculture Skill.", targetTab: "crew", targetAction: "unlock_skill" });
+      return Object.assign(base, { text: "Next: Open Crew tab to unlock a ready Skill (+2 Max Energy).", targetTab: "crew", targetAction: "unlock_skill" });
     }
 
-    const untestPlot = qOne("SELECT plot_id, name FROM plots WHERE unlocked = 1 AND tested_today = 0 LIMIT 1");
+    // US-9.8: Prompt daily soil tests strictly in top-to-bottom visual order on Plots
+    const untestPlot = qOne("SELECT plot_id, name FROM plots WHERE unlocked = 1 AND tested_today = 0 ORDER BY unlock_day ASC LIMIT 1");
     if (untestPlot) {
       return Object.assign(base, {
-        text: `Next: Run Doc's Paw Soil Test on ${untestPlot.name}.`,
+        text: `Next: Switch to Doc and run Soil Test on ${untestPlot.name}.`,
         targetTab: "plots", targetAction: "soil_test", targetPlotId: untestPlot.plot_id, targetCatId: "CAT_DOC"
       });
     }
@@ -2103,21 +2389,22 @@
   }
 
   // --- Rendering ---
+  // US-4.13: Strictly Single-Line Top HUD Bar
   function renderTopHud() {
     const day = getIntFlag("day", 1);
     const season = getFlag("season", "Spring");
-    const year = getIntFlag("year", 1);
+    const abbr = { Spring: "SPR", Summer: "SUM", Autumn: "AUT", Winter: "WIN" }[season] || season.slice(0, 3).toUpperCase();
     const discCount = qOne("SELECT COUNT(*) AS c FROM discovered_plants").c;
     const totalSpecies = PLANT_PACK.crops.filter((c) => c.slot_type !== "SYSTEM").length;
     const frostActive = season === "Spring" && day <= 5;
 
     document.getElementById("top-hud").innerHTML = `
-      <span class="hud-pill">${esc(season)} D${day} &middot; Yr ${year}</span>
-      ${frostActive ? `<button class="hud-pill frost" onclick="PURR_UI.openFrostWatchModal()">Frost Watch</button>` : ""}
-      <button class="hud-pill btn" onclick="PURR_UI.openPlantLibrary()">${discCount}/${totalSpecies} Found</button>
+      <span class="hud-pill">${esc(abbr)} D${day}</span>
+      ${frostActive ? `<button class="hud-pill frost" onclick="PURR_UI.openFrostWatchModal()">Frost</button>` : ""}
+      <button class="hud-pill btn" onclick="PURR_UI.openPlantLibrary()">&#x1F513; ${discCount}/${totalSpecies}</button>
       <span class="hud-spacer"></span>
-      <button class="hud-pill btn" onclick="PURR_UI.openLogBook('log')">Log</button>
-      <button class="hud-pill btn" onclick="PURR_UI.openSettings()">v6.2B &#9881;</button>
+      <button class="hud-pill btn" onclick="PURR_UI.openLogBook('log')" aria-label="Log Book">&#x1F4D6; Log</button>
+      <button class="hud-pill btn" onclick="PURR_UI.openSettings()">6.2C &#9881;</button>
     `;
   }
 
@@ -2131,6 +2418,7 @@
     const cfBuilt = getFlag("COLD_FRAME_BUILT", "0") === "1";
     const fpCleared = getFlag("FIRE_PIT_CLEARED", "0") === "1";
     const curing = getFlag("compost_curing", "0") === "1";
+    const compostReady = getFlag("compost_ready", "0") === "1";
     const bioStage = getIntFlag("biochar_stage", 0);
     const bioActs = getIntFlag("biochar_stage_actions", 0);
     const bioDone = getFlag("biochar_done_today", "0") === "1";
@@ -2191,7 +2479,6 @@
       `;
     }
 
-    // Cold Frame Card (Visible once parts salvaged; Dora prompts to ask Treegle for help!)
     if (cleared && !cfBuilt) {
       html += `
         <div class="card ${trUnlocked ? 'priority-spotlight' : ''}">
@@ -2212,33 +2499,41 @@
       `;
     }
 
-    // Cedar Compost Bin (Concise badges US-4.6 + ? Field Guide US-1.3)
+    // Cedar Compost Bin (US-3.15 active Gather Compost state)
     if (trUnlocked) {
+      const compBadgeCls = compostReady ? "green" : curing ? "amber" : compostFixed ? "green" : "neutral";
+      const compBadgeTxt = !compostFixed ? "Broken" : compostReady ? "Gather!" : curing ? "Curing" : "Ready";
+      const compSub = !compostFixed ? "Rebuild cedar boards first."
+        : compostReady ? "Batch cured overnight! Gather Rich Compost now."
+        : curing ? "Cures overnight. Gather tomorrow morning."
+        : "1 Dry Leaves + 1 Fresh Greens.";
+      const compBtn = !compostFixed
+        ? `<button class="act-btn primary ${pulse('rebuild_compost')}" onclick="rebuildCompostBin()">Rebuild (${calcCost(2, 'heavy')}⚡)</button>`
+        : compostReady
+        ? `<button class="act-btn primary ${pulse('gather_compost')}" onclick="gatherCompost()">Gather Compost (${calcCost(1, 'heavy')}⚡)</button>`
+        : `<button class="act-btn primary ${pulse('layer_compost')}" onclick="layerCompost()" ${curing ? 'disabled' : ''}>Layer Compost (${calcCost(2, 'heavy')}⚡)</button>`;
+
       html += `
-        <div class="card ${!compostFixed ? 'priority-spotlight' : ''}">
+        <div class="card ${(!compostFixed || compostReady) ? 'priority-spotlight' : ''}">
           <div class="card-head">
             <div class="card-title-row">
               <span class="sprite-box">${UI.getSpriteSvg('compost')}</span>
               <div>
                 <h3 class="card-title">Cedar Compost Bin</h3>
-                <p class="card-sub">${!compostFixed ? "Rebuild cedar boards first." : curing ? "Cures overnight (+2 Compost)." : "1 Dry Leaves + 1 Fresh Greens."}</p>
+                <p class="card-sub">${esc(compSub)}</p>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:5px;">
-              <span class="badge ${curing ? 'amber' : compostFixed ? 'green' : 'neutral'}">${!compostFixed ? 'Broken' : curing ? 'Curing' : 'Ready'}</span>
+              <span class="badge ${compBadgeCls}">${esc(compBadgeTxt)}</span>
               <button class="help-btn" onclick="PURR_UI.openFieldGuide('compost', false)" aria-label="Compost Guide">?</button>
             </div>
           </div>
-          <div class="btn-row">
-            ${!compostFixed
-              ? `<button class="act-btn primary ${pulse('rebuild_compost')}" onclick="rebuildCompostBin()">Rebuild (${calcCost(2, 'heavy')}⚡)</button>`
-              : `<button class="act-btn primary ${pulse('layer_compost')}" onclick="layerCompost()" ${curing ? 'disabled' : ''}>Layer Compost (${calcCost(2, 'heavy')}⚡)</button>`}
-          </div>
+          <div class="btn-row">${compBtn}</div>
         </div>
       `;
     }
 
-    // Fire Pit / Biochar (Concise 1-3 word chips US-4.6 + ? Field Guide US-1.3)
+    // Fire Pit / Biochar
     if (trUnlocked && totalDay >= 3) {
       const bioChip = bioDone ? "Done" : bioStage === 0 ? "Idle" : bioStage === 1 ? `Lit ${bioActs}/4` : `Tended ${bioActs}/4`;
       const btnLabel = bioStage === 0 ? `1/3 Light (${calcCost(2, 'heavy')}⚡)`
@@ -2282,8 +2577,9 @@
       `;
     }
 
-    // Explore Yard + US-6.2 Woodland Critter Neighbor Swap
-    const discLeft = Math.max(0, (PLANT_PACK.discoveryConfig.dailyRollCap || 3) - getIntFlag("daily_discovery_rolls", 0));
+    // BUG-8 / US-6.8: Explore Yard (Hard 5/Day Lockout) + Woodland Critter Fence Swap
+    const forageUsed = getIntFlag("daily_forage_scouts", 0);
+    const forageLeft = Math.max(0, DAILY_FORAGE_CAP - forageUsed);
     const critter = getTodayCritter();
     const swapDone = getFlag("neighbor_swap_done_today", "0") === "1";
 
@@ -2297,10 +2593,10 @@
               <p class="card-sub"><strong>${esc(critter.name)}:</strong> ${esc(critter.line)}</p>
             </div>
           </div>
-          <span class="badge neutral">Scouts ${discLeft}</span>
+          <span class="badge ${forageLeft > 0 ? 'green' : 'neutral'}">Forage ${forageLeft}/${DAILY_FORAGE_CAP}</span>
         </div>
         <div class="btn-row">
-          <button class="act-btn primary" onclick="exploreYard()">Forage (${calcCost(2, 'scout')}⚡)</button>
+          <button class="act-btn primary" onclick="exploreYard()" ${forageLeft <= 0 ? "disabled" : ""}>${forageLeft <= 0 ? `Foraged (${DAILY_FORAGE_CAP}/${DAILY_FORAGE_CAP})` : `Forage (${calcCost(2, 'scout')}⚡)`}</button>
           <button class="act-btn secondary" onclick="neighborSwap()" ${swapDone ? "disabled" : ""}>${swapDone ? "Swapped" : `Swap (-2 Leaves, ${calcCost(2, 'scout')}⚡)`}</button>
         </div>
       </div>
@@ -2319,7 +2615,7 @@
     if (season === "Spring" && day <= 5) {
       html += `
         <div class="tip-banner">
-          <span style="flex:1;"><strong>Early Spring (D1-5):</strong> Sort weeds, test soil, sow Clover/Daikon/Peas, or use Cold Frame.</span>
+          <span style="flex:1;"><strong>Early Spring (D1-5):</strong> Sort weeds, test soil with Doc, sow Clover/Daikon/Peas, or use Cold Frame.</span>
           <button class="help-btn" onclick="PURR_UI.openFieldGuide('plots_overview', false)" aria-label="Plots Guide">?</button>
         </div>
       `;
@@ -2331,13 +2627,16 @@
 
     for (const p of plots) {
       const slots = qAll("SELECT * FROM plot_plants WHERE plot_id = ? ORDER BY slot_index ASC", [p.plot_id]);
-      const activeIds = slots.filter((s) => s.crop_id !== "CROP_EMPTY" && s.crop_id !== "CROP_WEEDY").map((s) => s.crop_id);
-      const guild = H.evaluatePlotGuild(activeIds);
+      const livingIds = slots
+        .filter((s) => s.crop_id !== "CROP_EMPTY" && s.crop_id !== "CROP_WEEDY" && !H.isSlotExhausted(H.getPlantById(s.crop_id), s))
+        .map((s) => s.crop_id);
+      const guild = H.evaluatePlotGuild(livingIds);
       const crowded = isPlotCrowded(slots);
       const isExpanded = (expandedPlotId === p.plot_id);
       const bedPulse = (g.showPulse && g.targetPlotId === p.plot_id && !isExpanded) ? "pulse-target" : "";
 
-      const summaryPills = slots.map((s) => {
+      // US-4.9: Two-Row Locked Slot Pills (Primary Row 1, Companion Row 2)
+      const renderSlotPill = (s) => {
         if (s.remnant_id) {
           const rem = SPRING.weedRemnantCatalog[s.remnant_id];
           return `<span class="slot-pill remnant">Sort: ${esc(rem ? rem.name.split(" ")[0] : "Weed")}</span>`;
@@ -2348,10 +2647,17 @@
         }
         const c = H.getPlantById(s.crop_id);
         const days = H.formatGrowthDays(c, s.days_grown);
+        const isSpent = H.isSlotExhausted(c, s);
+        if (isSpent) {
+          return `<span class="slot-pill spent">${esc(c ? c.label : s.crop_id)} · Spent</span>`;
+        }
         const prev = H.getHarvestPreview(c, s, getEffectiveSpotSoil(p, s));
         const tag = prev.canHarvest ? " ★" : prev.tier === "COOLDOWN" ? ` CD${s.harvest_cooldown_left}d` : ` ${days.grownDays}d`;
         return `<span class="slot-pill ${cls}">${esc(c ? c.label : s.crop_id)}${tag}</span>`;
-      }).join("");
+      };
+
+      const primaryPills = slots.filter((s) => s.slot_type === "PRIMARY").map(renderSlotPill).join("");
+      const companionPills = slots.filter((s) => s.slot_type === "COMPANION").map(renderSlotPill).join("");
 
       const guildBadges = [
         ...guild.synergies.map((gx) => `<span class="badge green">+ ${esc(gx.label)}</span>`),
@@ -2359,27 +2665,36 @@
         crowded ? `<span class="badge red">Crowded</span>` : ""
       ].filter(Boolean).join(" ");
 
+      // BUG-9 & US-3.21: Hide live soil status until Doc's Paw Soil Test runs today
+      const collapsedSub = p.tested_today === 1
+        ? `Water: ${getStoplightTier("water", p.water).label} &middot; Clay: ${getStoplightTier("clay", p.clay).label} &middot; Mulch ${roundOne(p.mulch_depth_inches)}" &middot; Tested &#x2713;`
+        : `Untested today &middot; Mulch ${roundOne(p.mulch_depth_inches)}" &middot; Run Doc's Soil Test`;
+
+      const testPulse = (g.showPulse && g.targetAction === "soil_test" && g.targetPlotId === p.plot_id) ? "pulse-target" : "";
+
       let bodyHtml = "";
       if (isExpanded) {
-        const testPulse = (g.showPulse && g.targetAction === "soil_test" && g.targetPlotId === p.plot_id) ? "pulse-target" : "";
-        const testBtn = p.tested_today === 1
-          ? `<span class="badge green">Tested &#x2713;</span>`
-          : `<button class="act-btn primary compact ${testPulse}" onclick="soilTestPlot('${esc(p.plot_id)}')">Soil Test (${calcCost(1, 'soil')}⚡)</button>`;
-
-        const soilBars = `
-          <div class="soil-grid">
-            <div class="soil-metric"><div class="soil-label"><span>N (Leaves)</span><span>${roundInt(p.n)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${clamp(roundInt(p.n),0,100)}%; background:#16a34a;"></div></div></div>
-            <div class="soil-metric"><div class="soil-label"><span>P (Roots)</span><span>${roundInt(p.p)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${clamp(roundInt(p.p),0,100)}%; background:#2563eb;"></div></div></div>
-            <div class="soil-metric"><div class="soil-label"><span>K (Strength)</span><span>${roundInt(p.k)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${clamp(roundInt(p.k),0,100)}%; background:#d97706;"></div></div></div>
-            <div class="soil-metric"><div class="soil-label"><span>Water</span><span>${roundInt(p.water)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${clamp(roundInt(p.water),0,100)}%; background:#0284c7;"></div></div></div>
-            <div class="soil-metric"><div class="soil-label"><span>Clay (Min ${roundInt(p.clay_floor)}%)</span><span>${roundInt(p.clay)}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${clamp(roundInt(p.clay),0,100)}%; background:#9c4221;"></div></div></div>
-            <div class="soil-metric"><div class="soil-label"><span>OM &amp; Mulch</span><span>${roundInt(p.organic_matter)} &middot; ${roundOne(p.mulch_depth_inches)}"</span></div><div class="bar-track"><div class="bar-fill" style="width:${clamp(roundInt(p.organic_matter),0,100)}%; background:#57534e;"></div></div></div>
-          </div>
-        `;
+        // BUG-9 & US-3.21: Untested gate OR 3-tier stoplight readout (Good / Okay / Bad)
+        const soilSection = p.tested_today === 1
+          ? `
+            <div class="stoplight-grid">
+              <div class="stoplight-item"><span>N (Leaves)</span>${renderStoplightPill(getStoplightTier("n", p.n))}</div>
+              <div class="stoplight-item"><span>P (Roots)</span>${renderStoplightPill(getStoplightTier("p", p.p))}</div>
+              <div class="stoplight-item"><span>K (Stems)</span>${renderStoplightPill(getStoplightTier("k", p.k))}</div>
+              <div class="stoplight-item"><span>Water</span>${renderStoplightPill(getStoplightTier("water", p.water))}</div>
+              <div class="stoplight-item"><span>Clay Soil</span>${renderStoplightPill(getStoplightTier("clay", p.clay))}</div>
+              <div class="stoplight-item"><span>OM &middot; ${roundOne(p.mulch_depth_inches)}"</span>${renderStoplightPill(getStoplightTier("om", p.organic_matter))}</div>
+            </div>
+          `
+          : `
+            <div class="untested-soil-box">
+              <span><strong>Soil Hidden:</strong> Run Doc's Paw Soil Test in the top corner to check today's N-P-K, Water, and Clay.</span>
+              <button class="help-btn" onclick="PURR_UI.openUnlockModal('soil_test_npk', false)" aria-label="What is N-P-K?">?</button>
+            </div>
+          `;
 
         const bedActions = `
           <div class="btn-row">
-            ${testBtn}
             <button class="act-btn compact" onclick="applyPlotAction('${esc(p.plot_id)}','water')">Water (${calcCost(2,'heavy')}⚡)</button>
             <button class="act-btn compact" onclick="applyPlotAction('${esc(p.plot_id)}','mulch')">Mulch (-1L)</button>
             <button class="act-btn compact" onclick="applyPlotAction('${esc(p.plot_id)}','compost')">Compost (${getItemQty('ITEM_COMPOST')})</button>
@@ -2388,7 +2703,7 @@
           </div>
         `;
 
-        // US-4.5: Two-Column Compact Plant Grid + Auto-Collapsing Inline Detail Card
+        // US-4.5 & US-3.19: Two-Column Compact Plant Grid -> Tapping opens Plant Actions Modal
         const tilesHtml = slots.map((s) => {
           const isTargetSlot = (g.showPulse && g.targetSlotId === s.slot_id);
           if (s.remnant_id) {
@@ -2424,36 +2739,22 @@
           }
 
           const c = H.getPlantById(s.crop_id);
-          const stageObj = PLANT_PACK.growthStages[clamp(s.growth_stage, 0, 5)];
           const days = H.formatGrowthDays(c, s.days_grown);
           const effSoil = getEffectiveSpotSoil(p, s);
           const prev = H.getHarvestPreview(c, s, effSoil);
-          const isSel = (selectedSlotId === s.slot_id);
-          const isCrowdedSlot = (s.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
+          const isSpent = H.isSlotExhausted(c, s);
+          const isCrowdedSlot = (!isSpent && s.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
 
-          const statusChip = prev.canHarvest
+          const statusChip = isSpent
+            ? `<span class="badge amber">Spent · Chop</span>`
+            : prev.canHarvest
             ? `<span class="badge green">Ready!</span>`
             : prev.tier === "COOLDOWN"
             ? `<span class="badge amber">CD ${s.harvest_cooldown_left}d</span>`
             : `<span class="badge neutral">Stg ${s.growth_stage}/5 · ${days.grownDays}d</span>`;
 
-          const expandedBody = isSel ? `
-            <div class="tile-expanded-body" onclick="event.stopPropagation()">
-              <div style="margin-bottom:5px;">
-                <strong>${esc(stageObj.label)}</strong> &middot; Health ${roundInt(s.health_pct)}%
-                ${c.multi_harvest ? ` &middot; Harvests ${s.harvests_this_cycle}/${c.max_harvests_per_cycle}` : ""}
-              </div>
-              <div class="card-sub" style="color:var(--ink); margin-bottom:6px;">${esc(prev.reason)}</div>
-              <div class="btn-row" style="margin-top:0;">
-                <button class="act-btn secondary compact" onclick="PURR_UI.openPlantDetailModal('${esc(s.slot_id)}')">Care &amp; Soil</button>
-                ${prev.canHarvest ? `<button class="act-btn primary compact" onclick="harvestSlot('${esc(s.slot_id)}')">${esc(prev.label)} (${calcCost(1,'scout')}⚡)</button>` : ""}
-                <button class="act-btn warn compact" onclick="chopDropSlot('${esc(s.slot_id)}')">Chop &amp; Drop</button>
-              </div>
-            </div>
-          ` : "";
-
           return `
-            <div class="plant-tile ${cls} ${isSel ? 'selected' : ''}" onclick="selectPlantTile('${esc(s.slot_id)}')">
+            <div class="plant-tile ${isSpent ? 'spent' : cls}" onclick="PURR_UI.openPlantActionsModal('${esc(s.slot_id)}')">
               <div class="tile-top">
                 <span class="sprite-box sm">${UI.getSpriteSvg(c.sprite_key)}</span>
                 <div class="tile-meta">
@@ -2465,25 +2766,36 @@
                 ${statusChip}
                 ${isCrowdedSlot ? `<span class="badge red">Crowded</span>` : ""}
               </div>
-              ${expandedBody}
             </div>
           `;
         }).join("");
 
-        bodyHtml = soilBars + bedActions + `<div class="plant-grid">${tilesHtml}</div>`;
+        bodyHtml = soilSection + bedActions + `<div class="plant-grid">${tilesHtml}</div>`;
       }
+
+      // US-4.11: Top-corner Soil Test pill beside consistent X close button when open
+      const headerRight = isExpanded
+        ? `
+          <div class="plot-head-actions" onclick="event.stopPropagation()">
+            ${p.tested_today === 1
+              ? `<span class="badge green">Tested &#x2713;</span>`
+              : `<button class="act-btn primary compact ${testPulse}" onclick="soilTestPlot('${esc(p.plot_id)}')">Soil Test (${calcCost(1, 'soil')}⚡)</button>`}
+            <button class="icon-close-btn" onclick="togglePlot('${esc(p.plot_id)}')" aria-label="Close Bed">&#x2715;</button>
+          </div>
+        `
+        : `<button class="act-btn secondary compact ${bedPulse}" onclick="event.stopPropagation(); togglePlot('${esc(p.plot_id)}')">Open</button>`;
 
       html += `
         <div class="card">
           <div class="card-head" style="cursor:pointer;" onclick="togglePlot('${esc(p.plot_id)}')">
-            <div>
+            <div style="min-width:0;">
               <h3 class="card-title">${esc(p.name)}</h3>
-              <p class="card-sub">Water ${roundInt(p.water)}% &middot; Clay ${roundInt(p.clay)}% &middot; Mulch ${roundOne(p.mulch_depth_inches)}" &middot; ${p.tested_today ? "Tested ✓" : "Untested"}</p>
+              <p class="card-sub">${collapsedSub}</p>
             </div>
-            <button class="act-btn secondary compact ${bedPulse}">${isExpanded ? "Close" : "Open"}</button>
+            ${headerRight}
           </div>
           ${guildBadges ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;">${guildBadges}</div>` : ""}
-          ${!isExpanded ? `<div class="slot-summary">${summaryPills}</div>` : ""}
+          ${!isExpanded ? `<div class="slot-summary-group"><div class="slot-summary">${primaryPills}</div><div class="slot-summary">${companionPills}</div></div>` : ""}
           ${bodyHtml}
         </div>
       `;
@@ -2501,7 +2813,20 @@
   }
 
   function renderStashTab() {
-    const items = qAll("SELECT * FROM inventory WHERE qty > 0 ORDER BY category ASC, name ASC");
+    const rawItems = qAll("SELECT * FROM inventory WHERE qty > 0 ORDER BY category ASC, name ASC");
+    // US-4.17: Prioritize remedies and snacks at top of Stash
+    const items = rawItems.slice().sort((a, b) => {
+      const rank = (it) => {
+        if (it.item_id === "ITEM_YARROW_TEA" || it.item_id === "ITEM_PLANTAIN_TEA") return 0;
+        const t = JSON.parse(it.tags_json || "{}");
+        if (t.catSnack) return 1;
+        if (it.category === "Amendment") return 2;
+        if (it.category === "Supply") return 3;
+        return 4;
+      };
+      return rank(a) - rank(b) || a.name.localeCompare(b.name);
+    });
+
     let html = `
       <div class="card">
         <div class="card-head">
@@ -2568,18 +2893,20 @@
         <div class="card-head">
           <div>
             <h3 class="card-title">Crew Level ${lvl}</h3>
-            <p class="card-sub">XP ${xp} &middot; 4 Permaculture Skill Buckets</p>
+            <p class="card-sub">XP ${xp} &middot; Spend tree points to unlock +2 Max Energy per skill</p>
           </div>
-          <span class="badge green">Lv ${lvl}</span>
+          <button class="help-btn" onclick="PURR_UI.openUnlockModal('skill_points', false)" aria-label="Skill Points Guide">?</button>
         </div>
       </div>
     `;
 
-    // US-2.1 & US-2.2: 4 Skill Buckets + 3-Tier Mastery Claim Flow
-    html += `<div class="card"><h3 class="card-title">Permaculture Skill Tree</h3>`;
+    // US-2.4 & US-2.5: Per-Cat Bound Skill Trees with Scoped Spendable Points
+    html += `<div class="card"><h3 class="card-title">Per-Cat Permaculture Skill Trees</h3>`;
     for (const b of SPRING.skillBuckets) {
-      const bState = bucketMap[b.bucket_id] || { xp: 0, level: 1 };
+      const bState = bucketMap[b.bucket_id] || { xp: 0, level: 1, points_earned: 0, points_spent: 0 };
+      const availPts = Math.max(0, (bState.points_earned || 0) - (bState.points_spent || 0));
       const bSkills = SPRING.skillCatalog.filter((s) => s.bucket_id === b.bucket_id);
+      const nextLvlXp = SPRING.xpConfig.bucketLevelThresholds[bState.level + 1] || null;
       const skillRows = bSkills.map((sk) => {
         const st = skillMap[sk.skill_id] || { status: "LOCKED", skill_xp: 0 };
         const tone = st.status === "READY_TO_UNLOCK" ? "amber"
@@ -2604,10 +2931,15 @@
       html += `
         <div class="bucket-card">
           <div class="card-head">
-            <strong>${esc(b.name)}</strong>
-            <span class="badge green">Lv ${bState.level} &middot; ${bState.xp} XP</span>
+            <div style="display:flex; align-items:center; gap:7px;">
+              <span class="sprite-box sm">${UI.getSpriteSvg(b.icon)}</span>
+              <div>
+                <strong>${esc(b.name)}</strong>
+                <div class="card-sub">${esc(b.cat_name)}'s Tree &middot; Lv ${bState.level} (${bState.xp}${nextLvlXp ? "/" + nextLvlXp : ""} XP)</div>
+              </div>
+            </div>
+            <span class="badge ${availPts > 0 ? 'amber' : 'neutral'}">${availPts} Pt${availPts === 1 ? "" : "s"}</span>
           </div>
-          <div class="card-sub">${esc(b.principles.join(" · "))}</div>
           ${skillRows}
         </div>
       `;
@@ -2616,6 +2948,7 @@
 
     html += `<div class="card"><h3 class="card-title">The Four-Cat Crew</h3>`;
     for (const c of cats) {
+      const def = SPRING.cats.find((x) => x.cat_id === c.cat_id);
       const tummy = c.cat_id === "CAT_DORA" && getFlag("DORA_TUMMY_UPSET", "0") === "1";
       html += `
         <div style="border-top:1px solid var(--border); padding:8px 0; display:flex; align-items:center; gap:9px;">
@@ -2626,6 +2959,7 @@
             ${c.debuff ? `<span class="badge amber">${esc(c.debuff)} (${c.debuff_turns})</span>` : ""}
             ${tummy ? `<span class="badge red">Tummy (+1⚡)</span>` : ""}
             <div class="card-sub">${esc(c.role_title)} (-1⚡ ${esc(c.domain)})</div>
+            ${def ? `<div class="card-sub">${esc(def.bio)}</div>` : ""}
           </div>
         </div>
       `;
@@ -2637,28 +2971,24 @@
   function renderBottomDock(g) {
     const cats = qAll("SELECT * FROM cats ORDER BY rowid ASC");
     const unlockedCats = cats.filter((c) => c.unlocked === 1);
-    const active = getActiveCat();
     const kCap = getIntFlag("kibble_cap", 0);
     const kUsed = getIntFlag("kibble_used", 0);
     const kRem = Math.max(0, kCap - kUsed);
-    const showTutorial = g.showPulse; // Temporary Year 1 tutorial highlights (US-9.6)
+    const showTutorial = g.showPulse;
 
-    // US-9.6: Smart Kibble vs. Crew Stamina Highlighting
-    // Only highlight Kibble once ALL unlocked cats have spent at least 6 energy.
-    // If active/any cat hits 0 energy while other unlocked cats still have >= 6 energy, highlight those cats instead!
-    const allSpentAtLeast6 = unlockedCats.length > 0 && unlockedCats.every((c) => (c.max_stamina - c.stamina) >= 6);
+    // US-2.5 & US-9.6: Updated smart Kibble threshold to >= 4 energy spent per unlocked cat
+    const allSpentAtLeast4 = unlockedCats.length > 0 && unlockedCats.every((c) => (c.max_stamina - c.stamina) >= 4);
     const anyCatZero = unlockedCats.some((c) => c.stamina <= 0);
     const readyBackupCatIds = new Set(
       (showTutorial && anyCatZero)
-        ? unlockedCats.filter((c) => c.stamina >= 6 && c.cat_id !== activeCatId).map((c) => c.cat_id)
+        ? unlockedCats.filter((c) => c.stamina >= 4 && c.cat_id !== activeCatId).map((c) => c.cat_id)
         : []
     );
-    const optimalKibble = showTutorial && kRem > 0 && allSpentAtLeast6 && readyBackupCatIds.size === 0;
+    const optimalKibble = showTutorial && kRem > 0 && allSpentAtLeast4 && readyBackupCatIds.size === 0;
     const readySkill = !!qOne("SELECT skill_id FROM crew_skills WHERE status = 'READY_TO_UNLOCK' LIMIT 1");
 
     const catButtons = cats.map((c) => {
       const tummy = c.cat_id === "CAT_DORA" && getFlag("DORA_TUMMY_UPSET", "0") === "1";
-      // US-4.4: Bottom HUD Debuff Chips
       let debuffChip = "";
       if (tummy) debuffChip = `<span class="cat-debuff-chip">Tummy</span>`;
       else if (c.debuff) debuffChip = `<span class="cat-debuff-chip amber">Giggles ${c.debuff_turns}</span>`;
@@ -2714,6 +3044,8 @@
     try {
       UI.init({
         APP_VERSION, SCHEMA_VERSION, PLANT_PACK, H, SPRING,
+        ENABLE_PLAYTEST_MODAL, PLAYTEST_EMAIL, PLAYTEST_NOTEBOOK_URL,
+        ROADMAP_WEBSITE_URL, ENABLE_EXTERNAL_TIP_JAR,
         qOne, qAll, getFlag, getIntFlag, setFlag, saveDb,
         openModal, closeModal, getItemQty, getActiveCat, calcCost,
         getEffectiveSpotSoil, collectMorningGardenAlerts,

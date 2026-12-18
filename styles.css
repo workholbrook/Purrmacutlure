@@ -1,11 +1,11 @@
-/* Purr-maculture v6.2.0-b-spring-mvp - Modular Visual-First Stylesheet (US-4.2 to US-4.7, US-6.3, US-9.5, US-9.6) */
+/* Purr-maculture v6.2.0-c-spring-mvp - Modular Visual-First Stylesheet (US-3.21, US-4.2 to US-4.13, US-4.23, US-6.3, US-9.5) */
 :root {
   --bg: #f6f1e7;
   --bg-accent: #efe7d8;
   --card: #fffdf8;
   --border: #ddd2be;
   --ink: #2b241d;
-  --muted: #6c6155;
+  --muted: #5c5247;
   --forest: #245735;
   --forest-soft: #e6f4ea;
   --amber: #b45309;
@@ -42,7 +42,7 @@ body[data-weather="FROST_RISK"] { --bg: #edf3f8; --bg-accent: #dfeaf4; }
 body[data-weather="CLOUDY_MIST"] { --bg: #eef1ef; --bg-accent: #e1e7e3; }
 body[data-weather="MILD_SUN"] { --bg: #f6f2e6; --bg-accent: #ece5d3; }
 body[data-weather="WINDY_DRY"] { --bg: #f4efe2; --bg-accent: #e9e0cb; }
-body[data-weather="HEATWAVE_85F"] { --bg: #fbf0e1; --bg-accent: #f4dfC2; }
+body[data-weather="HEATWAVE_85F"] { --bg: #fbf0e1; --bg-accent: #f4dfc2; }
 
 #weather-overlay {
   position: fixed;
@@ -91,28 +91,32 @@ body:not(.weather-fx-off)[data-weather="FROST_RISK"] #weather-overlay {
   to { background-position: 260px 24px; }
 }
 
-/* Top HUD */
+/* US-4.13: Strictly Single-Line Top HUD Bar on Mobile */
 .top-hud {
   position: sticky; top: 0; z-index: 400;
   background: #223829; color: #f6f1e7;
-  padding: 7px 10px;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 6px 8px;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
+.top-hud::-webkit-scrollbar { display: none; }
 .hud-pill {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.24);
   color: #fffdf8;
   border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 12px; font-weight: 700;
-  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 7px;
+  font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 3px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .hud-pill.btn { cursor: pointer; background: rgba(255, 255, 255, 0.22); }
 .hud-pill.btn:active { transform: scale(0.97); }
 .hud-pill.frost { background: #1e40af; border-color: #93c5fd; cursor: pointer; }
-.hud-spacer { flex: 1; }
+.hud-spacer { flex: 1; min-width: 2px; }
 
 .main-wrap { max-width: 720px; margin: 0 auto; padding: 10px 11px 22px; position: relative; z-index: 100; }
 
@@ -142,6 +146,23 @@ body:not(.weather-fx-off)[data-weather="FROST_RISK"] #weather-overlay {
 .card-title { font-size: 15px; font-weight: 800; margin: 0; }
 .card-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
 
+/* US-4.11: Plot Header Controls (Top-Right Soil Test + Consistent X Close) */
+.plot-head-actions {
+  display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+}
+.icon-close-btn {
+  border: 1.5px solid var(--border);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  width: 30px; height: 30px;
+  font-size: 15px; font-weight: 800;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.icon-close-btn:active { transform: scale(0.95); }
+
 /* Help ? Trigger (US-1.3) */
 .help-btn {
   width: 24px; height: 24px; border-radius: 999px;
@@ -167,7 +188,7 @@ body:not(.weather-fx-off)[data-weather="FROST_RISK"] #weather-overlay {
 
 /* Action Buttons */
 .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-button.act-btn {
+button.act-btn, a.act-btn {
   border: 1px solid var(--border);
   background: #f5efe2;
   color: var(--ink);
@@ -176,14 +197,49 @@ button.act-btn {
   font-size: 12.5px; font-weight: 700;
   cursor: pointer;
   min-height: 36px;
+  text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
 }
-button.act-btn.primary { background: var(--forest); color: #fff; border-color: #194126; }
-button.act-btn.warn { background: var(--terra); color: #fff; border-color: #7c2d12; }
-button.act-btn.secondary { background: #fff; color: var(--ink); }
-button.act-btn.compact { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+button.act-btn.primary, a.act-btn.primary { background: var(--forest); color: #fff; border-color: #194126; }
+button.act-btn.warn, a.act-btn.warn { background: var(--terra); color: #fff; border-color: #7c2d12; }
+button.act-btn.danger, a.act-btn.danger { background: var(--danger); color: #fff; border-color: #7f1d1d; }
+button.act-btn.secondary, a.act-btn.secondary { background: #fff; color: var(--ink); }
+button.act-btn.compact, a.act-btn.compact { min-height: 30px; padding: 4px 9px; font-size: 12px; }
 button.act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-button.act-btn:active:not(:disabled) { transform: scale(0.98); }
+button.act-btn:active:not(:disabled), a.act-btn:active { transform: scale(0.98); }
+
+/* US-4.23: High-Contrast Decision Modal Choices */
+button.decision-choice-btn {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 2px solid #8c7b65;
+  background: #ffffff;
+  color: #1d1712;
+  box-shadow: 0 2px 6px rgba(43, 36, 29, 0.08);
+  cursor: pointer;
+}
+button.decision-choice-btn:active {
+  transform: scale(0.99);
+  background: #f4efe4;
+  border-color: var(--forest);
+}
+.decision-choice-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #19140f;
+}
+.decision-choice-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #463c32;
+  line-height: 1.35;
+}
 
 /* US-9.5 & US-9.6: Animated Repeating Highlight for Next Step */
 @keyframes pulse-ring {
@@ -197,7 +253,60 @@ button.act-btn:active:not(:disabled) { transform: scale(0.98); }
   animation: pulse-ring 1.6s ease-out infinite;
 }
 
-/* Soil Bars (Clean Single-Line Metrics) */
+/* US-3.21: 3-Tier Stoplight Soil Display Grid (Good / Okay / Bad) */
+.stoplight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.stoplight-item {
+  background: #faf6ed;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.stoplight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.stoplight-pill.good { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.stoplight-pill.okay { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.stoplight-pill.bad { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.stoplight-dot {
+  width: 8px; height: 8px; border-radius: 999px; display: inline-block;
+}
+.stoplight-pill.good .stoplight-dot { background: #16a34a; }
+.stoplight-pill.okay .stoplight-dot { background: #d97706; }
+.stoplight-pill.bad .stoplight-dot { background: #dc2626; }
+
+.untested-soil-box {
+  margin-top: 8px;
+  background: #f5f0e4;
+  border: 1.5px dashed #bcae94;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-size: 12px;
+  color: #4b4238;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Soil Bars (Year 2+ Per-Plant Detail Modal) */
 .soil-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; margin-top: 8px; }
 .soil-metric { font-size: 11px; }
 .soil-label {
@@ -207,8 +316,9 @@ button.act-btn:active:not(:disabled) { transform: scale(0.98); }
 .bar-track { height: 7px; background: #e8e0d0; border-radius: 999px; overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s; }
 
-/* US-3.6: Color-Coded Primary vs Companion Slot Pills */
-.slot-summary { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+/* US-3.6 & US-4.9: Color-Coded Primary vs Companion Slot Pills (Locked 2-Row Groupings) */
+.slot-summary-group { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; }
+.slot-summary { display: flex; flex-wrap: wrap; gap: 5px; }
 .slot-pill {
   font-size: 11px; font-weight: 700;
   padding: 3px 7px; border-radius: 8px;
@@ -218,9 +328,10 @@ button.act-btn:active:not(:disabled) { transform: scale(0.98); }
 .slot-pill.primary { background: var(--forest-soft); color: #174926; border-color: #6cb481; }
 .slot-pill.companion { background: var(--amber-soft); color: #8a4b08; border-color: #e9a949; }
 .slot-pill.remnant { background: #f3ece1; color: #7c2d12; border-style: dashed; border-color: #c27853; }
+.slot-pill.spent { background: #efeae0; color: #6b5e4f; border-color: #cbbda6; }
 .slot-pill.empty { opacity: 0.78; }
 
-/* US-4.5: Compact Two-Column Plant Grid + Auto-Reflowing Expanded Plant Card */
+/* US-4.5: Compact Two-Column Plant Grid */
 .plant-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -241,20 +352,14 @@ button.act-btn:active:not(:disabled) { transform: scale(0.98); }
 .plant-tile.primary { background: #f3faf5; border-color: #7cc08e; }
 .plant-tile.companion { background: #fffaf0; border-color: #ebb45b; }
 .plant-tile.remnant { background: #fdf5ee; border-color: #d69672; border-style: dashed; }
-.plant-tile.selected { grid-column: 1 / -1; border-width: 2px; box-shadow: 0 3px 12px rgba(36, 87, 53, 0.12); }
+.plant-tile.spent { background: #f4f1ea; border-color: #c5b8a4; }
+.plant-tile:active { transform: scale(0.99); }
 
 .tile-top { display: flex; align-items: center; gap: 7px; }
 .tile-meta { min-width: 0; flex: 1; }
 .tile-name { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-
-.tile-expanded-body {
-  border-top: 1px solid rgba(0, 0, 0, 0.08);
-  padding-top: 7px;
-  margin-top: 2px;
-  font-size: 12px;
-}
 
 /* Banners */
 .tip-banner {
@@ -269,6 +374,23 @@ button.act-btn:active:not(:disabled) { transform: scale(0.98); }
 .danger-banner {
   background: #fee2e2; border: 1px solid #ef4444; color: #991b1b;
   border-radius: 11px; padding: 8px 10px; font-size: 12px; margin-bottom: 9px;
+}
+
+/* US-1.8 & US-10.2: Unlock Modal & Playtest Step Boxes */
+.unlock-card-box {
+  background: #faf6ee;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 10px 11px;
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+.playtest-step-box {
+  background: #f8f5ec;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 11px;
+  margin-bottom: 9px;
 }
 
 /* Bottom Thumb-Zone Dock */
@@ -357,7 +479,7 @@ button.act-btn:active:not(:disabled) { transform: scale(0.98); }
 }
 .modal-header h3 { margin: 0; font-size: 15.5px; font-weight: 800; }
 .modal-close {
-  border: 1px solid var(--border); background: #fff; border-radius: 8px;
+  border: 1.5px solid var(--border); background: #fff; border-radius: 8px;
   width: 32px; height: 32px; font-size: 16px; font-weight: 800; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
 }
@@ -365,7 +487,7 @@ button.act-btn:active:not(:disabled) { transform: scale(0.98); }
 
 /* US-4.7 & BUG-1: Compact, Capped Toast Stack Strictly Above Modals (z-index: 3000) */
 #toast-layer {
-  position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 50px; left: 50%; transform: translateX(-50%);
   z-index: 3000; width: calc(100% - 22px); max-width: 520px;
   pointer-events: none;
   display: flex; flex-direction: column; gap: 5px;

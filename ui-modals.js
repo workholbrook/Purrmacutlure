@@ -1,4 +1,4 @@
-// Purr-maculture v6.2.0-b-spring-mvp - Modular Visual Sprites, Modals, Guides, Plant Library & Daily Rhythm
+// Purr-maculture v6.2.0-c-spring-mvp - Modular Visual Sprites, Modals, Unlock Guides, Plant Actions, Plant Library & Playtest Feedback
 // Zero em dashes, plain-language first, visual-first compact layouts
 (function () {
   "use strict";
@@ -15,25 +15,66 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  // --- Rich Visual SVG Sprite & Scene Registry (data-sprite-key hooks preserved) ---
+  // --- Rich Visual SVG Sprite & Scene Registry (BUG-7 canonical coats + data-sprite-key hooks preserved) ---
   function getSpriteSvg(key) {
     const k = key || "crop_empty";
-    const catColors = {
-      cat_hope: { body: "#d97706", ear: "#1f2937", patch: "#fff7ed" },
-      cat_dora: { body: "#2f3640", ear: "#1e242b", patch: "#ffffff" },
-      cat_treegle: { body: "#ea580c", ear: "#c2410c", patch: "#fff7ed" },
-      cat_doc: { body: "#78552b", ear: "#5c3d1e", patch: "#e7d7c1" }
-    };
-    if (catColors[k]) {
-      const c = catColors[k];
-      return `<svg viewBox="0 0 36 36" data-sprite-key="${esc(k)}">
-        <polygon points="6,15 10,4 16,11" fill="${c.ear}"/>
-        <polygon points="30,15 26,4 20,11" fill="${c.ear}"/>
-        <circle cx="18" cy="20" r="11" fill="${c.body}"/>
-        <ellipse cx="18" cy="24" rx="5.5" ry="4" fill="${c.patch}" opacity="0.9"/>
-        <circle cx="14" cy="18.5" r="1.7" fill="#fff"/><circle cx="22" cy="18.5" r="1.7" fill="#fff"/>
-        <circle cx="14.2" cy="18.5" r="0.8" fill="#1f2937"/><circle cx="22.2" cy="18.5" r="0.8" fill="#1f2937"/>
-        <polygon points="18,22.5 16.3,20.7 19.7,20.7" fill="#f472b6"/>
+
+    // BUG-7: Canonical cat coats (Hope black-and-white tuxedo, Dora small tabby w/ alert ears,
+    // Treegle grey-and-white tuxedo, Doc brown mackerel tabby)
+    if (k === "cat_hope") {
+      return `<svg viewBox="0 0 36 36" data-sprite-key="cat_hope">
+        <polygon points="6,15 10,4 16,11" fill="#18181b"/>
+        <polygon points="30,15 26,4 20,11" fill="#18181b"/>
+        <polygon points="8.5,13 10.6,6.8 14,11" fill="#f9a8d4" opacity="0.6"/>
+        <polygon points="27.5,13 25.4,6.8 22,11" fill="#f9a8d4" opacity="0.6"/>
+        <circle cx="18" cy="20" r="11" fill="#1f2937"/>
+        <path d="M18 19 L11 27 A11 11 0 0 0 25 27 Z" fill="#ffffff"/>
+        <ellipse cx="18" cy="24.5" rx="5.5" ry="4" fill="#ffffff"/>
+        <circle cx="14" cy="18.2" r="1.8" fill="#fef08a"/><circle cx="22" cy="18.2" r="1.8" fill="#fef08a"/>
+        <circle cx="14.2" cy="18.2" r="0.9" fill="#111827"/><circle cx="22.2" cy="18.2" r="0.9" fill="#111827"/>
+        <polygon points="18,22.8 16.4,21 19.6,21" fill="#f472b6"/>
+      </svg>`;
+    }
+    if (k === "cat_dora") {
+      return `<svg viewBox="0 0 36 36" data-sprite-key="cat_dora">
+        <polygon points="6,15 9,2 16,11" fill="#92400e"/>
+        <polygon points="30,15 27,2 20,11" fill="#92400e"/>
+        <polygon points="8.5,13 10,5.5 14,11" fill="#fde68a" opacity="0.7"/>
+        <polygon points="27.5,13 26,5.5 22,11" fill="#fde68a" opacity="0.7"/>
+        <circle cx="18" cy="20.5" r="10.4" fill="#b45309"/>
+        <path d="M15 11.5 L16 15 M18 11 L18 15.5 M21 11.5 L20 15" stroke="#451a03" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M9 19 L12 19.5 M27 19 L24 19.5" stroke="#451a03" stroke-width="1.2" stroke-linecap="round"/>
+        <ellipse cx="18" cy="24.5" rx="5.2" ry="3.7" fill="#fef3c7"/>
+        <circle cx="14.2" cy="18.8" r="1.9" fill="#86efac"/><circle cx="21.8" cy="18.8" r="1.9" fill="#86efac"/>
+        <circle cx="14.4" cy="18.8" r="0.95" fill="#1f2937"/><circle cx="22" cy="18.8" r="0.95" fill="#1f2937"/>
+        <polygon points="18,23 16.5,21.2 19.5,21.2" fill="#f472b6"/>
+      </svg>`;
+    }
+    if (k === "cat_treegle") {
+      return `<svg viewBox="0 0 36 36" data-sprite-key="cat_treegle">
+        <polygon points="6,15 10,4 16,11" fill="#475569"/>
+        <polygon points="30,15 26,4 20,11" fill="#475569"/>
+        <polygon points="8.5,13 10.6,6.8 14,11" fill="#e2e8f0" opacity="0.65"/>
+        <polygon points="27.5,13 25.4,6.8 22,11" fill="#e2e8f0" opacity="0.65"/>
+        <circle cx="18" cy="20" r="11" fill="#64748b"/>
+        <path d="M18 18.5 L11.5 27.5 A11 11 0 0 0 24.5 27.5 Z" fill="#f8fafc"/>
+        <ellipse cx="18" cy="24.5" rx="5.8" ry="4" fill="#f8fafc"/>
+        <circle cx="14" cy="18.3" r="1.8" fill="#fde68a"/><circle cx="22" cy="18.3" r="1.8" fill="#fde68a"/>
+        <circle cx="14.2" cy="18.3" r="0.9" fill="#1e293b"/><circle cx="22.2" cy="18.3" r="0.9" fill="#1e293b"/>
+        <polygon points="18,22.8 16.4,21 19.6,21" fill="#f472b6"/>
+      </svg>`;
+    }
+    if (k === "cat_doc") {
+      return `<svg viewBox="0 0 36 36" data-sprite-key="cat_doc">
+        <polygon points="6,15 10,4 16,11" fill="#5c3d1e"/>
+        <polygon points="30,15 26,4 20,11" fill="#5c3d1e"/>
+        <circle cx="18" cy="20" r="11" fill="#78552b"/>
+        <path d="M14.5 10.8 L15.5 15 M18 10.2 L18 15.2 M21.5 10.8 L20.5 15" stroke="#3b2310" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M8.5 19 L12 19.5 M8.8 22 L12 21.8 M27.5 19 L24 19.5 M27.2 22 L24 21.8" stroke="#3b2310" stroke-width="1.2" stroke-linecap="round"/>
+        <ellipse cx="18" cy="24.5" rx="5.5" ry="3.8" fill="#e7d7c1"/>
+        <circle cx="14" cy="18.5" r="1.8" fill="#bef264"/><circle cx="22" cy="18.5" r="1.8" fill="#bef264"/>
+        <circle cx="14.2" cy="18.5" r="0.9" fill="#1f2937"/><circle cx="22.2" cy="18.5" r="0.9" fill="#1f2937"/>
+        <polygon points="18,22.6 16.4,20.9 19.6,20.9" fill="#b45309"/>
       </svg>`;
     }
 
@@ -131,8 +172,8 @@
         <circle cx="62" cy="18" r="10" fill="#fde68a"/>
         <circle cx="66" cy="15" r="8" fill="#1b263b"/>
         <circle cx="22" cy="16" r="1.5" fill="#fef3c7"/><circle cx="38" cy="12" r="1.5" fill="#fef3c7"/>
-        <ellipse cx="40" cy="60" rx="28" ry="12" fill="#d97706"/>
-        <circle cx="28" cy="54" r="9" fill="#ea580c"/><circle cx="50" cy="55" r="8" fill="#374151"/>
+        <ellipse cx="40" cy="60" rx="28" ry="12" fill="#64748b"/>
+        <circle cx="28" cy="54" r="9" fill="#1f2937"/><circle cx="50" cy="55" r="8" fill="#b45309"/>
         <text x="48" y="38" fill="#fde68a" font-size="12" font-weight="800">Zzz</text>
       </svg>`;
     }
@@ -148,7 +189,7 @@
       <circle cx="60" cy="20" r="11" fill="#fde047"/>
       <rect x="8" y="54" width="64" height="18" rx="4" fill="#15803d"/>
       <path d="M22 54 C22 38, 34 38, 34 54 M44 54 C44 34, 58 34, 58 54" stroke="#86efac" stroke-width="4" fill="none"/>
-      <circle cx="24" cy="48" r="8" fill="#d97706"/>
+      <circle cx="24" cy="48" r="8" fill="#1f2937"/>
     </svg>`;
   }
 
@@ -210,6 +251,34 @@
     ctx.saveDb();
   }
 
+  // --- US-1.8: Just-in-Time Short Unlock Modal (Zero Scroll, Plain English, Zero Formulas) ---
+  function openUnlockModal(unlockId, markFirstTime = true) {
+    const u = ctx.SPRING.unlockModals && ctx.SPRING.unlockModals[unlockId];
+    if (!u) return false;
+    const flagKey = "seen_unlock_" + unlockId;
+    if (markFirstTime && ctx.getFlag(flagKey, "0") === "1") return false;
+    ctx.setFlag(flagKey, "1");
+    ctx.saveDb();
+
+    ctx.openModal(u.title, `
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+        <span class="sprite-box lg">${getSpriteSvg(u.icon)}</span>
+        <div>
+          <span class="badge amber">${esc(u.badge || "Unlocked")}</span>
+          <div style="font-weight:800; font-size:14px; margin-top:2px;">${esc(u.title)}</div>
+        </div>
+      </div>
+      <div class="unlock-card-box">
+        <strong>How It Works:</strong> ${esc(u.how_it_works)}
+      </div>
+      <div class="tip-banner" style="display:block; margin-bottom:10px;">
+        <strong>What To Do Next:</strong> ${esc(u.what_to_do_next)}
+      </div>
+      <button class="act-btn primary" style="width:100%;" onclick="closeModal()">Got It</button>
+    `);
+    return true;
+  }
+
   // --- US-1.2 & US-1.3: First-Activation & On-Demand Field Guides ---
   function openFieldGuide(guideId, markFirstTime = false) {
     const g = ctx.SPRING.fieldGuides[guideId];
@@ -251,7 +320,7 @@
     `);
   }
 
-  // --- US-7.1: Clickable Multi-Region Plant Library Modal ---
+  // --- US-7.1: Clickable Multi-Region Plant Library Modal (Fixed planting_windows + US-4.16 verbs) ---
   function openPlantLibrary(regionId = libRegionId, filter = libFilter) {
     libRegionId = regionId || "midwest-6a";
     libFilter = filter || "ALL";
@@ -308,7 +377,8 @@
           </div>
         `;
       }
-      const winText = (c.plantingWindows || []).map((w) => `${w.season} D${w.startDay}-${w.endDay}`).join(", ") || "Seasonal Forage";
+      const winText = (c.planting_windows || []).map((w) => `${w.season} D${w.startDay}-${w.endDay}`).join(", ") || "Seasonal Forage";
+      const verbs = ctx.H.getHarvestLabels(c);
       return `
         <div class="seed-option ideal">
           <div class="card-head">
@@ -316,7 +386,7 @@
               <span class="sprite-box">${getSpriteSvg(c.sprite_key)}</span>
               <div>
                 <strong>${esc(c.name)}</strong> <span class="badge ${typeTone}">${typeLabel}</span>
-                <div class="card-sub">${esc(c.role)} &middot; Window: ${esc(winText)}</div>
+                <div class="card-sub">${esc(verbs.primaryVerb)} ${c.game_culinary_day}d &middot; ${esc(verbs.seedVerb)} ${c.game_botanical_day}d &middot; ${esc(winText)}</div>
               </div>
             </div>
           </div>
@@ -332,7 +402,93 @@
     `);
   }
 
-  // --- US-3.1: Per-Plant Detail Modal with Inherited + Localized Nutrients ---
+  // --- US-3.19: Compact Plant Actions Modal (Harvest, Chop & Drop, Rip Out + Year 2+ Per-Plant Care Gate) ---
+  function openPlantActionsModal(slotId, confirmMode = "") {
+    const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
+    if (!slot || slot.crop_id === "CROP_EMPTY" || slot.crop_id === "CROP_WEEDY") return;
+    const plot = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [slot.plot_id]);
+    const c = ctx.H.getPlantById(slot.crop_id);
+    if (!plot || !c) return;
+
+    const eff = ctx.getEffectiveSpotSoil(plot, slot);
+    const stageObj = ctx.PLANT_PACK.growthStages[ctx.clamp(slot.growth_stage, 0, 5)];
+    const days = ctx.H.formatGrowthDays(c, slot.days_grown);
+    const prev = ctx.H.getHarvestPreview(c, slot, eff);
+    const verbs = ctx.H.getHarvestLabels(c);
+    const isSpent = ctx.H.isSlotExhausted(c, slot);
+    const year = ctx.getIntFlag("year", 1);
+
+    const activeBedIds = ctx.qAll("SELECT crop_id, harvests_this_cycle FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')", [plot.plot_id])
+      .filter((r) => !ctx.H.isSlotExhausted(ctx.H.getPlantById(r.crop_id), r))
+      .map((r) => r.crop_id);
+    const guild = ctx.H.evaluatePlotGuild(activeBedIds);
+    const crowded = (slot.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
+
+    const guildHtml = [
+      isSpent ? `<span class="badge neutral">Spent Cycle</span>` : "",
+      ...guild.synergies.map((g) => `<span class="badge green">+ ${esc(g.label)}</span>`),
+      ...guild.antagonisms.map((g) => `<span class="badge red">! ${esc(g.label)}</span>`),
+      crowded ? `<span class="badge red">Crowded Spot</span>` : ""
+    ].filter(Boolean).join(" ");
+
+    const needsEarlyChopConfirm = !isSpent && !(c.item_tags && c.item_tags.coverCrop) && (slot.harvests_this_cycle || 0) === 0;
+    const harvCost = ctx.calcCost(1, "scout");
+    const cutCost = ctx.calcCost(1, "heavy");
+
+    let confirmBanner = "";
+    if (confirmMode === "chop") {
+      confirmBanner = `
+        <div class="warn-banner">
+          <strong>Cut Early?</strong> ${esc(c.label)} has not been harvested yet. Chop &amp; Drop still turns its stems into leaf mulch and feeds the soil.
+          <div class="btn-row">
+            <button class="act-btn warn compact" onclick="chopDropSlot('${esc(slotId)}'); closeModal();">Yes, Chop &amp; Drop (${cutCost}⚡)</button>
+            <button class="act-btn secondary compact" onclick="PURR_UI.openPlantActionsModal('${esc(slotId)}')">Cancel</button>
+          </div>
+        </div>
+      `;
+    } else if (confirmMode === "rip") {
+      confirmBanner = `
+        <div class="danger-banner">
+          <strong>Rip Out Roots?</strong> Pulling roots disturbs living soil, packs clay slightly tighter, and skips free root mulch. Chop &amp; Drop is healthier for the bed!
+          <div class="btn-row">
+            <button class="act-btn danger compact" onclick="ripOutSlot('${esc(slotId)}'); closeModal();">Rip Out Anyway (${cutCost}⚡)</button>
+            <button class="act-btn secondary compact" onclick="PURR_UI.openPlantActionsModal('${esc(slotId)}')">Cancel</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const chopOnClick = needsEarlyChopConfirm
+      ? `PURR_UI.openPlantActionsModal('${esc(slotId)}','chop')`
+      : `chopDropSlot('${esc(slotId)}'); closeModal();`;
+
+    ctx.openModal(c.name, `
+      <div class="card-head" style="margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <span class="sprite-box lg">${getSpriteSvg(c.sprite_key)}</span>
+          <div>
+            <strong>${esc(stageObj.label)} (Stage ${slot.growth_stage}/5)</strong>
+            <div class="card-sub">Grown ${days.grownDays}d &middot; ${esc(verbs.primaryVerb)} ${c.game_culinary_day}d &middot; ${esc(verbs.seedVerb)} ${c.game_botanical_day}d</div>
+          </div>
+        </div>
+        <button class="help-btn" onclick="PURR_UI.openFieldGuide('plot_detail', false)" aria-label="Plant Guide">?</button>
+      </div>
+      ${guildHtml ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">${guildHtml}</div>` : ""}
+      <div class="${isSpent ? 'warn-banner' : 'tip-banner'}" style="display:block; margin-bottom:9px;">
+        <strong>Status:</strong> ${esc(prev.reason)}
+        ${c.multi_harvest && !isSpent ? ` &middot; Harvests ${slot.harvests_this_cycle}/${c.max_harvests_per_cycle}` : ""}
+      </div>
+      ${confirmBanner}
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        ${prev.canHarvest ? `<button class="act-btn primary" onclick="harvestSlot('${esc(slotId)}'); closeModal();">${esc(prev.label)} (${harvCost}⚡)</button>` : ""}
+        <button class="act-btn ${isSpent ? 'primary' : 'warn'}" onclick="${chopOnClick}">Chop &amp; Drop (${cutCost}⚡) - Feeds Soil &amp; Mulch</button>
+        <button class="act-btn secondary" onclick="PURR_UI.openPlantActionsModal('${esc(slotId)}','rip')">Rip Out Roots (${cutCost}⚡)</button>
+        ${year >= 2 ? `<button class="act-btn secondary" onclick="PURR_UI.openPlantDetailModal('${esc(slotId)}')">Year 2+ Per-Plant Care</button>` : ""}
+      </div>
+    `);
+  }
+
+  // --- US-3.1 (Year 2+): Per-Plant Detail Modal with Localized Nutrients ---
   function openPlantDetailModal(slotId) {
     const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     if (!slot || slot.crop_id === "CROP_EMPTY" || slot.crop_id === "CROP_WEEDY") return;
@@ -344,17 +500,8 @@
     const stageObj = ctx.PLANT_PACK.growthStages[ctx.clamp(slot.growth_stage, 0, 5)];
     const days = ctx.H.formatGrowthDays(c, slot.days_grown);
     const prev = ctx.H.getHarvestPreview(c, slot, eff);
-
-    const bedCropIds = ctx.qAll("SELECT crop_id FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')", [plot.plot_id]).map((r) => r.crop_id);
-    const guild = ctx.H.evaluatePlotGuild(bedCropIds);
-    const crowded = (slot.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
-
+    const verbs = ctx.H.getHarvestLabels(c);
     const fmtDelta = (v) => v > 0 ? ` (+${v})` : v < 0 ? ` (${v})` : "";
-    const guildHtml = [
-      ...guild.synergies.map((g) => `<span class="badge green">+ ${esc(g.label)}</span>`),
-      ...guild.antagonisms.map((g) => `<span class="badge red">! ${esc(g.label)}</span>`),
-      crowded ? `<span class="badge red">Crowded Spot</span>` : ""
-    ].filter(Boolean).join(" ");
 
     const bar = (lbl, val, mod, col, suffix = "") => `
       <div class="soil-metric">
@@ -363,21 +510,15 @@
       </div>
     `;
 
-    ctx.openModal(`${c.name} Care`, `
+    ctx.openModal(`${c.name} Root Care`, `
       <div class="card-head" style="margin-bottom:8px;">
         <div style="display:flex; align-items:center; gap:9px;">
           <span class="sprite-box lg">${getSpriteSvg(c.sprite_key)}</span>
           <div>
             <strong>${esc(stageObj.label)} (Stage ${slot.growth_stage}/5)</strong>
-            <div class="card-sub">Grown ${days.grownDays}d &middot; Health ${ctx.roundInt(slot.health_pct)}% &middot; Eat: ${c.game_culinary_day}d &middot; Seeds: ${c.game_botanical_day}d</div>
+            <div class="card-sub">Grown ${days.grownDays}d &middot; ${esc(verbs.primaryVerb)}: ${c.game_culinary_day}d &middot; ${esc(verbs.seedVerb)}: ${c.game_botanical_day}d</div>
           </div>
         </div>
-        <button class="help-btn" onclick="PURR_UI.openFieldGuide('plot_detail', false)" aria-label="Plant Care Guide">?</button>
-      </div>
-      ${guildHtml ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">${guildHtml}</div>` : ""}
-      <div class="tip-banner" style="display:block; margin-bottom:8px;">
-        <strong>Status:</strong> ${esc(prev.reason)}
-        ${c.multi_harvest ? ` &middot; Harvests ${slot.harvests_this_cycle}/${c.max_harvests_per_cycle}` : ""}
       </div>
       <div class="soil-grid">
         ${bar("N (Leaves)", eff.n, ctx.roundInt(slot.spot_n_mod || 0), "#16a34a")}
@@ -409,10 +550,13 @@
       : "";
     ctx.setFlag("guide_seen_weed_sort", "1");
 
+    const remPlant = rem.crop_id ? ctx.H.getPlantById(rem.crop_id) : null;
+    const remSprite = remPlant ? remPlant.sprite_key : "crop_creeping_charlie";
+
     ctx.openModal("Weed & Sort", `
       ${firstGuideNote}
       <div style="display:flex; align-items:center; gap:9px; margin-bottom:8px;">
-        <span class="sprite-box lg">${getSpriteSvg(rem.crop_id ? (ctx.H.getPlantById(rem.crop_id)?.sprite_key || "crop_clover") : "crop_creeping_charlie")}</span>
+        <span class="sprite-box lg">${getSpriteSvg(remSprite)}</span>
         <div>
           <span class="badge ${rem.kind === 'INVASIVE_WEED' ? 'red' : rem.kind === 'COVER_CROP' ? 'green' : 'amber'}">${esc(rem.badge)}</span>
           <div style="font-weight:800; font-size:14.5px; margin-top:2px;">${esc(rem.name)}</div>
@@ -428,7 +572,7 @@
     `);
   }
 
-  // --- BUG-1 + US-3.2 + US-3.4 + US-3.9 + Companion Crowding Warning: Seed Picker ---
+  // --- BUG-1 + US-3.2 + US-3.4 + US-4.16 + Companion Crowding Warning: Seed Picker ---
   function openSeedPicker(slotId) {
     const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     if (!slot) return;
@@ -439,9 +583,10 @@
     const day = ctx.getIntFlag("day", 1);
 
     const existingCropIds = ctx.qAll(
-      "SELECT crop_id FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')",
+      "SELECT crop_id, harvests_this_cycle FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')",
       [slot.plot_id]
-    ).map((r) => r.crop_id);
+    ).filter((r) => !ctx.H.isSlotExhausted(ctx.H.getPlantById(r.crop_id), r)).map((r) => r.crop_id);
+
     const unlockedIds = new Set(ctx.qAll("SELECT crop_id FROM discovered_plants").map((r) => r.crop_id));
 
     const candidates = ctx.PLANT_PACK.crops
@@ -477,6 +622,7 @@
       for (const item of candidates) {
         const c = item.plant;
         const qty = ctx.getItemQty(c.seed_item_id);
+        const verbs = ctx.H.getHarvestLabels(c);
         const winCls = item.window.state === "IDEAL" ? "green" : item.window.state === "BEFORE" ? "blue" : "amber";
         const cardCls = item.overcrowding ? "crowded" : (item.window.state === "IDEAL" && item.score >= 100) ? "ideal" : item.score < 60 ? "low-eff" : "";
 
@@ -498,7 +644,7 @@
                 <span class="sprite-box">${getSpriteSvg(c.sprite_key)}</span>
                 <div style="min-width:0;">
                   <strong>${esc(c.label)}</strong> <span class="badge neutral">x${qty}</span>
-                  <div class="card-sub">Eat ${c.game_culinary_day}d &middot; Seeds ${c.game_botanical_day}d</div>
+                  <div class="card-sub">${esc(verbs.primaryVerb)} ${c.game_culinary_day}d &middot; ${esc(verbs.seedVerb)} ${c.game_botanical_day}d</div>
                 </div>
               </div>
               <button class="act-btn ${item.overcrowding ? 'warn' : 'primary'} compact" onclick="plantSeedInSlot('${esc(slotId)}','${esc(c.crop_id)}')">Plant (${plantCost}⚡)</button>
@@ -604,19 +750,113 @@
     `, false);
   }
 
-  // --- US-1.3 & US-4.2: Log Book with Activity Log & Field Guides Tabs ---
+  // --- US-10.2: Day 14 End-of-Spring Playtest Telemetry Download & Feedback Modal ---
+  function openDay14PlaytestModal() {
+    const email = ctx.PLAYTEST_EMAIL || "work.holbrook@gmail.com";
+    const nbUrl = ctx.PLAYTEST_NOTEBOOK_URL || "";
+    const subject = encodeURIComponent(`Purrmaculture ${ctx.APP_VERSION} Spring Playtest Telemetry`);
+    const body = encodeURIComponent(
+      "Hi!\n\nI just finished the 14-day Spring Season 1 playtest of Purrmaculture (" + ctx.APP_VERSION + ").\n" +
+      "Reminder: Please attach the downloaded .json telemetry file from your Downloads folder before sending!\n\n" +
+      "Quick Feedback:\n" +
+      "1. Where did you pause or feel confused?\n\n" +
+      "2. What felt most fun or satisfying?\n\n" +
+      "3. Any bugs or layout issues (Phone/Desktop)?\n"
+    );
+    const mailtoHref = `mailto:${email}?subject=${subject}&body=${body}`;
+
+    ctx.openModal("Spring Season 1 Complete!", `
+      <div class="scene-banner">
+        <div class="scene-art">${getSceneSvg("intro_yard")}</div>
+        <div>
+          <span class="badge amber" style="margin-bottom:4px;">14-Day Spring Playtest</span>
+          <div style="font-size:15px; font-weight:800;">Thank you for playing Purrmaculture!</div>
+        </div>
+      </div>
+      <p style="font-size:12.5px; margin:0 0 10px;">
+        Your Spring run helps us polish Season 1 for our upcoming public itch.io release. Send your run data in two quick taps:
+      </p>
+      <div class="playtest-step-box">
+        <div style="font-weight:800; font-size:13px; margin-bottom:4px;">Step 1: Download Your Telemetry File</div>
+        <div class="card-sub" style="margin-bottom:7px;">Saves your Spring run file (<code>.json</code>) straight to your Downloads folder.</div>
+        <button class="act-btn primary" style="width:100%;" onclick="exportTelemetry(true)">Download Telemetry File (.json)</button>
+      </div>
+      <div class="playtest-step-box">
+        <div style="font-weight:800; font-size:13px; margin-bottom:4px;">Step 2: Email File &amp; Quick Notes</div>
+        <div class="card-sub" style="margin-bottom:7px;">Opens a pre-filled email to <strong>${esc(email)}</strong>. Remember to attach the <code>.json</code> file you just downloaded!</div>
+        <a class="act-btn secondary" style="width:100%;" href="${mailtoHref}">Email Feedback to ${esc(email)}</a>
+      </div>
+      ${nbUrl ? `
+        <div class="tip-banner" style="display:block; margin-bottom:10px;">
+          <strong>Secondary Option (Gemini Notebook):</strong> Want to ask questions about how the game works or share notes in the Playtester Companion Notebook?
+          <div style="margin-top:6px;">
+            <a class="act-btn secondary compact" href="${esc(nbUrl)}" target="_blank" rel="noopener noreferrer">Open Playtester Companion Notebook</a>
+          </div>
+        </div>
+      ` : ""}
+      <button class="act-btn primary" style="width:100%;" onclick="closeModal()">Continue Into Summer</button>
+    `);
+  }
+
+  // --- US-4.22: In-Game Planned Releases & Roadmap (Suggested by Nate Harris) ---
+  function openPlannedReleases() {
+    const pr = ctx.SPRING.plannedReleases;
+    const roadmapUrl = ctx.ROADMAP_WEBSITE_URL || "";
+    const milestonesHtml = (pr.milestones || []).map((m) => `
+      <div class="seed-option">
+        <div style="margin-bottom:3px;"><span class="badge green">${esc(m.tag)}</span></div>
+        <div style="font-weight:800; font-size:13px;">${esc(m.title)}</div>
+        <div class="card-sub" style="color:var(--ink); margin-top:3px;">${esc(m.detail)}</div>
+      </div>
+    `).join("");
+
+    const hubBlock = roadmapUrl
+      ? `<a class="act-btn primary" style="width:100%;" href="${esc(roadmapUrl)}" target="_blank" rel="noopener noreferrer">Visit Purrmaculture Roadmap &amp; Links</a>`
+      : `<div class="tip-banner" style="display:block;"><strong>Companion Roadmap Website:</strong> Coming soon! Check back here as we launch our public hub.</div>`;
+
+    ctx.openModal("Planned Releases & Roadmap", `
+      <div class="takeaway-box" style="margin-top:0;">
+        <strong>${esc(pr.nextReleaseTitle)}</strong><br>
+        ${esc(pr.nextReleaseSummary)}
+      </div>
+      ${milestonesHtml}
+      ${hubBlock}
+      <p class="card-sub" style="margin-top:8px;">Feature suggested by playtester ${esc(pr.suggestedBy)}.</p>
+    `);
+  }
+
+  // --- US-1.3, US-1.8 & US-4.22: Log Book with Activity Log, Guides & Planned Releases ---
   function openLogBook(tab = logTab) {
     logTab = tab || "log";
     const tabsHtml = `
       <div class="filter-row">
         <button class="filter-pill ${logTab === 'log' ? 'active' : ''}" onclick="PURR_UI.openLogBook('log')">Activity Log</button>
         <button class="filter-pill ${logTab === 'guides' ? 'active' : ''}" onclick="PURR_UI.openLogBook('guides')">Field Guides</button>
+        <button class="filter-pill ${logTab === 'releases' ? 'active' : ''}" onclick="PURR_UI.openLogBook('releases')">Planned Releases</button>
       </div>
     `;
     let contentHtml = "";
     if (logTab === "guides") {
-      const guides = Object.values(ctx.SPRING.fieldGuides);
-      contentHtml = guides.map((g) => {
+      const unlocks = Object.values(ctx.SPRING.unlockModals || {});
+      const guides = Object.values(ctx.SPRING.fieldGuides || {});
+      const unlockRows = unlocks.map((u) => {
+        const seen = ctx.getFlag("seen_unlock_" + u.id, "0") === "1";
+        return `
+          <div class="seed-option ${seen ? 'ideal' : ''}">
+            <div class="card-head">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="sprite-box">${getSpriteSvg(u.icon)}</span>
+                <div>
+                  <strong>${esc(u.title)}</strong>
+                  <div class="card-sub">${esc(u.badge || "Mechanic Guide")}</div>
+                </div>
+              </div>
+              <button class="act-btn secondary compact" onclick="PURR_UI.openUnlockModal('${esc(u.id)}', false)">Read</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      const guideRows = guides.map((g) => {
         const seen = ctx.getFlag("guide_seen_" + g.id, "0") === "1";
         return `
           <div class="seed-option ${seen ? 'ideal' : ''}">
@@ -633,6 +873,24 @@
           </div>
         `;
       }).join("");
+      contentHtml = `<div class="card-sub" style="font-weight:800; margin-bottom:6px;">Mechanic Quick Guides</div>` + unlockRows +
+        `<div class="card-sub" style="font-weight:800; margin:10px 0 6px;">Station &amp; Permaculture Field Guides</div>` + guideRows;
+    } else if (logTab === "releases") {
+      const pr = ctx.SPRING.plannedReleases;
+      contentHtml = `
+        <div class="takeaway-box" style="margin-top:0;">
+          <strong>${esc(pr.nextReleaseTitle)}</strong><br>
+          ${esc(pr.nextReleaseSummary)}
+        </div>
+        ${(pr.milestones || []).map((m) => `
+          <div class="seed-option">
+            <span class="badge green">${esc(m.tag)}</span>
+            <div style="font-weight:800; font-size:13px; margin-top:3px;">${esc(m.title)}</div>
+            <div class="card-sub" style="color:var(--ink); margin-top:2px;">${esc(m.detail)}</div>
+          </div>
+        `).join("")}
+        <p class="card-sub">Suggested by playtester ${esc(pr.suggestedBy)}.</p>
+      `;
     } else {
       const entries = ctx.qAll("SELECT * FROM log_entries ORDER BY id DESC LIMIT 40");
       contentHtml = entries.length
@@ -651,7 +909,7 @@
     ctx.openModal("Backyard Log Book", tabsHtml + contentHtml);
   }
 
-  // --- Settings Modal (US-4.1 Replay Intro, US-6.3 Weather FX Toggle, US-4.8 Reset & Storage) ---
+  // --- Settings Modal (US-4.1, US-4.22, US-6.3, US-10.2, US-4.8 Reset & Storage) ---
   function openSettings() {
     const packCheck = ctx.H.validateRegionPack(ctx.PLANT_PACK);
     const wxFxOn = ctx.getFlag("weather_fx_enabled", "1") !== "0";
@@ -662,12 +920,13 @@
       </p>
       <div style="display:flex; flex-direction:column; gap:8px;">
         <button class="act-btn secondary" onclick="toggleWeatherFx()">Weather Effects: ${wxFxOn ? "On" : "Off"}</button>
+        <button class="act-btn secondary" onclick="PURR_UI.openPlannedReleases()">Planned Releases &amp; Roadmap</button>
         <button class="act-btn secondary" onclick="closeModal(); PURR_UI.showIntroModal(true, 0);">Replay 4-Card Intro</button>
-        <button class="act-btn primary" onclick="exportTelemetry()">Download Telemetry JSON</button>
+        ${ctx.ENABLE_PLAYTEST_MODAL ? `<button class="act-btn primary" onclick="PURR_UI.openDay14PlaytestModal()">Send Playtest Feedback &amp; Telemetry</button>` : `<button class="act-btn primary" onclick="exportTelemetry(false)">Download Telemetry JSON</button>`}
         <button class="act-btn warn" onclick="resetGameSave()">Reset Save (Fresh Day 1)</button>
       </div>
       <p class="card-sub" style="margin-top:10px;">
-        Original permaculture skill principles inspired by ecological gardening practice. Built for cross-session offline play.
+        Original permaculture skill principles inspired by ecological gardening practice. Built for cross-session play.
       </p>
     `);
   }
@@ -679,15 +938,19 @@
     showIntroModal,
     stepIntro,
     finishIntro,
+    openUnlockModal,
     openFieldGuide,
     openFrostWatchModal,
     openPlantLibrary,
+    openPlantActionsModal,
     openPlantDetailModal,
     openWeedSortModal,
     openSeedPicker,
     openSleepModal,
     openMorningBriefingModal,
     openDecisionResultModal,
+    openDay14PlaytestModal,
+    openPlannedReleases,
     openLogBook,
     openSettings
   };

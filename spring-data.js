@@ -1,11 +1,11 @@
-// Purr-maculture v6.2.0-b-spring-mvp - Spring Story, Intro, Guides, Skills, Crew, Weather & Items
-// Schema Version: 6.2b (Zero em dashes, plain-language first, generalized Midwest suburban yard)
+// Purr-maculture v6.2.0-c-spring-mvp - Spring Story, Intro, Guides, Unlock Modals, Skills, Crew, Weather & Items
+// Schema Version: 6.2c (Zero em dashes, plain-language first, generalized Midwest suburban yard)
 (function () {
   "use strict";
 
   window.PURR_SPRING_DATA = {
-    version: "6.2.0-b-spring-mvp",
-    schemaVersion: "6.2b",
+    version: "6.2.0-c-spring-mvp",
+    schemaVersion: "6.2c",
 
     // US-1.1: Condensed 4-Card Day-0 Intro (Zero Scrolling, Plain Language)
     introCards: [
@@ -30,7 +30,7 @@
         badge: "Meet Your Crew",
         scene: "intro_crew",
         title: "Four Cats, Four Specialties",
-        subtitle: "Each cat saves -1 energy on their favorite kind of work.",
+        subtitle: "Each cat saves -1 energy on their specialty and grows their own permaculture skill tree.",
         isCrewGrid: true
       },
       {
@@ -43,6 +43,58 @@
         cta: "Start Hope's Day 1 Watch"
       }
     ],
+
+    // US-1.8: Just-in-Time Short Unlock Modals (Zero Scroll, Plain English, Zero Raw Formulas)
+    unlockModals: {
+      soil_test_npk: {
+        id: "soil_test_npk",
+        title: "Doc's Paw Soil Test & N-P-K",
+        badge: "New Mechanic",
+        icon: "cat_doc",
+        how_it_works: "Plants eat three main soil foods: N (Nitrogen) grows green leaves, P (Phosphorus) builds strong roots and blooms, and K (Potassium) keeps stems hardy and healthy. Each morning, soil health stays hidden until Doc checks a bed with his paws, showing a simple Good, Okay, or Bad readout.",
+        what_to_do_next: "Switch to Doc in the bottom bar, open a bed on Plots, and tap Soil Test in the top-right corner of the bed."
+      },
+      planting_guilds: {
+        id: "planting_guilds",
+        title: "Planting & Helper Guilds",
+        badge: "New Mechanic",
+        icon: "crop_nasturtium",
+        how_it_works: "Primary spots grow main vegetables, while Companion spots grow helper flowers, herbs, or clover. Good neighbors shield veggies from pests, shade soil moisture, and share natural plant food.",
+        what_to_do_next: "Pick a green-highlighted seed at the top of the list for your current season, and watch for helper tags."
+      },
+      harvest_chop_drop: {
+        id: "harvest_chop_drop",
+        title: "Harvesting & Chop-and-Drop",
+        badge: "New Mechanic",
+        icon: "crop_clover",
+        how_it_works: "Tap any planted crop to harvest ripe food or cut it back. Once a plant finishes its harvests (Spent), it stops feeding the soil and waits to be rotated. Chop & Drop cuts the stems at ground level, turning leaves into mulch while roots break up clay.",
+        what_to_do_next: "Tap a Ready crop to harvest, or tap a Spent plant and choose Chop & Drop to feed the next crop."
+      },
+      dry_kibble: {
+        id: "dry_kibble",
+        title: "Dry Kibble Bowls Unlocked!",
+        badge: "Day 5 Milestone",
+        icon: "cat_hope",
+        how_it_works: "Dry Kibble gives every unlocked cat a quick mid-day energy boost (+4 energy each) so your crew can finish tending all three garden beds, compost, and biochar in one day.",
+        what_to_do_next: "Spend energy across your cats first, then tap Kibble in the bottom-left dock when the crew is ready for a refill."
+      },
+      skill_points: {
+        id: "skill_points",
+        title: "Per-Cat Skill Tree Points",
+        badge: "New Mechanic",
+        icon: "cat_treegle",
+        how_it_works: "Each cat leads one permaculture skill tree. Doing actions in that area fills that tree's XP bar and earns points you spend right inside that same tree. Every unlock boosts that cat's specialty and permanently adds +2 Max Energy.",
+        what_to_do_next: "Open the Crew tab whenever you see the orange dot and tap Unlock on a ready skill."
+      },
+      fence_swap: {
+        id: "fence_swap",
+        title: "Yard Forage & Fence Swap",
+        badge: "New Mechanic",
+        icon: "critter_chipmunk",
+        how_it_works: "Scouting the yard finds dry leaves, wild herbs, and occasional new plants up to 5 times per day. Once a day, you can also trade 2 Dry Leaves with a friendly woodland neighbor at the fence for fresh seeds or supplies.",
+        what_to_do_next: "Switch to Dora (she saves energy on scouting) to forage for herbs and swap leaves at the fence."
+      }
+    },
 
     // US-1.2 & US-1.3: First-Activation & On-Demand (?) Field Guides
     fieldGuides: {
@@ -61,8 +113,8 @@
         bucket: "Observation & Foundation",
         icon: "compost",
         summary: "Turns dead leaves and fresh plant scraps into dark, crumbly plant food overnight.",
-        how_it_works: "Mix 1 Dry Leaves (Browns) + 1 Fresh Greens (Clover, Dandelion, or Compost Greens), then end the day with Wet Food to collect +2 Rich Compost.",
-        real_world: "Balancing carbon-rich Browns with nitrogen-rich Greens (C:N ratio) feeds soil microbes without smelly piles."
+        how_it_works: "Mix 1 Dry Leaves (Browns) + 1 Fresh Greens, sleep overnight, and tap Gather Compost the next morning to collect +2 Rich Compost. Keep live invasive runners out of cool compost!",
+        real_world: "Balancing carbon-rich Browns with nitrogen-rich Greens feeds soil microbes, while cool backyard piles cannot kill tough invasive roots."
       },
       biochar: {
         id: "biochar",
@@ -70,7 +122,7 @@
         bucket: "Energy, Water & Yield",
         icon: "biochar",
         summary: "Slow low-oxygen charring turns woody leaves into a permanent soil sponge.",
-        how_it_works: "3 steps: Light Pit (2 Leaves) -> do 1 to 4 other actions -> Tend Airflow -> do 1 to 4 other actions -> Quench & Collect. Waiting 5 actions burns out the coals (retry allowed with spare leaves).",
+        how_it_works: "3 steps: Light Pit (2 Leaves) -> do 1 to 4 other actions -> Tend Airflow -> do 1 to 4 other actions -> Quench & Collect. Waiting 5 actions burns out the coals (retry allowed with spare leaves). Biochar helps beds hold water longer rather than adding water directly.",
         real_world: "Charged biochar holds water and nutrients inside tiny charcoal pores so hard clay drains and breathes better."
       },
       plots_overview: {
@@ -79,16 +131,16 @@
         bucket: "Observation & Foundation",
         icon: "crop_clover",
         summary: "Every bed shares living soil: Leaf food (N), Root food (P), Strength (K), Water, Clay, and Mulch.",
-        how_it_works: "Tap a bed to open it (only one bed stays open at a time). Sort leftover weeds first, run Doc's Paw Soil Test, and plant helpers like Clover or Daikon before Day 6 warm veggies.",
+        how_it_works: "Tap a bed to open it (only one bed stays open at a time). Sort leftover weeds first, run Doc's Paw Soil Test in the top corner to reveal today's Good / Okay / Bad status, and plant helpers like Clover or Daikon before Day 6 warm veggies.",
         real_world: "Protecting soil with leaf mulch and living roots reduces water loss and loosens compacted clay without heavy digging."
       },
       plot_detail: {
         id: "plot_detail",
-        title: "Plant Spots, Guilds & Care",
+        title: "Plant Spots, Guilds & Harvests",
         bucket: "Guilds, Edges & Feedback",
         icon: "crop_tomato",
         summary: "Primary spots grow main crops; Companion spots grow helper flowers, herbs, or cover crops.",
-        how_it_works: "Tap any plant tile to inspect it or open Per-Plant Care (Spot Water, Side-Dress Compost, Root-Zone Biochar). Good neighbors boost growth; main crops in Companion spots crowd the bed.",
+        how_it_works: "Tap any planted crop to Harvest, Chop & Drop, or Rip Out. Good neighbors boost growth; main crops in Companion spots crowd the bed. Spent plants should be cut with Chop & Drop to feed the soil.",
         real_world: "Polyculture guilds pair plants that help each other with nitrogen, shade, pollination, and pest decoys."
       },
       weed_sort: {
@@ -102,11 +154,42 @@
       }
     },
 
+    // US-4.22: In-Game Planned Releases & Roadmap (Suggested by Tester Nate Harris)
+    plannedReleases: {
+      suggestedBy: "Nate Harris",
+      currentVersion: "v6.2.0-c-spring-mvp",
+      nextReleaseTitle: "Next Up: Season 1 Public Beta on itch.io & Offline App",
+      nextReleaseSummary: "We are polishing the full 14-day Spring Season 1 experience so you can install Purrmaculture right to your phone home screen, play completely offline, and support the backyard cats on itch.io with a Pay-What-You-Want release.",
+      milestones: [
+        {
+          tag: "Live Now (6.2C)",
+          title: "Balanced Energy, Per-Cat Skill Trees & Plain-English Guides",
+          detail: "28-energy crew pacing, per-tree skill points (+2 Max Energy per unlock), 3-tier stoplight soil tests, short mechanic unlock modals, and Day 14 telemetry sharing."
+        },
+        {
+          tag: "Next Pass (6.2C Polish)",
+          title: "Light & Dark Themes, Large Text & Neighborhood Visitors",
+          detail: "System/Light/Dark mode prompt, larger readable text option, 3-tab Log Book, Miss Brenda's Porch, and Hope's Day 14 Birthday celebration."
+        },
+        {
+          tag: "Milestone 1 (v1.0.0)",
+          title: "Full 14-Day Spring Release (itch.io + Offline PWA)",
+          detail: "Installable full-screen web app with local offline SQLite, formal HTTPS hosting, and public $0 Pay-What-You-Want itch.io launch."
+        },
+        {
+          tag: "Future Seasons",
+          title: "Summer, Autumn, Winter & Year 2 Deep Systems",
+          detail: "Seasonal story packs, 5-level progressive soil/weather detail unlocks, optional cat customization (suggested by Jeremy Porter), and Year 2 per-plant care."
+        }
+      ]
+    },
+
     catmintBreezeEvent: {
       title: "Catmint Breeze on the Porch!",
       body: "As Hope clears the tall grass along the yard edge, a sweet wave of Catmint drifts past her whiskers. Hope gets Catmint Giggles (3 turns), and 1-year-old Dora bounds outside with salvaged Cold Frame parts and Dry Leaves!"
     },
 
+    // BUG-7 & US-2.5: Canonical cast coats/lore + approved 28 starting base energy (6/7/8/7) + 1-to-1 primary trees
     cats: [
       {
         cat_id: "CAT_HOPE",
@@ -115,11 +198,12 @@
         birthday_season: "Spring",
         role_title: "Porch Observer & Planner",
         domain: "plan",
+        primary_bucket_id: "BUCKET_SYSTEMS",
         specialty_discount: 1,
-        max_stamina: 12,
+        max_stamina: 6,
         unlocked_default: 1,
         sprite_key: "cat_hope",
-        bio: "Calico matriarch who watches sun, rain, and birds before anyone digs."
+        bio: "Black-and-white tuxedo matriarch who watches sun, rain, and birds before anyone digs."
       },
       {
         cat_id: "CAT_DORA",
@@ -128,11 +212,12 @@
         birthday_season: "Summer",
         role_title: "Nimble Scout & Planter",
         domain: "scout",
+        primary_bucket_id: "BUCKET_GUILDS",
         specialty_discount: 1,
-        max_stamina: 15,
+        max_stamina: 7,
         unlocked_default: 0,
         sprite_key: "cat_dora",
-        bio: "Quick tuxedo explorer who scouts seeds, wild herbs, and plants tidy rows."
+        bio: "Small tabby explorer with alert ears who scouts seeds, wild herbs, and plants tidy guilds."
       },
       {
         cat_id: "CAT_TREEGLE",
@@ -141,11 +226,12 @@
         birthday_season: "Autumn",
         role_title: "Builder, Mulch & Fire Pit",
         domain: "heavy",
+        primary_bucket_id: "BUCKET_ENERGY",
         specialty_discount: 1,
-        max_stamina: 16,
+        max_stamina: 8,
         unlocked_default: 0,
         sprite_key: "cat_treegle",
-        bio: "White-booted ginger builder who fixes frames, hauls mulch, and tends the Fire Pit."
+        bio: "Grey-and-white tuxedo builder with white boots who fixes frames, hauls mulch, and tends the Fire Pit."
       },
       {
         cat_id: "CAT_DOC",
@@ -154,11 +240,12 @@
         birthday_season: "Winter",
         role_title: "Soil Tester & Apothecary",
         domain: "soil",
+        primary_bucket_id: "BUCKET_OBSERVE",
         specialty_discount: 1,
-        max_stamina: 15,
+        max_stamina: 7,
         unlocked_default: 0,
         sprite_key: "cat_doc",
-        bio: "Wise brown tabby who reads soil health with his paws and brews soothing teas."
+        bio: "Wise brown mackerel tabby who reads soil health with his paws and brews soothing teas."
       }
     ],
 
@@ -314,7 +401,7 @@
         saveItemId: "ITEM_CREEPING_CHARLIE",
         saveQty: 1,
         compostSafe: false,
-        compostWarnNote: "Watch out! Live Creeping Charlie runners survive cool compost and sprout back in beds. Pull and discard instead.",
+        compostWarnNote: "Live Creeping Charlie runners survived inside the cool cedar compost pile and sprouted fresh vines! Pulling and discarding invasives keeps compost clean.",
         chopBoost: { n: 2, p: 1, k: 1, clay: 0, om: 1, mulch: 0, taprootEvent: 0 }
       },
       REMNANT_THISTLE: {
@@ -329,146 +416,230 @@
         saveItemId: "ITEM_COMPOST_GREENS",
         saveQty: 1,
         compostSafe: false,
-        compostWarnNote: "Thistle roots and seed heads survive cool compost. Pulling and discarding keeps your compost clean.",
+        compostWarnNote: "Prickly Thistle seeds and tough root bits survived the cool compost pile and spoiled this batch! Pull and discard tough invasives instead.",
         chopBoost: { n: 2, p: 1, k: 1, clay: 0, om: 1, mulch: 0, taprootEvent: 0 }
       }
     },
 
-    // US-2.1 & US-2.2: 4 Permaculture Skill Buckets & 3-Tier Mastery (Unlocked -> Learning -> Mastered)
+    // US-2.1, US-2.4 & US-2.5: 4 Permaculture Skill Trees Bound 1-to-1 to the 4 Cats
     skillBuckets: [
       {
         bucket_id: "BUCKET_OBSERVE",
         name: "Observation & Foundation",
+        cat_id: "CAT_DOC",
+        cat_name: "Doc",
+        color: "#78552b",
         principles: ["Watch Before You Dig", "Turn Scraps into Soil", "Start Small and Grow Steady"],
-        icon: "cat_hope",
+        icon: "cat_doc",
         min_season: "Spring"
       },
       {
         bucket_id: "BUCKET_ENERGY",
         name: "Energy, Water & Yield",
+        cat_id: "CAT_TREEGLE",
+        cat_name: "Treegle",
+        color: "#0369a1",
         principles: ["Capture Sun & Rain", "Harvest What Feeds You", "Lean on Living Resources"],
-        icon: "cold_frame",
+        icon: "cat_treegle",
         min_season: "Spring"
       },
       {
         bucket_id: "BUCKET_GUILDS",
         name: "Guilds, Edges & Feedback",
+        cat_id: "CAT_DORA",
+        cat_name: "Dora",
+        color: "#15803d",
         principles: ["Listen to the Land", "Grow as a Guild", "Work the Wild Edges"],
-        icon: "crop_nasturtium",
-        min_season: "Summer"
+        icon: "cat_dora",
+        min_season: "Spring"
       },
       {
         bucket_id: "BUCKET_SYSTEMS",
         name: "Systems Mastery & Resilience",
+        cat_id: "CAT_HOPE",
+        cat_name: "Hope",
+        color: "#7c3aed",
         principles: ["Read the Whole Yard", "Plant for Diversity", "Adapt With the Seasons"],
-        icon: "cat_doc",
-        min_season: "Autumn"
+        icon: "cat_hope",
+        min_season: "Spring"
       }
     ],
 
+    // BUG-10 & US-2.4: Rising per-tree XP curve + balanced total XP thresholds (zero Summer Day 1 cliff)
     xpConfig: {
-      levelThresholds: [0, 0, 110, 240, 390, 580, 820, 1100, 1450, 1850, 2300],
+      levelThresholds: [0, 0, 150, 340, 580, 880, 1240, 1660, 2140, 2680, 3300],
+      bucketLevelThresholds: [0, 0, 45, 115, 215, 350, 520, 730, 980, 1280, 1650],
       springMaxLevel: 4,
       actionXp: {
         routine: 2,
-        soil_test: 2,
+        feeder: 4,
+        soil_test: 3,
         weed_sort: 3,
         plant: 3,
+        rotation_bonus: 3,
+        water: 2,
         mulch: 3,
-        compost_set: 4,
+        amend: 3,
+        compost_set: 3,
+        compost_gather: 4,
+        tea_brew: 3,
         biochar_step: 3,
-        biochar_quench: 6,
-        chop_drop: 5,
-        harvest: 5,
-        discovery: 8,
+        biochar_quench: 5,
+        chop_drop: 4,
+        harvest: 3,
+        guild_harvest: 3,
+        forage: 2,
+        neighbor_swap: 4,
+        discovery: 6,
         story_gate: 8
       },
       xpBucketMap: {
-        routine: "BUCKET_OBSERVE",
         soil_test: "BUCKET_OBSERVE",
         weed_sort: "BUCKET_OBSERVE",
         compost_set: "BUCKET_OBSERVE",
-        plant: "BUCKET_GUILDS",
+        compost_gather: "BUCKET_OBSERVE",
+        tea_brew: "BUCKET_OBSERVE",
+        chop_drop: "BUCKET_OBSERVE",
+        water: "BUCKET_ENERGY",
         mulch: "BUCKET_ENERGY",
+        amend: "BUCKET_ENERGY",
         biochar_step: "BUCKET_ENERGY",
         biochar_quench: "BUCKET_ENERGY",
-        chop_drop: "BUCKET_OBSERVE",
-        harvest: "BUCKET_ENERGY",
+        plant: "BUCKET_GUILDS",
+        harvest: "BUCKET_GUILDS",
+        forage: "BUCKET_GUILDS",
+        neighbor_swap: "BUCKET_GUILDS",
         discovery: "BUCKET_GUILDS",
-        story_gate: "BUCKET_SYSTEMS"
+        feeder: "BUCKET_SYSTEMS",
+        story_gate: "BUCKET_SYSTEMS",
+        rotation_bonus: "BUCKET_SYSTEMS",
+        guild_harvest: "BUCKET_SYSTEMS",
+        routine: "BUCKET_SYSTEMS"
       }
     },
 
+    // US-2.4 & US-2.5: Wave-1 Spring starter skill in ALL 4 trees + deeper Summer/Autumn skills
+    // Unlocking any skill spends 1 point from its own tree and grants +2 Max Energy to its paired cat
     skillCatalog: [
-      {
-        skill_id: "SKILL_ROOT_HANDLING",
-        name: "Gentle Root Handling",
-        bucket_id: "BUCKET_OBSERVE",
-        bucket: "Observation & Foundation",
-        min_level: 2,
-        min_season: "Spring",
-        spring_max_status: "LEARNING",
-        l1_pct: 10, l2_pct: 20, l3_pct: 35,
-        xp_to_learning: 30,
-        xp_to_mastered: 120,
-        gate_text: "Lv 2 (Spring)",
-        desc: "Boosts transplant survival and eases root shock when moving starts."
-      },
       {
         skill_id: "SKILL_TAPROOT_SPADE",
         name: "Soil Prep & Taproot Care",
         bucket_id: "BUCKET_OBSERVE",
+        cat_id: "CAT_DOC",
         bucket: "Observation & Foundation",
-        min_level: 3,
+        point_cost: 1,
         min_season: "Spring",
         spring_max_status: "LEARNING",
         l1_pct: 10, l2_pct: 20, l3_pct: 35,
         xp_to_learning: 35,
         xp_to_mastered: 140,
-        gate_text: "Lv 3 (Spring)",
-        desc: "Strengthens clay loosening from cover crops and taproot survival."
+        gate_text: "1 Observe Pt (Spring)",
+        desc: "Doc loosens clay deeper with cover crops and gains +2 permanent Max Energy."
       },
       {
-        skill_id: "SKILL_HARDENING_OFF",
-        name: "Sun & Wind Hardening",
+        skill_id: "SKILL_MULCH_RETENTION",
+        name: "Deep Mulch & Water Craft",
         bucket_id: "BUCKET_ENERGY",
+        cat_id: "CAT_TREEGLE",
         bucket: "Energy, Water & Yield",
-        min_level: 4,
+        point_cost: 1,
+        min_season: "Spring",
+        spring_max_status: "LEARNING",
+        l1_pct: 10, l2_pct: 20, l3_pct: 35,
+        xp_to_learning: 35,
+        xp_to_mastered: 140,
+        gate_text: "1 Energy Pt (Spring)",
+        desc: "Treegle improves mulch moisture savings and gains +2 permanent Max Energy."
+      },
+      {
+        skill_id: "SKILL_ROOT_HANDLING",
+        name: "Gentle Root & Guild Care",
+        bucket_id: "BUCKET_GUILDS",
+        cat_id: "CAT_DORA",
+        bucket: "Guilds, Edges & Feedback",
+        point_cost: 1,
+        min_season: "Spring",
+        spring_max_status: "LEARNING",
+        l1_pct: 10, l2_pct: 20, l3_pct: 35,
+        xp_to_learning: 35,
+        xp_to_mastered: 140,
+        gate_text: "1 Guilds Pt (Spring)",
+        desc: "Dora boosts guild planting survival and gains +2 permanent Max Energy."
+      },
+      {
+        skill_id: "SKILL_YARD_PATTERNS",
+        name: "Porch Pattern Reading",
+        bucket_id: "BUCKET_SYSTEMS",
+        cat_id: "CAT_HOPE",
+        bucket: "Systems Mastery & Resilience",
+        point_cost: 1,
+        min_season: "Spring",
+        spring_max_status: "LEARNING",
+        l1_pct: 10, l2_pct: 20, l3_pct: 35,
+        xp_to_learning: 35,
+        xp_to_mastered: 140,
+        gate_text: "1 Systems Pt (Spring)",
+        desc: "Hope sharpens yard planning resilience and gains +2 permanent Max Energy."
+      },
+      {
+        skill_id: "SKILL_SOIL_DIAGNOSTICS",
+        name: "Living Soil Diagnostics",
+        bucket_id: "BUCKET_OBSERVE",
+        cat_id: "CAT_DOC",
+        bucket: "Observation & Foundation",
+        point_cost: 1,
         min_season: "Summer",
         spring_max_status: "LOCKED",
         l1_pct: 10, l2_pct: 20, l3_pct: 35,
         xp_to_learning: 80,
         xp_to_mastered: 200,
-        gate_text: "Lv 4 (Summer+)",
-        desc: "Protects outdoor starts from hot sun and drying winds."
+        gate_text: "1 Observe Pt (Summer+)",
+        desc: "Strengthens Doc's soil amendments and grants +2 permanent Max Energy."
+      },
+      {
+        skill_id: "SKILL_HARDENING_OFF",
+        name: "Sun & Wind Hardening",
+        bucket_id: "BUCKET_ENERGY",
+        cat_id: "CAT_TREEGLE",
+        bucket: "Energy, Water & Yield",
+        point_cost: 1,
+        min_season: "Summer",
+        spring_max_status: "LOCKED",
+        l1_pct: 10, l2_pct: 20, l3_pct: 35,
+        xp_to_learning: 80,
+        xp_to_mastered: 200,
+        gate_text: "1 Energy Pt (Summer+)",
+        desc: "Protects Treegle's outdoor beds from heat and grants +2 permanent Max Energy."
       },
       {
         skill_id: "SKILL_COMPOST_TEA_DIP",
         name: "Root Compost Tea Dip",
         bucket_id: "BUCKET_GUILDS",
+        cat_id: "CAT_DORA",
         bucket: "Guilds, Edges & Feedback",
-        min_level: 5,
+        point_cost: 1,
         min_season: "Summer",
         spring_max_status: "LOCKED",
         l1_pct: 10, l2_pct: 20, l3_pct: 35,
         xp_to_learning: 90,
         xp_to_mastered: 220,
-        gate_text: "Lv 5 (Summer+)",
-        desc: "Coats plant roots with living soil microbes when planting or amending."
+        gate_text: "1 Guilds Pt (Summer+)",
+        desc: "Coats roots with living microbes on planting and grants Dora +2 Max Energy."
       },
       {
         skill_id: "SKILL_SAPLING_CARE",
         name: "Orchard & Sapling Care",
         bucket_id: "BUCKET_SYSTEMS",
+        cat_id: "CAT_HOPE",
         bucket: "Systems Mastery & Resilience",
-        min_level: 6,
+        point_cost: 1,
         min_season: "Autumn",
         spring_max_status: "LOCKED",
         l1_pct: 10, l2_pct: 20, l3_pct: 35,
         xp_to_learning: 100,
         xp_to_mastered: 250,
-        gate_text: "Lv 6 (Autumn+)",
-        desc: "Supports fruit trees, berry shrubs, and multi-year perennial guilds."
+        gate_text: "1 Systems Pt (Autumn+)",
+        desc: "Supports fruit trees and perennial guilds, granting Hope +2 Max Energy."
       }
     ],
 
@@ -489,9 +660,11 @@
       { id: "sleep_basket", title: "Cedar Basket Nap", msg: "Treegle and Dora tuck paws together in the laundry basket, dreaming of tomorrow's sprouts and bird calls." }
     ],
 
+    // NOTE-S2: Season-aware weather pool with clean Summer fallback entries until summer-data.js ships
     weatherPool: [
       {
         id: "WX_CHICKADEE_FROST",
+        seasons: ["Spring"],
         weather_key: "FROST_RISK",
         bird: "Black-Capped Chickadee",
         short_label: "40F Frost Risk",
@@ -501,6 +674,7 @@
       },
       {
         id: "WX_BLACKBIRD_MIST",
+        seasons: ["Spring"],
         weather_key: "CLOUDY_MIST",
         bird: "Red-Winged Blackbird",
         short_label: "52F Spring Mist",
@@ -510,6 +684,7 @@
       },
       {
         id: "WX_ROBIN_SUN",
+        seasons: ["Spring"],
         weather_key: "MILD_SUN",
         bird: "American Robin",
         short_label: "64F Mild Sun",
@@ -519,6 +694,7 @@
       },
       {
         id: "WX_JAY_BREEZE",
+        seasons: ["Spring"],
         weather_key: "WINDY_DRY",
         bird: "Blue Jay",
         short_label: "68F Drying Wind",
@@ -528,12 +704,43 @@
       },
       {
         id: "WX_DOVE_WARM",
+        seasons: ["Spring"],
         weather_key: "HEATWAVE_85F",
         bird: "Mourning Dove",
         short_label: "82F Warm Sun",
         headline: "82F · Warm Sunburst",
         detail: "Hot sun ahead! Bare soil dries out fast unless you layer dry leaves as mulch.",
         sun: 9.5, rain: 0, earlySpringPreferred: false
+      },
+      {
+        id: "WX_SUMMER_DEW",
+        seasons: ["Summer", "Autumn", "Winter"],
+        weather_key: "MILD_SUN",
+        bird: "American Robin",
+        short_label: "74F Warm Dew",
+        headline: "74F · Warm Morning Dew",
+        detail: "Bright growing weather! Check mulched beds and rotate spent Spring crops into warm-season guilds.",
+        sun: 9.0, rain: 6, earlySpringPreferred: false
+      },
+      {
+        id: "WX_SUMMER_SUN",
+        seasons: ["Summer", "Autumn", "Winter"],
+        weather_key: "HEATWAVE_85F",
+        bird: "Mourning Dove",
+        short_label: "84F Bright Sun",
+        headline: "84F · Bright Summer Sun",
+        detail: "High midday sun dries bare beds quickly. Deep leaf mulch and biochar keep roots cool.",
+        sun: 10.0, rain: 0, earlySpringPreferred: false
+      },
+      {
+        id: "WX_SUMMER_SHOWER",
+        seasons: ["Summer", "Autumn", "Winter"],
+        weather_key: "CLOUDY_MIST",
+        bird: "Blue Jay",
+        short_label: "76F Passing Shower",
+        headline: "76F · Passing Warm Shower",
+        detail: "A welcome passing shower refills soil moisture across your outdoor beds.",
+        sun: 7.0, rain: 16, earlySpringPreferred: false
       }
     ],
 
@@ -613,19 +820,19 @@
     // 14-day Spring headlines aligned to Day 5 Kibble & Day 5 Bed 3 unlock (US-3.14)
     dayBeats: {
       1: { title: "Day 1: Wake Up the Porch & Cold Frame", tip: "Check the Bird Feeder, clear the yard edge, call Treegle to rebuild Compost and the Cold Frame, and wake Doc." },
-      2: { title: "Day 2: Garden Bed 1 Opens", tip: "Sort overwintered weeds in Bed 1, test soil with Doc, and plant cool-spring helpers." },
+      2: { title: "Day 2: Garden Bed 1 Opens", tip: "Gather cured Compost, sort overwintered weeds in Bed 1, test soil with Doc, and plant cool-spring helpers." },
       3: { title: "Day 3: Fire Pit & Water Patterns", tip: "Clear the Fire Pit stones for Biochar and watch how water moves across the yard." },
       4: { title: "Day 4: Garden Bed 2 Unlocks", tip: "Bed 2 opens with heavy clay and frost-softened Daikon. Sort remnants and mulch well!" },
-      5: { title: "Day 5: Bed 3 & Dry Kibble Unlock!", tip: "Your third outdoor bed and Dry Kibble bowls are now open! Prep soil before frost clears tomorrow." },
+      5: { title: "Day 5: Bed 3 & Dry Kibble Unlock!", tip: "Your third outdoor bed and Dry Kibble bowls (+4 energy/cat) are now open! Prep soil before frost clears tomorrow." },
       6: { title: "Day 6: Frost Watch Clears!", tip: "Warm crops (Tomato, Beans, Squash, Luffa) are now in their Ideal Window outdoors!" },
-      7: { title: "Day 7: Mid-Spring Soil Check", tip: "Tap individual plant tiles to check localized nutrients and apply targeted Spot Water or Side-Dress Compost." },
-      8: { title: "Day 8: Mulch Against Drying Winds", tip: "Bare soil loses moisture fast. Layer Dry Leaves (+1 in mulch) or Chop & Drop." },
+      7: { title: "Day 7: Mid-Spring Soil & Skill Check", tip: "Check the Crew tab to spend per-tree skill points and unlock +2 permanent Max Energy for your cats." },
+      8: { title: "Day 8: Mulch Against Drying Winds", tip: "Bare soil loses moisture fast. Layer Dry Leaves (+1 in mulch) or Chop & Drop spent crops." },
       9: { title: "Day 9: Pollinator Borders", tip: "Pair helper flowers with main veggies to trigger active guild shields and boosts." },
       10: { title: "Day 10: Dead Hedge Pollinators", tip: "Native mason bees are active along the sunny edge. Keep flowering crops hydrated." },
       11: { title: "Day 11: Regrowth & Harvest Cadence", tip: "Healthy, hydrated beds bounce back in 1 day instead of 2 after harvesting." },
-      12: { title: "Day 12: Seed Saving & Rotation", tip: "Let a few crops reach Botanical maturity to save free seeds for Summer." },
-      13: { title: "Day 13: Slim Kibble Day (1/1 Cap)", tip: "The humans stayed glued to screens and left only 1 Kibble scoop today. Lean on snacks and cat specialties!" },
-      14: { title: "Day 14: Final Day of Spring", tip: "Wrap up Spring harvests, add leaf mulch ahead of Summer heat, and prepare for Season Transition!" }
+      12: { title: "Day 12: Seed Saving & Rotation", tip: "Chop & Drop spent plants to feed the soil and rotate in fresh plant families." },
+      13: { title: "Day 13: Slim Kibble Day (1/1 Cap)", tip: "The humans stayed glued to screens and left only 1 Kibble scoop today. Lean on garden snacks and cat specialties!" },
+      14: { title: "Day 14: Final Day of Spring", tip: "Wrap up Spring harvests, add leaf mulch ahead of Summer heat, and complete Season 1!" }
     },
 
     // All 8 Spring decision forks with Post-Decision Teachable Takeaways (US-9.3)
@@ -685,7 +892,7 @@
             stamina_delta: -2,
             plot_water_delta: 14,
             give_items: { ITEM_LEAVES: 2 },
-            outcome: "Hope guides Treegle to scratch a gentle rainwater furrow, soaking +14% moisture evenly into every open bed."
+            outcome: "Hope guides Treegle to scratch a gentle rainwater furrow, soaking moisture evenly into every open bed."
           },
           {
             choice_id: "HOPE_SUN_MAP",
@@ -710,24 +917,24 @@
         title: "Creeping Charlie at Bed 1 Edge",
         prompt: "Creeping Charlie vines are edging into damp Bed 1. Should Treegle rip them out fast or smother them under Dry Leaves?",
         takeaway_optimal: "Smother-Layering (Sheet Mulch) blocks weed light without disturbing wet clay, feeding worms and adding water-saving mulch.",
-        takeaway_tradeoff: "Ripping wet soil packs clay tighter (+6% Clay). Smothering invasive edges with Dry Leaves softens clay and builds soil instead.",
+        takeaway_tradeoff: "Ripping wet soil packs clay tighter. Smothering invasive edges with Dry Leaves softens clay and builds soil instead.",
         choices: [
           {
             choice_id: "TREEGLE_RIP_CHARLIE",
             label: "Claw Rip Runners Fast",
-            sublabel: "+2 Creeping Charlie, but packs wet clay tighter (+6% Clay on Bed 1)",
+            sublabel: "+2 Creeping Charlie, but packs wet clay tighter on Bed 1",
             cat_id: "CAT_TREEGLE",
             stamina_delta: -2,
             target_plot: "PLOT_1",
             plot_clay_delta: 6,
             plot_compaction_event: 1,
             give_items: { ITEM_CREEPING_CHARLIE: 2 },
-            outcome: "Treegle rips out a mound of vines, though digging wet soil packs Bed 1 tighter (+6% Clay)."
+            outcome: "Treegle rips out a mound of vines, though digging wet soil packs Bed 1 tighter."
           },
           {
             choice_id: "TREEGLE_SHEET_MULCH",
             label: "Smother With Dry Leaves (Sheet Mulch)",
-            sublabel: "-1 Dry Leaves, +1 in mulch, -5% Clay, +6 N, +2 Clover Seeds",
+            sublabel: "-1 Dry Leaves, +1 in mulch, loosens clay, +2 Clover Seeds",
             cat_id: "CAT_TREEGLE",
             stamina_delta: -2,
             item_costs: { ITEM_LEAVES: 1 },
@@ -736,7 +943,7 @@
             plot_n_delta: 6,
             plot_mulch_delta: 1,
             give_items: { ITEM_CLOVER_SEED: 2 },
-            outcome: "Treegle blankets the edge in thick Dry Leaves, blocking light while earthworms soften Bed 1 (-5% Clay, +1 in mulch)."
+            outcome: "Treegle blankets the edge in thick Dry Leaves, blocking light while earthworms soften Bed 1."
           }
         ]
       },
@@ -757,7 +964,7 @@
           {
             choice_id: "DOC_TAPROOT_RX",
             label: "Living Taproots (Daikon & Clover)",
-            sublabel: "+2 Daikon Seeds, +2 Clover Seeds, +6 P and +6 K on Bed 1",
+            sublabel: "+2 Daikon Seeds, +2 Clover Seeds, boosts P & K on Bed 1",
             cat_id: "CAT_DOC",
             stamina_delta: -1,
             target_plot: "PLOT_1",
@@ -769,14 +976,14 @@
           {
             choice_id: "DOC_MINERAL_RX",
             label: "Mineral Top-Dress (Wood Ash)",
-            sublabel: "-6% Clay, +10 K on Bed 1, +1 Clean Wood Ash",
+            sublabel: "Loosens Bed 1 clay, boosts K, +1 Clean Wood Ash",
             cat_id: "CAT_DOC",
             stamina_delta: -2,
             target_plot: "PLOT_1",
             plot_clay_delta: -6,
             plot_k_delta: 10,
             give_items: { ITEM_WOOD_ASH: 1 },
-            outcome: "Minerals in clean wood ash help sticky clay clump into looser crumbs (-6% Clay)."
+            outcome: "Minerals in clean wood ash help sticky clay clump into looser crumbs."
           }
         ]
       },
@@ -796,7 +1003,7 @@
           {
             choice_id: "TREEGLE_TEA_QUENCH",
             label: "Living Compost Charge",
-            sublabel: "+2 Charged Biochar, +6 N and +5 P on all open beds",
+            sublabel: "+2 Charged Biochar, feeds N & P on all open beds",
             cat_id: "CAT_TREEGLE",
             stamina_delta: -2,
             plot_n_delta: 6,
@@ -807,7 +1014,7 @@
           {
             choice_id: "TREEGLE_ASH_QUENCH",
             label: "Cool Mist & Ash Sift",
-            sublabel: "+1 Charged Biochar, +2 Wood Ash, -4% Clay on open beds",
+            sublabel: "+1 Charged Biochar, +2 Wood Ash, softens clay on open beds",
             cat_id: "CAT_TREEGLE",
             stamina_delta: -2,
             plot_clay_delta: -4,
@@ -832,7 +1039,7 @@
           {
             choice_id: "HOPE_GUILD_INTERPLANT",
             label: "Build a Plant Team (Guild)",
-            sublabel: "+2 Nasturtium Seeds, +2 Catmint Seeds, +6 N/P/K on open beds",
+            sublabel: "+2 Nasturtium Seeds, +2 Catmint Seeds, boosts N/P/K on open beds",
             cat_id: "CAT_HOPE",
             stamina_delta: -2,
             plot_n_delta: 6,
@@ -868,7 +1075,7 @@
           {
             choice_id: "DORA_BEE_SANCTUARY",
             label: "Guard the Mason Bee Log",
-            sublabel: "+8 P and +8 K pollination boost on all beds, +2 Luffa Seeds, +1 Tomato Seed",
+            sublabel: "Pollination boost on all beds, +2 Luffa Seeds, +1 Tomato Seed",
             cat_id: "CAT_DORA",
             stamina_delta: -1,
             plot_p_delta: 8,
