@@ -4,11 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Purr-maculture v6.2.0-c (Spring MVP)</title>
-<link rel="stylesheet" href="./styles.css" />
+<link rel="stylesheet" href="./styles.css?v=620c" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
-<script src="./plants-midwest-6a.js"></script>
-<script src="./spring-data.js"></script>
-<script src="./ui-modals.js"></script>
+<script src="./plants-midwest-6a.js?v=620c"></script>
+<script src="./spring-data.js?v=620c"></script>
+<script src="./ui-modals.js?v=620c"></script>
 </head>
 <body data-weather="FROST_RISK">
 
@@ -55,6 +55,12 @@
     ? window.PURR_PLANT_REGIONS[REGION_ID]
     : window.PURR_PLANT_DATA;
   const H = PLANT_PACK.helpers;
+  if (H && typeof H.isSlotExhausted !== "function") {
+    H.isSlotExhausted = (plant, slot) => !!(plant && slot && plant.slot_type !== "SYSTEM" && (Number(slot.harvests_this_cycle) || 0) >= (plant.max_harvests_per_cycle || 1));
+  }
+  if (H && typeof H.getHarvestLabels !== "function") {
+    H.getHarvestLabels = () => ({ primaryVerb: "Eat", seedVerb: "Seeds", actionLabel: "Harvest" });
+  }
   const SPRING = window.PURR_SPRING_DATA;
   const UI = window.PURR_UI;
 
@@ -541,7 +547,8 @@
   }
 
   function calcBucketLevel(xp) {
-    const th = SPRING.xpConfig.bucketLevelThresholds;
+    const th = (SPRING && SPRING.xpConfig && SPRING.xpConfig.bucketLevelThresholds)
+      || [0, 0, 45, 115, 215, 350, 520, 730, 980, 1280, 1650];
     let lvl = 1;
     for (let i = 2; i < th.length; i++) {
       if (xp >= th[i]) lvl = i;
@@ -550,12 +557,13 @@
   }
 
   function calcCrewLevel(xp, season, year) {
-    const th = SPRING.xpConfig.levelThresholds;
+    const th = (SPRING && SPRING.xpConfig && SPRING.xpConfig.levelThresholds)
+      || [0, 0, 150, 340, 580, 880, 1240, 1660, 2140, 2680, 3300];
     let lvl = 1;
     for (let i = 2; i < th.length; i++) {
       if (xp >= th[i]) lvl = i;
     }
-    if (season === "Spring" && year === 1) lvl = Math.min(lvl, SPRING.xpConfig.springMaxLevel || 4);
+    if (season === "Spring" && year === 1) lvl = Math.min(lvl, (SPRING && SPRING.xpConfig && SPRING.xpConfig.springMaxLevel) || 4);
     return lvl;
   }
 
@@ -2906,7 +2914,8 @@
       const bState = bucketMap[b.bucket_id] || { xp: 0, level: 1, points_earned: 0, points_spent: 0 };
       const availPts = Math.max(0, (bState.points_earned || 0) - (bState.points_spent || 0));
       const bSkills = SPRING.skillCatalog.filter((s) => s.bucket_id === b.bucket_id);
-      const nextLvlXp = SPRING.xpConfig.bucketLevelThresholds[bState.level + 1] || null;
+      const bTh = (SPRING.xpConfig && SPRING.xpConfig.bucketLevelThresholds) || [0, 0, 45, 115, 215, 350, 520, 730, 980, 1280, 1650];
+      const nextLvlXp = bTh[bState.level + 1] || null;
       const skillRows = bSkills.map((sk) => {
         const st = skillMap[sk.skill_id] || { status: "LOCKED", skill_xp: 0 };
         const tone = st.status === "READY_TO_UNLOCK" ? "amber"
