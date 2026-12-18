@@ -1,75 +1,55 @@
 # Purrmaculture
 
-**A cozy, mobile-first permaculture learning game where four backyard cats restore a neglected Midwest homestead.**
+**A cozy, mobile-first permaculture gardening game where four backyard cats restore a neglected Midwest yard into a thriving food forest.**
 
-* **Current Build:** `v6.2.0-c-spring-mvp` (Internal QA Playtest)
-* **Save Schema:** `6.2c`
-* **Play Live:** [https://workholbrook.github.io/Purrmaculture/](https://workholbrook.github.io/Purrmaculture/) *(GitHub Pages)*
+[![Play Live](https://img.shields.io/badge/Play%20Now-Spring%20Playtest-245735?style=for-the-badge)](https://workholbrook.github.io/Purrmaculture/)
+[![Playtesting Guide](https://img.shields.io/badge/Join%20Playtest-Guide%20%26%20Feedback-b45309?style=for-the-badge)](./PLAYTESTING.md)
 
----
-
-## Want to Playtest?
-
-We are actively testing the full 14-day Spring Season 1 loop ahead of our public Pay-What-You-Want itch.io launch. Whether you want a 30-second quick start or a step-by-step walkthrough, check out **[PLAYTESTING.md](./PLAYTESTING.md)** to jump in, ask questions in our [Playtester Companion Notebook](https://notebook.google.com/notebook/a3837665-a995-40c8-99c1-faf7d1e937c2), and send your Day 14 telemetry to **work.holbrook@gmail.com**.
+* **Play in Your Browser:** [https://workholbrook.github.io/Purrmaculture/](https://workholbrook.github.io/Purrmaculture/) *(Works on phone and desktop, saves automatically)*
+* **Current Playtest Build:** `v6.2.0-c-spring-mvp` (14-Day Spring Season 1)
+* **Coming Soon:** Public Pay-What-You-Want release on itch.io
 
 ---
 
-## About the Game
+## The Story
 
-While their humans are glued to glowing screens indoors, four feline caretakers step up to rebuild a thriving, regenerative backyard ecosystem across a 14-day Spring season:
+While the humans stay glued to glowing screens indoors, the backyard has fallen into tangled weeds and packed Midwest clay. Four clever cats step off the East Porch to take matters into their own paws, rebuilding living soil, planting companion guilds, and bringing the homestead back to life one cozy day at a time.
 
-* **Hope (11y, Black-and-White Tuxedo):** Porch observer, yard planner, and Systems Mastery lead.
-* **Doc (7y, Brown Mackerel Tabby):** Soil diagnostician, herbal tea apothecary, and Observation & Foundation lead.
-* **Treegle (2y, Grey-and-White Tuxedo):** Heavy clearing, cold frame builder, compost and biochar maker, and Energy, Water & Yield lead.
-* **Dora (1y, Small Tabby Scout):** Nimble explorer, guild planter, and Guilds, Edges & Feedback lead.
-
-Instead of lecturing with quizzes, Purrmaculture teaches real ecological principles through play, rewarding observation, soil-first habits, and systems thinking.
+Purrmaculture blends relaxing daily gardening with real ecological habits. Instead of textbook quizzes, you learn by observing the weather, testing soil, pairing helpful plants, and watching the yard respond.
 
 ---
 
-## Key Features (Sprint 6.2C)
+## Meet the Backyard Crew
 
-* **14-Day Season 1 (Spring) Loop:** Morning briefings, East Porch Bird Feeder weather forecasts, overnight sleep recaps, 8 branching permaculture decision forks with best-practice takeaways, and a Day 14 playtest telemetry modal.
-* **Balanced 28-Energy Crew & Per-Cat Skill Trees:** Each cat starts with a focused energy budget (`6 / 7 / 8 / 7`), earns XP and spendable unlock points inside their own permaculture skill tree, and gains `+2` permanent Max Energy per unlocked skill alongside Day 5 Dry Kibble (`+4` energy per cat).
-* **Plain-English Soil Diagnostics & Unlock Guides:** Daily soil health stays hidden until Doc runs a Paw Soil Test, revealing a clear 3-tier stoplight readout (`Good`, `Okay`, `Bad`) backed by full SQLite ecological math under the hood, paired with short just-in-time unlock modals (including plain-English N-P-K).
-* **Real Soil, Compost & Plant Ecology:** Active Compost gathering with a hidden invasive-weed check, 3-step Biochar (*Light -> Tend -> Quench & Collect*), spent-crop rotation incentives (**Chop & Drop** vs. **Rip Out Roots**), companion overcrowding warnings, and 47 Midwest Zone 6a species.
-* **Mobile-First Ergonomics:** Strictly single-line top HUD, unified bottom thumb-zone dock, 2-column plant cards, sticky modal close headers, in-game Planned Releases roadmap (suggested by Nate Harris), dynamic weather atmosphere tints, and resilient cross-session dual-store saving.
-
----
-
-## Architecture (5-File Modular Split)
-
-Purrmaculture runs as a zero-build static web app powered by **SQLite in the browser (`sql.js`)** with dual-store persistence (`IndexedDB` + `localStorage` Base64 fallback). All five game files live side-by-side in the repository root:
-
-| File | Responsibility |
-| :--- | :--- |
-| `index.html` | Core `sql.js` database engine, idempotent schema migrations (`6.1`/`6.2a`/`6.2b` -> `6.2c`), dual-store save/load, tab rendering, bottom HUD dock, and guided walkthrough logic. |
-| `styles.css` | Mobile-first stylesheet, single-line top HUD, 3-tier stoplight soil pills, high-contrast decision cards, weather atmosphere tints/overlays, and reduced-motion highlights. |
-| `ui-modals.js` | Canonical cat and plant SVG sprite registry, 4-card Day-0 intro, just-in-time unlock modals, Plant Actions modal, Plant Library, Planned Releases, Sleep/Morning/Decision modals, and Day 14 Playtest modal. |
-| `spring-data.js` | Intro cards, unlock modals, 6 Field Guides, 4 cat-bound Permaculture Skill Trees, woodland critter visitors, rotating sleep scenes, season-aware weather, Planned Releases data, and decision forks. |
-| `plants-midwest-6a.js` | 47 Midwest Zone 6a species (`schemaVersion: 6.2c`), structured flora tags, accurate harvest verbs, dynamic regrowth cooldowns, clay floor math, and companion guild rules. |
+* **Hope (11y, Black-and-White Tuxedo):** Wise porch matriarch who reads morning weather at the bird feeder and guides big-picture yard planning.
+* **Doc (7y, Brown Mackerel Tabby):** Soil diagnostician and apothecary who checks bed health with his paws and brews soothing herbal teas.
+* **Treegle (2y, Grey-and-White Tuxedo):** Sturdy builder who repairs the Cold Frame, hauls dry leaf mulch, layers compost, and tends the biochar fire pit.
+* **Dora (1y, Small Tabby Scout):** Nimble explorer who forages wild herbs, trades seeds with woodland neighbors at the fence, and plants garden guilds.
 
 ---
 
-## Running and Deploying
+## What You Will Do in Season 1 (Spring)
 
-### GitHub Pages (Primary Mobile-First Workflow)
-1. Upload updated files with exact lowercase filenames to the `dev` branch, open a Pull Request to audit the diff, and merge into `main`.
-2. In **Settings -> Pages**, keep the source set to `Deploy from a branch` (`main` / `/ (root)`).
-3. Wait about 1 minute for GitHub Pages to finish deploying, then run a quick 60-second live smoke test (SQLite boot + hard-refresh persistence check) before publishing a GitHub Release tag.
-
-### Optional Local Testing (Desktop / Laptop)
-Opening `index.html` directly from a local folder (`file://`) blocks WebAssembly (`sql-wasm.wasm`) in most browsers. If you are testing on a computer, serve the repo root with a tiny local server:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then open `http://localhost:8000` in your browser.
+* **14-Day Spring Story Loop:** Start each morning at the East Porch Bird Feeder, make 8 meaningful backyard story decisions with real permaculture takeaways, and tuck the crew in with Wet Food each night.
+* **Living Soil & Real Permaculture Habits:** Run daily Paw Soil Tests with Doc, balance compost batches, tend 3-step biochar burns, use Chop & Drop to feed the next crop, and learn which wild yard plants to save or pull.
+* **47 Midwest Plants to Discover:** Uncover cool-spring greens, clay-breaking taproots, warm-season veggies, pollinator flowers, and wild backyard herbs as you build your Plant Library.
+* **Cat-Led Skill Trees:** Guide each cat through their own permaculture specialty to unlock lasting bonuses and grow your crew's daily energy naturally.
+* **Built for Mobile Play:** One-handed thumb navigation, automatic browser saving, and quick visual guides whenever a new mechanic unlocks.
 
 ---
 
-## Versioning and Releases
+## Join the Playtest
 
-* **Repo Versioning:** Follows Semantic Versioning 2.0.0. Internal playtest builds use `mvp-*` pre-release tags (such as `mvp-6.2.0-c`) before resetting cleanly to `v1.0.0-alpha.1` -> `v1.0.0` for Season 1.
-* **Data Schema Versioning:** Tracked independently via `schemaVersion` inside the database and regional plant data packs so save files migrate cleanly across updates.
+We are actively testing the full 14-day Spring Season 1 experience ahead of our public itch.io launch, and players of all gardening and gaming experience levels are welcome.
+
+* **Start Here:** Read the two-track **[Playtesting Guide (PLAYTESTING.md)](./PLAYTESTING.md)** (choose a 30-second Quick Start or a Step-by-Step Walkthrough).
+* **Ask Questions & Log Notes:** Explore our viewer-only **[Purrmaculture Playtester Companion Notebook](https://notebook.google.com/notebook/a3837665-a995-40c8-99c1-faf7d1e937c2)** anytime while you play.
+* **Share Feedback & Telemetry:** At the end of Day 14, download your run file and send it with any quick thoughts to **work.holbrook@gmail.com**.
+
+---
+
+## What Is Coming Next
+
+* **Spring Polish Pass:** Light and Dark display themes, larger text options, neighborhood visitors (including Miss Brenda's Porch), and Hope's Day 14 Birthday celebration.
+* **Public Season 1 Launch (itch.io):** Full offline-ready web app (installable to your phone home screen) launching on itch.io as a $0 upfront, Pay-What-You-Want release.
+* **Future Seasons:** Summer, Autumn, and Winter story packs, progressive soil and weather detail unlocks, and Year 2 deep garden care.
