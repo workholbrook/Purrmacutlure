@@ -1,5 +1,5 @@
-// Purr-maculture v6.2.0-c-spring-mvp - Modular Visual Sprites, Modals, Unlock Guides, Plant Actions, Plant Library & Playtest Feedback
-// Zero em dashes, plain-language first, visual-first compact layouts
+// Purr-maculture v6.2.0-c1-spring-mvp - Modular Visual Sprites, Modals, Unlock Guides, Plant Actions, In-Place Cat Switch & Out-of-Energy Helper
+// Zero em dashes, plain-language first, visual-first high-contrast layouts
 (function () {
   "use strict";
 
@@ -8,6 +8,8 @@
   let libRegionId = "midwest-6a";
   let libFilter = "ALL";
   let logTab = "log";
+  let currentModalReopen = null;
+  let pendingEnergyResume = null;
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -15,12 +17,142 @@
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
+  function clearModalReopen() {
+    currentModalReopen = null;
+    pendingEnergyResume = null;
+  }
+
+  // --- US-4.37: Universal One-Tap "Select [Cat]" Banner Across Modals ---
+  function renderQuickCatBanner(recommendedCatId, reasonText) {
+    if (!recommendedCatId) return "";
+    const active = ctx.getActiveCat();
+    if (active && active.cat_id === recommendedCatId) return "";
+    const rec = ctx.qOne("SELECT * FROM cats WHERE cat_id = ? AND unlocked = 1", [recommendedCatId]);
+    if (!rec) return "";
+    return `
+      <div class="quick-cat-bar">
+        <div class="quick-cat-info">
+          <span class="sprite-box sm">${getSpriteSvg(rec.sprite_key)}</span>
+          <div>
+            <strong>${esc(rec.name)} (${rec.stamina}/${rec.max_stamina}⚡)</strong>
+            <div class="card-sub">${esc(reasonText)}</div>
+          </div>
+        </div>
+        <button class="act-btn primary compact" onclick="PURR_UI.quickSelectCat('${esc(rec.cat_id)}')">Select ${esc(rec.name)}</button>
+      </div>
+    `;
+  }
+
+  function quickSelectCat(catId) {
+    ctx.selectCat(catId);
+    if (typeof currentModalReopen === "function") {
+      currentModalReopen();
+    }
+  }
+
+  // --- US-4.38: Out-of-Energy Cat-Suggestion Modal (In-Place Cat Switching) ---
+  function openOutOfEnergyModal(opts) {
+    const o = opts || {};
+    const actionLabel = o.actionLabel || "this action";
+    const baseCost = Number(o.baseCost) || 1;
+    const domain = o.domain || "";
+    const active = ctx.getActiveCat();
+    const activeCost = ctx.calcCost(baseCost, domain);
+
+    // Preserve any open modal callback (such as Seed Picker) so switching cats returns right back to it
+    pendingEnergyResume = (typeof o.onResume === "function")
+      ? o.onResume
+      : (ctx.isModalOpen && ctx.isModalOpen() && typeof currentModalReopen === "function" ? currentModalReopen : null);
+
+    const unlockedCats = ctx.qAll("SELECT * FROM cats WHERE unlocked = 1 ORDER BY rowid ASC");
+    const readyCats = unlockedCats
+      .map((c) => {
+        const costForCat = ctx.calcCostForCat ? ctx.calcCostForCat(c, baseCost, domain) : baseCost;
+        return {
+          cat: c,
+          cost: costForCat,
+          isSpecialty: !!(domain && c.domain === domain),
+          isPreferred: !!(o.preferredCatId && c.cat_id === o.preferredCatId)
+        };
+      })
+      .filter((x) => x.cat.stamina >= x.cost)
+      .sort((a, b) => {
+        if (a.isPreferred !== b.isPreferred) return a.isPreferred ? -1 : 1;
+        if (a.isSpecialty !== b.isSpecialty) return a.isSpecialty ? -1 : 1;
+        return b.cat.stamina - a.cat.stamina;
+      });
+
+    const kCap = ctx.getIntFlag("kibble_cap", 0);
+    const kUsed = ctx.getIntFlag("kibble_used", 0);
+    const kRem = Math.max(0, kCap - kUsed);
+
+    let bodyHtml = `
+      <div class="warn-banner">
+        <strong>${esc(active ? active.name : "Active Cat")} is low on energy</strong> (${active ? active.stamina : 0}/${activeCost}⚡ needed for ${esc(actionLabel)}).
+      </div>
+    `;
+
+    if (readyCats.length > 0) {
+      bodyHtml += `<p style="font-size:13px; margin:0 0 8px;"><strong>Tap a ready cat to switch right here:</strong></p>`;
+      bodyHtml += `<div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">`;
+      for (const item of readyCats) {
+        const c = item.cat;
+        bodyHtml += `
+          <button class="energy-cat-option" onclick="PURR_UI.selectEnergyCat('${esc(c.cat_id)}')">
+            <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+              <span class="sprite-box">${getSpriteSvg(c.sprite_key)}</span>
+              <div style="min-width:0;">
+                <strong>${esc(c.name)}</strong>
+                ${item.isSpecialty ? `<span class="badge green">Best Fit</span>` : ""}
+                <div class="card-sub">${c.stamina}/${c.max_stamina}⚡ left &middot; Costs ${item.cost}⚡</div>
+              </div>
+            </div>
+            <span class="badge green">Switch</span>
+          </button>
+        `;
+      }
+      bodyHtml += `</div>`;
+    } else {
+      bodyHtml += `
+        <p style="font-size:13px; margin:0 0 10px;">
+          The whole crew is too tired for <strong>${esc(actionLabel)}</strong> right now. Recharge or wrap up the day:
+        </p>
+      `;
+    }
+
+    bodyHtml += `<div style="display:flex; flex-direction:column; gap:7px;">`;
+    if (kRem > 0) {
+      bodyHtml += `<button class="act-btn primary" onclick="eatDryKibble(); PURR_UI.resumeAfterEnergyModal();">Graze Dry Kibble (+4⚡/cat &middot; ${kRem}/${kCap} left)</button>`;
+    }
+    bodyHtml += `<button class="act-btn secondary" onclick="closeModal(); switchTab('stash');">Open Stash (Snacks &amp; Teas)</button>`;
+    if (readyCats.length === 0) {
+      bodyHtml += `<button class="act-btn warn" onclick="requestServeWetFood()">Serve Wet Food (End Day)</button>`;
+    }
+    bodyHtml += `<button class="act-btn secondary" onclick="PURR_UI.resumeAfterEnergyModal()">${pendingEnergyResume ? "Back" : "Close"}</button>`;
+    bodyHtml += `</div>`;
+
+    ctx.openModal("Cat Out of Energy", bodyHtml, true);
+  }
+
+  function selectEnergyCat(catId) {
+    ctx.selectCat(catId);
+    resumeAfterEnergyModal();
+  }
+
+  function resumeAfterEnergyModal() {
+    const fn = pendingEnergyResume;
+    pendingEnergyResume = null;
+    if (typeof fn === "function") {
+      fn();
+    } else {
+      ctx.closeModal();
+    }
+  }
+
   // --- Rich Visual SVG Sprite & Scene Registry (BUG-7 canonical coats + data-sprite-key hooks preserved) ---
   function getSpriteSvg(key) {
     const k = key || "crop_empty";
 
-    // BUG-7: Canonical cat coats (Hope black-and-white tuxedo, Dora small tabby w/ alert ears,
-    // Treegle grey-and-white tuxedo, Doc brown mackerel tabby)
     if (k === "cat_hope") {
       return `<svg viewBox="0 0 36 36" data-sprite-key="cat_hope">
         <polygon points="6,15 10,4 16,11" fill="#18181b"/>
@@ -90,6 +222,13 @@
         <circle cx="18" cy="20" r="9.5" fill="${fill}"/>
         <circle cx="14.8" cy="18.5" r="1.5" fill="#fff"/><circle cx="21.2" cy="18.5" r="1.5" fill="#fff"/>
         <circle cx="18" cy="22" r="1.8" fill="#fde68a"/>
+      </svg>`;
+    }
+
+    if (k === "crop_empty") {
+      return `<svg viewBox="0 0 36 36" data-sprite-key="crop_empty">
+        <ellipse cx="18" cy="24" rx="12" ry="5" fill="#b59d7e" opacity="0.55"/>
+        <path d="M18 12 V24 M12 18 H24" stroke="#6b563e" stroke-width="2.6" stroke-linecap="round"/>
       </svg>`;
     }
 
@@ -196,6 +335,7 @@
   // --- US-1.1 & US-4.1: 4-Card Day-0 Intro Modal ---
   function showIntroModal(force = false, stepIdx = 0) {
     if (!force && ctx.getFlag("splash_seen", "0") === "1") return;
+    currentModalReopen = null;
     const cards = ctx.SPRING.introCards;
     introStep = Math.max(0, Math.min(cards.length - 1, stepIdx));
     const card = cards[introStep];
@@ -260,6 +400,13 @@
     ctx.setFlag(flagKey, "1");
     ctx.saveDb();
 
+    currentModalReopen = () => openUnlockModal(unlockId, false);
+    const catRec = unlockId === "soil_test_npk"
+      ? renderQuickCatBanner("CAT_DOC", "Doc saves energy running Paw Soil Tests!")
+      : unlockId === "planting_guilds" || unlockId === "harvest_chop_drop" || unlockId === "fence_swap"
+      ? renderQuickCatBanner("CAT_DORA", "Dora saves energy planting, harvesting & scouting!")
+      : "";
+
     ctx.openModal(u.title, `
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
         <span class="sprite-box lg">${getSpriteSvg(u.icon)}</span>
@@ -268,6 +415,7 @@
           <div style="font-weight:800; font-size:14px; margin-top:2px;">${esc(u.title)}</div>
         </div>
       </div>
+      ${catRec}
       <div class="unlock-card-box">
         <strong>How It Works:</strong> ${esc(u.how_it_works)}
       </div>
@@ -288,6 +436,13 @@
     ctx.setFlag(flagKey, "1");
     ctx.saveDb();
 
+    currentModalReopen = () => openFieldGuide(guideId, false);
+    const catRec = (guideId === "compost" || guideId === "cold_frame" || guideId === "biochar")
+      ? renderQuickCatBanner("CAT_TREEGLE", "Treegle saves energy on building, compost & biochar!")
+      : (guideId === "plots_overview")
+      ? renderQuickCatBanner("CAT_DOC", "Doc saves energy checking daily soil health!")
+      : "";
+
     ctx.openModal(g.title, `
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
         <span class="sprite-box lg">${getSpriteSvg(g.icon)}</span>
@@ -296,6 +451,7 @@
           <div style="font-weight:800; font-size:13.5px; margin-top:3px;">${esc(g.summary)}</div>
         </div>
       </div>
+      ${catRec}
       <div class="tip-banner" style="display:block;">
         <strong>How It Works:</strong> ${esc(g.how_it_works)}
       </div>
@@ -309,6 +465,7 @@
 
   // --- US-9.4: Clickable Frost Watch Tip Modal ---
   function openFrostWatchModal() {
+    currentModalReopen = null;
     ctx.openModal("Early-Spring Frost Watch", `
       <div class="tip-banner" style="display:block;">
         <strong>Days 1 to 5 Outdoor Chill:</strong> Night air is still frosty outdoors, so warm crops like Tomatoes, Peppers, Beans, Corn, and Squash grow best starting on Spring Day 6.
@@ -322,6 +479,7 @@
 
   // --- US-7.1: Clickable Multi-Region Plant Library Modal (Fixed planting_windows + US-4.16 verbs) ---
   function openPlantLibrary(regionId = libRegionId, filter = libFilter) {
+    currentModalReopen = null;
     libRegionId = regionId || "midwest-6a";
     libFilter = filter || "ALL";
     const regions = window.PURR_PLANT_REGIONS || { "midwest-6a": ctx.PLANT_PACK };
@@ -402,13 +560,15 @@
     `);
   }
 
-  // --- US-3.19: Compact Plant Actions Modal (Harvest, Chop & Drop, Rip Out + Year 2+ Per-Plant Care Gate) ---
+  // --- US-3.19 + US-4.37: Compact Plant Actions Modal with One-Tap Cat Switch ---
   function openPlantActionsModal(slotId, confirmMode = "") {
     const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     if (!slot || slot.crop_id === "CROP_EMPTY" || slot.crop_id === "CROP_WEEDY") return;
     const plot = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [slot.plot_id]);
     const c = ctx.H.getPlantById(slot.crop_id);
     if (!plot || !c) return;
+
+    currentModalReopen = () => openPlantActionsModal(slotId, confirmMode);
 
     const eff = ctx.getEffectiveSpotSoil(plot, slot);
     const stageObj = ctx.PLANT_PACK.growthStages[ctx.clamp(slot.growth_stage, 0, 5)];
@@ -431,6 +591,10 @@
       crowded ? `<span class="badge red">Crowded Spot</span>` : ""
     ].filter(Boolean).join(" ");
 
+    const quickCatHtml = prev.canHarvest
+      ? renderQuickCatBanner("CAT_DORA", "Dora saves energy harvesting!")
+      : renderQuickCatBanner("CAT_TREEGLE", "Treegle saves energy on Chop & Drop!");
+
     const needsEarlyChopConfirm = !isSpent && !(c.item_tags && c.item_tags.coverCrop) && (slot.harvests_this_cycle || 0) === 0;
     const harvCost = ctx.calcCost(1, "scout");
     const cutCost = ctx.calcCost(1, "heavy");
@@ -441,7 +605,7 @@
         <div class="warn-banner">
           <strong>Cut Early?</strong> ${esc(c.label)} has not been harvested yet. Chop &amp; Drop still turns its stems into leaf mulch and feeds the soil.
           <div class="btn-row">
-            <button class="act-btn warn compact" onclick="chopDropSlot('${esc(slotId)}'); closeModal();">Yes, Chop &amp; Drop (${cutCost}⚡)</button>
+            <button class="act-btn warn compact" onclick="if (chopDropSlot('${esc(slotId)}')) closeModal();">Yes, Chop &amp; Drop (${cutCost}⚡)</button>
             <button class="act-btn secondary compact" onclick="PURR_UI.openPlantActionsModal('${esc(slotId)}')">Cancel</button>
           </div>
         </div>
@@ -451,7 +615,7 @@
         <div class="danger-banner">
           <strong>Rip Out Roots?</strong> Pulling roots disturbs living soil, packs clay slightly tighter, and skips free root mulch. Chop &amp; Drop is healthier for the bed!
           <div class="btn-row">
-            <button class="act-btn danger compact" onclick="ripOutSlot('${esc(slotId)}'); closeModal();">Rip Out Anyway (${cutCost}⚡)</button>
+            <button class="act-btn danger compact" onclick="if (ripOutSlot('${esc(slotId)}')) closeModal();">Rip Out Anyway (${cutCost}⚡)</button>
             <button class="act-btn secondary compact" onclick="PURR_UI.openPlantActionsModal('${esc(slotId)}')">Cancel</button>
           </div>
         </div>
@@ -460,7 +624,7 @@
 
     const chopOnClick = needsEarlyChopConfirm
       ? `PURR_UI.openPlantActionsModal('${esc(slotId)}','chop')`
-      : `chopDropSlot('${esc(slotId)}'); closeModal();`;
+      : `if (chopDropSlot('${esc(slotId)}')) closeModal();`;
 
     ctx.openModal(c.name, `
       <div class="card-head" style="margin-bottom:8px;">
@@ -473,6 +637,7 @@
         </div>
         <button class="help-btn" onclick="PURR_UI.openFieldGuide('plot_detail', false)" aria-label="Plant Guide">?</button>
       </div>
+      ${quickCatHtml}
       ${guildHtml ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">${guildHtml}</div>` : ""}
       <div class="${isSpent ? 'warn-banner' : 'tip-banner'}" style="display:block; margin-bottom:9px;">
         <strong>Status:</strong> ${esc(prev.reason)}
@@ -480,7 +645,7 @@
       </div>
       ${confirmBanner}
       <div style="display:flex; flex-direction:column; gap:7px;">
-        ${prev.canHarvest ? `<button class="act-btn primary" onclick="harvestSlot('${esc(slotId)}'); closeModal();">${esc(prev.label)} (${harvCost}⚡)</button>` : ""}
+        ${prev.canHarvest ? `<button class="act-btn primary" onclick="if (harvestSlot('${esc(slotId)}')) closeModal();">${esc(prev.label)} (${harvCost}⚡)</button>` : ""}
         <button class="act-btn ${isSpent ? 'primary' : 'warn'}" onclick="${chopOnClick}">Chop &amp; Drop (${cutCost}⚡) - Feeds Soil &amp; Mulch</button>
         <button class="act-btn secondary" onclick="PURR_UI.openPlantActionsModal('${esc(slotId)}','rip')">Rip Out Roots (${cutCost}⚡)</button>
         ${year >= 2 ? `<button class="act-btn secondary" onclick="PURR_UI.openPlantDetailModal('${esc(slotId)}')">Year 2+ Per-Plant Care</button>` : ""}
@@ -495,6 +660,8 @@
     const plot = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [slot.plot_id]);
     const c = ctx.H.getPlantById(slot.crop_id);
     if (!plot || !c) return;
+
+    currentModalReopen = () => openPlantDetailModal(slotId);
 
     const eff = ctx.getEffectiveSpotSoil(plot, slot);
     const stageObj = ctx.PLANT_PACK.growthStages[ctx.clamp(slot.growth_stage, 0, 5)];
@@ -520,6 +687,7 @@
           </div>
         </div>
       </div>
+      ${renderQuickCatBanner("CAT_DOC", "Doc saves energy on soil & root care!")}
       <div class="soil-grid">
         ${bar("N (Leaves)", eff.n, ctx.roundInt(slot.spot_n_mod || 0), "#16a34a")}
         ${bar("P (Roots)", eff.p, ctx.roundInt(slot.spot_p_mod || 0), "#2563eb")}
@@ -531,18 +699,20 @@
         <button class="act-btn" onclick="applySpotAction('${esc(slotId)}','spot_water')">Spot Water (${ctx.calcCost(1,'heavy')}⚡)</button>
         <button class="act-btn" onclick="applySpotAction('${esc(slotId)}','side_dress')">Side-Dress Compost (${ctx.getItemQty('ITEM_COMPOST')})</button>
         <button class="act-btn" onclick="applySpotAction('${esc(slotId)}','root_biochar')">Root Biochar (${ctx.getItemQty('ITEM_BIOCHAR')})</button>
-        ${prev.canHarvest ? `<button class="act-btn primary" onclick="harvestSlot('${esc(slotId)}'); closeModal();">${esc(prev.label)} (${ctx.calcCost(1,'scout')}⚡)</button>` : ""}
-        <button class="act-btn warn" onclick="chopDropSlot('${esc(slotId)}'); closeModal();">Chop &amp; Drop (${ctx.calcCost(1,'heavy')}⚡)</button>
+        ${prev.canHarvest ? `<button class="act-btn primary" onclick="if (harvestSlot('${esc(slotId)}')) closeModal();">${esc(prev.label)} (${ctx.calcCost(1,'scout')}⚡)</button>` : ""}
+        <button class="act-btn warn" onclick="if (chopDropSlot('${esc(slotId)}')) closeModal();">Chop &amp; Drop (${ctx.calcCost(1,'heavy')}⚡)</button>
       </div>
     `);
   }
 
-  // --- US-3.10: Weed & Sort Modal ---
+  // --- US-3.10 + US-4.37: Weed & Sort Modal with One-Tap Cat Switch ---
   function openWeedSortModal(slotId) {
     const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     if (!slot || !slot.remnant_id) return;
     const rem = ctx.SPRING.weedRemnantCatalog[slot.remnant_id];
     if (!rem) return;
+
+    currentModalReopen = () => openWeedSortModal(slotId);
 
     const cost = ctx.calcCost(1, "scout");
     const firstGuideNote = ctx.getFlag("guide_seen_weed_sort", "0") === "0"
@@ -555,6 +725,7 @@
 
     ctx.openModal("Weed & Sort", `
       ${firstGuideNote}
+      ${renderQuickCatBanner("CAT_DORA", "Dora saves energy sorting weeds & herbs!")}
       <div style="display:flex; align-items:center; gap:9px; margin-bottom:8px;">
         <span class="sprite-box lg">${getSpriteSvg(remSprite)}</span>
         <div>
@@ -572,7 +743,7 @@
     `);
   }
 
-  // --- BUG-1 + US-3.2 + US-3.4 + US-4.16 + Companion Crowding Warning: Seed Picker ---
+  // --- BUG-1 + US-3.2 + US-3.4 + US-4.16 + US-4.37 + US-4.38: Seed Picker with In-Place Select Dora ---
   function openSeedPicker(slotId) {
     const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     if (!slot) return;
@@ -581,6 +752,8 @@
     const plantCost = ctx.calcCost(2, "scout");
     const season = ctx.getFlag("season", "Spring");
     const day = ctx.getIntFlag("day", 1);
+
+    currentModalReopen = () => openSeedPicker(slotId);
 
     const existingCropIds = ctx.qAll(
       "SELECT crop_id, harvests_this_cycle FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')",
@@ -602,10 +775,18 @@
       .sort((a, b) => b.score - a.score);
 
     const staminaOk = cat && cat.stamina >= plantCost;
+    const doraQuickBar = renderQuickCatBanner("CAT_DORA", "Dora saves energy when planting!");
+
+    // If current cat is out of energy, offer an inline one-tap Switch Cat button right inside the Seed Picker
+    const switchBtnHtml = !staminaOk
+      ? `<div style="margin-top:6px;"><button class="act-btn primary compact" onclick="PURR_UI.openOutOfEnergyModal({ actionLabel: 'Planting', baseCost: 2, domain: 'scout', preferredCatId: 'CAT_DORA' })">Switch to a Ready Cat</button></div>`
+      : "";
+
     const staminaBanner = `
       <div class="${staminaOk ? 'tip-banner' : 'warn-banner'}" style="display:block;">
-        <strong>${esc(cat ? cat.name : "Cat")}:</strong> ${cat ? cat.stamina : 0}/${cat ? cat.max_stamina : 0}⚡ &middot; Cost ${plantCost}⚡
-        ${staminaOk ? "" : "<br>Not enough energy. Switch cats or rest first."}
+        <strong>Active: ${esc(cat ? cat.name : "Cat")}</strong> (${cat ? cat.stamina : 0}/${cat ? cat.max_stamina : 0}⚡) &middot; Plant Cost ${plantCost}⚡
+        ${staminaOk ? "" : "<br>Not enough energy with this cat."}
+        ${switchBtnHtml}
       </div>
     `;
 
@@ -659,11 +840,12 @@
       }
     }
 
-    ctx.openModal(`Plant ${slot.slot_type === "PRIMARY" ? "Primary" : "Companion"}`, staminaBanner + slotHint + listHtml);
+    ctx.openModal(`Plant ${slot.slot_type === "PRIMARY" ? "Primary" : "Companion"}`, doraQuickBar + staminaBanner + slotHint + listHtml);
   }
 
   // --- US-9.1: Nighttime End-of-Day Sleeping Modal ---
   function openSleepModal(summary) {
+    currentModalReopen = null;
     const scenes = ctx.SPRING.sleepScenes;
     const scene = scenes[(summary.curTotalDay - 1) % scenes.length] || scenes[0];
     const pills = summary.highlights.length
@@ -688,6 +870,7 @@
 
   // --- US-9.2: Morning Briefing Modal (Bird Feeder + Alerts Strictly Before Decision Forks) ---
   function openMorningBriefingModal(recapNotes = []) {
+    currentModalReopen = () => openMorningBriefingModal(recapNotes);
     const day = ctx.getIntFlag("day", 1);
     const season = ctx.getFlag("season", "Spring");
     const feederDone = ctx.getFlag("feeder_checked_today", "0") === "1";
@@ -695,6 +878,10 @@
       title: `${season} Day ${day}`,
       tip: "Check the Bird Feeder, test soil with Doc, and tend your growing guilds."
     };
+
+    const hopeQuickBar = !feederDone
+      ? renderQuickCatBanner("CAT_HOPE", "Hope saves energy checking the Bird Feeder!")
+      : "";
 
     const alerts = ctx.collectMorningGardenAlerts();
     const wxBlock = feederDone
@@ -717,6 +904,7 @@
     ctx.openModal(`Good Morning! ${season} Day ${day}`, `
       <p style="margin:0 0 4px; font-size:14px;"><strong>${esc(beat.title)}</strong></p>
       <p class="card-sub" style="margin-bottom:9px;">${esc(beat.tip)}</p>
+      ${hopeQuickBar}
       ${wxBlock}
       ${alertHtml}
       <button class="act-btn primary" style="width:100%;" onclick="finishMorningModal()">Start ${esc(season)} Day ${day}</button>
@@ -725,6 +913,7 @@
 
   // --- US-9.3: Post-Decision Result Modal & Teachable Takeaway ---
   function openDecisionResultModal(gate, choice, deltas) {
+    currentModalReopen = null;
     const day = ctx.getIntFlag("day", 1);
     const cat = ctx.SPRING.cats.find((c) => c.cat_id === gate.speaker_cat_id) || ctx.SPRING.cats[0];
     const isOptimal = gate.best_choice_id === choice.choice_id;
@@ -752,6 +941,7 @@
 
   // --- US-10.2: Day 14 End-of-Spring Playtest Telemetry Download & Feedback Modal ---
   function openDay14PlaytestModal() {
+    currentModalReopen = null;
     const email = ctx.PLAYTEST_EMAIL || "work.holbrook@gmail.com";
     const nbUrl = ctx.PLAYTEST_NOTEBOOK_URL || "";
     const subject = encodeURIComponent(`Purrmaculture ${ctx.APP_VERSION} Spring Playtest Telemetry`);
@@ -800,6 +990,7 @@
 
   // --- US-4.22: In-Game Planned Releases & Roadmap (Suggested by Nate Harris) ---
   function openPlannedReleases() {
+    currentModalReopen = null;
     const pr = ctx.SPRING.plannedReleases;
     const roadmapUrl = ctx.ROADMAP_WEBSITE_URL || "";
     const milestonesHtml = (pr.milestones || []).map((m) => `
@@ -827,6 +1018,7 @@
 
   // --- US-1.3, US-1.8 & US-4.22: Log Book with Activity Log, Guides & Planned Releases ---
   function openLogBook(tab = logTab) {
+    currentModalReopen = null;
     logTab = tab || "log";
     const tabsHtml = `
       <div class="filter-row">
@@ -909,17 +1101,22 @@
     ctx.openModal("Backyard Log Book", tabsHtml + contentHtml);
   }
 
-  // --- Settings Modal (US-4.1, US-4.22, US-6.3, US-10.2, US-4.8 Reset & Storage) ---
+  // --- Settings Modal (US-4.26 Large Text, US-4.35 Haptics, US-6.3 Weather FX, US-10.2 Telemetry) ---
   function openSettings() {
+    currentModalReopen = null;
     const packCheck = ctx.H.validateRegionPack(ctx.PLANT_PACK);
+    const largeTextOn = ctx.getFlag("large_text_enabled", "0") === "1";
+    const hapticsOn = ctx.getFlag("haptics_enabled", "1") !== "0";
     const wxFxOn = ctx.getFlag("weather_fx_enabled", "1") !== "0";
-    ctx.openModal("Settings & Playtest", `
+    ctx.openModal("Settings & Accessibility", `
       <p style="font-size:12.5px; margin-top:0;">
         <strong>Version:</strong> ${esc(ctx.APP_VERSION)} &middot; <strong>Schema:</strong> ${esc(ctx.SCHEMA_VERSION)}<br>
         <strong>Storage:</strong> ${esc(ctx.getStorageMode())} &middot; <strong>Species:</strong> ${packCheck.speciesCount} (${packCheck.valid ? "Valid" : "Check"})
       </p>
       <div style="display:flex; flex-direction:column; gap:8px;">
-        <button class="act-btn secondary" onclick="toggleWeatherFx()">Weather Effects: ${wxFxOn ? "On" : "Off"}</button>
+        <button class="act-btn ${largeTextOn ? 'selected' : 'secondary'}" onclick="toggleLargeText()">Large Text: ${largeTextOn ? "On" : "Off"}</button>
+        <button class="act-btn ${hapticsOn ? 'selected' : 'secondary'}" onclick="toggleHaptics()">Haptic Vibration: ${hapticsOn ? "On" : "Off"}</button>
+        <button class="act-btn ${wxFxOn ? 'selected' : 'secondary'}" onclick="toggleWeatherFx()">Weather Effects: ${wxFxOn ? "On" : "Off"}</button>
         <button class="act-btn secondary" onclick="PURR_UI.openPlannedReleases()">Planned Releases &amp; Roadmap</button>
         <button class="act-btn secondary" onclick="closeModal(); PURR_UI.showIntroModal(true, 0);">Replay 4-Card Intro</button>
         ${ctx.ENABLE_PLAYTEST_MODAL ? `<button class="act-btn primary" onclick="PURR_UI.openDay14PlaytestModal()">Send Playtest Feedback &amp; Telemetry</button>` : `<button class="act-btn primary" onclick="exportTelemetry(false)">Download Telemetry JSON</button>`}
@@ -933,6 +1130,11 @@
 
   window.PURR_UI = {
     init(c) { ctx = c; },
+    clearModalReopen,
+    quickSelectCat,
+    openOutOfEnergyModal,
+    selectEnergyCat,
+    resumeAfterEnergyModal,
     getSpriteSvg,
     getSceneSvg,
     showIntroModal,
