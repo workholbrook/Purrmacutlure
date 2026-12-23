@@ -1,0 +1,83 @@
+name: Repo Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Zero em-dash copy check
+        run: |
+          if grep -rn "—" *.html *.js *.css; then
+            echo "::error::Found disallowed em dash (—) in source files"
+            exit 1
+          fi
+          echo "OK: 0 em dashes found"
+
+      - name: TD-04 — Verify esc() escapes single quotes
+        run: |
+          for f in index.html ui-modals.js; do
+            if ! awk '/function esc\(/{flag=1} flag{print} flag && /\}/{exit}' "$f" | grep -q "&#39;"; then
+              echo "::error file=$f::esc() must escape single quotes to &#39;"
+              exit 1
+            fi
+          done
+          echo "OK: esc() escapes single quotes in index.html and ui-modals.js"
+
+      - name: TD-05 — Inline onclick ratchet (must be <= 109 occurrences)
+        run: |
+          count=$(grep -ho "onclick=" *.html *.js | wc -l)
+          echo "Inline onclick= count: $count (max allowed: 109)"
+          if [ "$count" -gt 109 ]; then
+            echo "::error::Inline onclick= count increased ($count > 109). Use data-action delegation instead."
+            exit 1
+          fi
+
+      - name: CSP — Inline style= ratchet (must be <= 124 occurrences)
+        run: |
+          count=$(grep -ho 'style="' *.html *.js | wc -l)
+          echo "Inline style=\" count: $count (max allowed: 124)"
+          if [ "$count" -gt 124 ]; then
+            echo "::error::Inline style=\" count increased ($count > 124). Use CSS classes instead."
+            exit 1
+          fi
+
+      - name: CSP — JS .style. mutation ratchet (must be <= 1 occurrence)
+        run: |
+          count=$(grep -ho '\.style\.' *.html *.js | wc -l)
+          echo "JS .style. count: $count (max allowed: 1)"
+          if [ "$count" -gt 1 ]; then
+            echo "::error::JS .style. count increased ($count > 1). Toggle CSS classes instead."
+            exit 1
+          fi
+
+      - name: JS syntax check (standalone + inline scripts)
+        run: |
+          for f in *.js; do
+            node --check "$f"
+          done
+          python3 - <<'EOF'
+          import re, subprocess, tempfile, sys
+          html = open("index.html", encoding="utf-8").read()
+          blocks = re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", html, re.S | re.I)
+          for i, code in enumerate(blocks):
+              with tempfile.NamedTemporaryFile(suffix=".js", mode="w", encoding="utf-8") as tf:
+                  tf.write(code)
+                  tf.flush()
+                  res = subprocess.run(["node", "--check", tf.name], capture_output=True, text=True)
+                  if res.returncode != 0:
+                      print(f"::error file=index.html::Inline script block {i} failed syntax check:\n{res.stderr}")
+                      sys.exit(1)
+          print(f"OK: {len(blocks)} inline script block(s) passed syntax check")
+          EOF

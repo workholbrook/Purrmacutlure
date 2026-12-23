@@ -8,7 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
 <script src="./plants-midwest-6a.js?v=620c"></script>
 <script src="./spring-data.js?v=620c"></script>
-<script src="./ui-modals.js?v=620c1"></script>
+<script src="./ui-modals.js?v=620c1a"></script>
 </head>
 <body data-weather="FROST_RISK">
 
@@ -121,7 +121,8 @@
   function esc(str) {
     return String(str == null ? "" : str)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   // --- US-4.8: Resilient Cross-Session Storage Bridge (Sync localStorage + Cached IndexedDB Mirror) ---
