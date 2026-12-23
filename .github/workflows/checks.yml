@@ -44,6 +44,24 @@ jobs:
             exit 1
           fi
 
+      - name: CSP — Inline style= ratchet (must be <= 124 occurrences)
+        run: |
+          count=$(grep -ho 'style="' *.html *.js | wc -l)
+          echo "Inline style=\" count: $count (max allowed: 124)"
+          if [ "$count" -gt 124 ]; then
+            echo "::error::Inline style=\" count increased ($count > 124). Use CSS classes instead."
+            exit 1
+          fi
+
+      - name: CSP — JS .style. mutation ratchet (must be <= 1 occurrence)
+        run: |
+          count=$(grep -ho '\.style\.' *.html *.js | wc -l)
+          echo "JS .style. count: $count (max allowed: 1)"
+          if [ "$count" -gt 1 ]; then
+            echo "::error::JS .style. count increased ($count > 1). Toggle CSS classes instead."
+            exit 1
+          fi
+
       - name: JS syntax check (standalone + inline scripts)
         run: |
           for f in *.js; do
