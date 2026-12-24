@@ -177,6 +177,13 @@
     }
 
     ctx.syncReadySkillStates();
+    if (ctx.getFlag("seen_unlock_skill_points", "0") !== "1") {
+      const hasReady = !!ctx.qOne("SELECT skill_id FROM crew_skills WHERE status = 'READY_TO_UNLOCK' LIMIT 1");
+      if (earnedPointTree || hasReady) {
+        if (ctx.enqueueUnlockModal) ctx.enqueueUnlockModal("skill_points");
+        else if (ctx.maybeOpenUnlockModal) ctx.maybeOpenUnlockModal("skill_points");
+      }
+    }
     return earnedPointTree;
   }
 
@@ -286,14 +293,32 @@
     const doc = ctx.qOne("SELECT unlocked FROM cats WHERE cat_id = 'CAT_DOC'");
     if (!doc || doc.unlocked !== 1) return Object.assign(base, { text: "Next: Layer Browns + Greens in Compost to wake Doc.", targetTab: "yard", targetAction: "layer_compost", targetCatId: "CAT_TREEGLE" });
 
+    let hasPrepBlockedEmptyBed = false;
+    let hasPlantableEmptyBed = false;
     for (const pl of ctx.qAll("SELECT * FROM plots WHERE unlocked = 1 ORDER BY unlock_day ASC")) {
       const remSlot = ctx.qOne("SELECT slot_id FROM plot_plants WHERE plot_id = ? AND remnant_id != '' ORDER BY slot_index ASC LIMIT 1", [pl.plot_id]);
       if (remSlot) return Object.assign(base, { text: `Next: Weed & Sort leftover plants in ${pl.name}.`, targetTab: "plots", targetAction: "weed_sort", targetPlotId: pl.plot_id, targetSlotId: remSlot.slot_id });
       const plantedCount = ctx.qOne("SELECT COUNT(*) AS c FROM plot_plants WHERE plot_id = ? AND crop_id NOT IN ('CROP_EMPTY','CROP_WEEDY')", [pl.plot_id]).c;
       if (plantedCount === 0) {
         const emptySlot = ctx.qOne("SELECT slot_id FROM plot_plants WHERE plot_id = ? AND crop_id = 'CROP_EMPTY' ORDER BY slot_index ASC LIMIT 1", [pl.plot_id]);
-        if (emptySlot) return Object.assign(base, { text: `Next: Plant your first seed in ${pl.name}.`, targetTab: "plots", targetAction: "plant_bed", targetPlotId: pl.plot_id, targetSlotId: emptySlot.slot_id, targetCatId: "CAT_DORA" });
+        if (emptySlot) {
+          if (isBedPrepBlocked(pl)) {
+            hasPrepBlockedEmptyBed = true;
+          } else {
+            hasPlantableEmptyBed = true;
+            return Object.assign(base, { text: `Next: Plant your first seed in ${pl.name}.`, targetTab: "plots", targetAction: "plant_bed", targetPlotId: pl.plot_id, targetSlotId: emptySlot.slot_id, targetCatId: "CAT_DORA" });
+          }
+        }
       }
+    }
+
+    if (hasPrepBlockedEmptyBed && !hasPlantableEmptyBed) {
+      const forageLeft = Math.max(0, ctx.DAILY_FORAGE_CAP - ctx.getIntFlag("daily_forage_scouts", 0));
+      return Object.assign(base, {
+        text: "Soil is prepped! Next, complete yard foraging and other tasks while soil is waiting to be planted tomorrow.",
+        targetTab: forageLeft > 0 ? "yard" : "",
+        targetAction: forageLeft > 0 ? "explore_yard" : ""
+      });
     }
 
     if (ctx.getIntFlag("total_day", 1) >= 3 && ctx.getFlag("FIRE_PIT_CLEARED", "0") !== "1") {
@@ -314,6 +339,42 @@
       return Object.assign(base, { text: "Next: Layer Browns + Greens in the Compost Bin.", targetTab: "yard", targetAction: "layer_compost" });
     }
     return Object.assign(base, { text: "All set! Tend beds, forage, or serve Wet Food to end the day.", targetTab: "", targetAction: "" });
+  }
+
+  // BUG-18: DOM-free major-actions check before sleeping (Wet Food confirmation prompt)
+  function getRemainingMajorActions() {
+    const items = [];
+    if (ctx.getFlag("pending_gate_id", "")) items.push("Open pending Crew Story Decision (Yard)");
+    if (ctx.getFlag("feeder_checked_today", "0") !== "1") items.push("Check the East Porch Bird Feeder (Yard)");
+    if (ctx.getFlag("compost_ready", "0") === "1") items.push("Gather cured Rich Compost (Yard)");
+    const bioStage = ctx.getIntFlag("biochar_stage", 0);
+    if (bioStage === 1 || bioStage === 2) items.push(`Finish mid-burn Fire Pit Biochar (Step ${bioStage}/3)`);
+    if (ctx.getFlag("GARDEN_CLEARED", "0") !== "1") items.push("Clear the Overgrown Yard Edge (Day 1 setup)");
+    const tr = ctx.qOne("SELECT unlocked FROM cats WHERE cat_id = 'CAT_TREEGLE'");
+    if (!tr || tr.unlocked !== 1) items.push("Call Treegle Outside (Day 1 setup)");
+    if (ctx.getFlag("COMPOST_FIXED", "0") !== "1") items.push("Rebuild the Cedar Compost Bin (Day 1 setup)");
+    if (ctx.getFlag("COLD_FRAME_BUILT", "0") !== "1") items.push("Build the Mini Sun-Box Cold Frame (Day 1 setup)");
+    const unlockedPlots = ctx.qAll("SELECT * FROM plots WHERE unlocked = 1 ORDER BY bed_number ASC, unlock_day ASC");
+    for (const p of unlockedPlots) {
+      if (p.tested_today === 0) items.push(`Run Soil Test on ${p.name}`);
+      const slots = ctx.qAll("SELECT * FROM plot_plants WHERE plot_id = ?", [p.plot_id]);
+      const remCount = slots.filter((s) => !!s.remnant_id).length;
+      if (remCount > 0) items.push(`Weed & Sort ${remCount} leftover plant${remCount === 1 ? "" : "s"} in ${p.name}`);
+      const readyHarvests = slots.filter((s) => {
+        if (s.remnant_id || s.crop_id === "CROP_EMPTY" || s.crop_id === "CROP_WEEDY") return false;
+        const c = ctx.H.getPlantById(s.crop_id);
+        return c && !ctx.H.isSlotExhausted(c, s) && ctx.H.getHarvestPreview(c, s, getEffectiveSpotSoil(p, s)).canHarvest;
+      }).length;
+      if (readyHarvests > 0) items.push(`Harvest ${readyHarvests} ready crop${readyHarvests === 1 ? "" : "s"} in ${p.name}`);
+      if (!isBedPrepBlocked(p)) {
+        const emptyPlantable = slots.filter((s) => !s.remnant_id && s.crop_id === "CROP_EMPTY").length;
+        if (emptyPlantable > 0) items.push(`Plant ${emptyPlantable} open spot${emptyPlantable === 1 ? "" : "s"} in ${p.name}`);
+      }
+    }
+    if (ctx.qOne("SELECT skill_id FROM crew_skills WHERE status = 'READY_TO_UNLOCK' LIMIT 1")) {
+      items.push("Unlock a ready Cat Skill in Crew tab (+2 Max Energy)");
+    }
+    return items;
   }
 
   // US-6.9: Watering Can drops base bed watering energy cost from 3 to 2 (2 to 1 for Treegle)
@@ -351,6 +412,7 @@
     triggerDiscoveryRoll,
     isDayReadyForWetFood,
     getGuidanceState,
+    getRemainingMajorActions,
     getWateringBaseCost,
     isPlantingIntroSeen,
     isBedPrepBlocked

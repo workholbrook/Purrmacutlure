@@ -19,6 +19,7 @@
       ctx.setFlag("feeder_checked_today", "1");
       ctx.setFlag("weather_id", pick.id);
       ctx.setFlag("weather_key", pick.weather_key);
+      ctx.setFlag("weather_bird", pick.bird_sprite || pick.bird || "");
       ctx.setFlag("weather_headline", pick.headline);
       ctx.setFlag("weather_sun", pick.sun);
       ctx.setFlag("weather_rain", pick.rain);
