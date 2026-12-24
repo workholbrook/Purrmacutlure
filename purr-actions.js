@@ -152,6 +152,12 @@
     register("rip-out-close", (el) => { if (api.ripOutSlot(el.dataset.slotId)) api.closeModal(); });
 
     register("resolve-story-choice", (el) => api.resolveAndShowOutcome(el.dataset.storyId, el.dataset.choiceId));
+    register("story-deck-step", (el) => api.stepStoryDeck(Number(el.dataset.step) || 0));
+    register("select-treegle-cold-frame", () => {
+      api.closeModal();
+      api.selectCat("CAT_TREEGLE");
+      api.rebuildColdFrame();
+    });
     register("spotlight-next", () => api.nextSpotlightStep());
     register("spotlight-back", () => api.prevSpotlightStep());
     register("spotlight-skip", () => api.closeSpotlightTour(true));

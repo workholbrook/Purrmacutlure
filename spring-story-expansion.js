@@ -451,8 +451,8 @@
           selector: '[data-action="switch-tab"][data-tab="plots"]',
           fallbackSelector: "#bottom-dock",
           title: "Your Garden Beds Live in Plots",
-          whatItDoes: "Switches to Beds 1 through 5 and the Perennial Berry Patch.",
-          howItHelps: "Once Treegle builds Bed 1 (Cold Frame), open Plots to test soil and plant your first seed."
+          whatItDoes: "Tap Plots in the bottom bar anytime to view your garden beds and growing spots.",
+          howItHelps: "Once Treegle builds your first sheltered bed, head into Plots to check the soil and plant your first seed."
         }
       ]
     },

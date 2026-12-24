@@ -233,6 +233,66 @@
         `<rect x="20" y="60" width="40" height="4" rx="2" fill="#64748b"/>`
       );
     }
+    if (sceneKey === "scene_crabapple") {
+      return wrapSvg("0 0 80 80", "scene_crabapple",
+        `<rect x="34" y="38" width="12" height="28" rx="3" fill="#78350f"/>` +
+        `<circle cx="40" cy="28" r="21" fill="#15803d"/>` +
+        `<circle cx="30" cy="24" r="5" fill="#f9a8d4"/><circle cx="49" cy="22" r="6" fill="#fbcfe8"/>` +
+        `<circle cx="42" cy="33" r="4.5" fill="#f472b6"/><circle cx="29" cy="34" r="3.5" fill="#fde68a"/>` +
+        `<rect x="6" y="62" width="68" height="10" rx="3" fill="#22c55e" opacity="0.7"/>`
+      );
+    }
+    if (sceneKey === "scene_oak") {
+      return wrapSvg("0 0 80 80", "scene_oak",
+        `<rect x="32" y="34" width="16" height="34" rx="3" fill="#5c4033"/>` +
+        `<path d="M36 42 L18 30 M44 38 L62 28" stroke="#5c4033" stroke-width="5" stroke-linecap="round"/>` +
+        `<circle cx="40" cy="22" r="20" fill="#166534"/><circle cx="23" cy="28" r="11" fill="#15803d"/>` +
+        `<circle cx="57" cy="26" r="12" fill="#15803d"/>` +
+        `<circle cx="66" cy="14" r="6" fill="#fde047" opacity="0.9"/>`
+      );
+    }
+    if (sceneKey === "scene_mailboxes") {
+      return wrapSvg("0 0 80 80", "scene_mailboxes",
+        `<rect x="18" y="30" width="18" height="38" rx="2" fill="#9a3412"/>` +
+        `<rect x="14" y="20" width="26" height="16" rx="5" fill="#475569" stroke="#e2e8f0" stroke-width="1.5"/>` +
+        `<path d="M38 24 V14 L46 16" stroke="#ef4444" stroke-width="2.5" fill="none"/>` +
+        `<rect x="8" y="64" width="64" height="8" rx="2" fill="#94a3b8"/>` +
+        `<circle cx="58" cy="22" r="9" fill="#fde047"/>`
+      );
+    }
+    if (sceneKey === "scene_window") {
+      return wrapSvg("0 0 80 80", "scene_window",
+        `<rect x="14" y="16" width="52" height="44" rx="4" fill="#bae6fd" stroke="#92400e" stroke-width="5"/>` +
+        `<line x1="40" y1="16" x2="40" y2="60" stroke="#92400e" stroke-width="3.5"/>` +
+        `<line x1="14" y1="38" x2="66" y2="38" stroke="#92400e" stroke-width="3.5"/>` +
+        `<path d="M22 24 L32 20 M48 48 L58 44" stroke="#ffffff" stroke-width="2.5" opacity="0.8"/>`
+      );
+    }
+    if (sceneKey === "scene_recycle") {
+      return wrapSvg("0 0 80 80", "scene_recycle",
+        `<rect x="16" y="30" width="30" height="34" rx="4" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>` +
+        `<rect x="13" y="24" width="36" height="8" rx="3" fill="#3b82f6"/>` +
+        `<rect x="50" y="40" width="18" height="22" rx="3" fill="#15803d"/>` +
+        `<path d="M68 48 L75 38" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/>` +
+        `<circle cx="75" cy="36" r="3" fill="#38bdf8"/>`
+      );
+    }
+    if (sceneKey === "scene_woodpile") {
+      return wrapSvg("0 0 80 80", "scene_woodpile",
+        `<circle cx="26" cy="54" r="10" fill="#78350f" stroke="#d6a56e" stroke-width="2"/>` +
+        `<circle cx="44" cy="54" r="10" fill="#92400e" stroke="#d6a56e" stroke-width="2"/>` +
+        `<circle cx="35" cy="40" r="10" fill="#78350f" stroke="#d6a56e" stroke-width="2"/>` +
+        `<ellipse cx="58" cy="30" rx="9" ry="6" fill="#d97706" opacity="0.9"/>` +
+        `<circle cx="60" cy="22" r="5" fill="#b45309"/>`
+      );
+    }
+    if (sceneKey === "scene_decision") {
+      return wrapSvg("0 0 80 80", "scene_decision",
+        `<circle cx="40" cy="40" r="24" fill="#f59e0b" opacity="0.22"/>` +
+        `<path d="M40 60 V36 M40 36 L22 20 M40 36 L58 20" stroke="#fde68a" stroke-width="5" stroke-linecap="round" fill="none"/>` +
+        `<circle cx="22" cy="20" r="5" fill="#86efac"/><circle cx="58" cy="20" r="5" fill="#93c5fd"/>`
+      );
+    }
     return wrapSvg("0 0 80 80", sceneKey || "intro_yard",
       `<circle cx="60" cy="20" r="11" fill="#fde047"/>` +
       `<rect x="8" y="54" width="64" height="18" rx="4" fill="#15803d"/>` +

@@ -107,26 +107,7 @@
     const target = findNextDecisionGate();
     if (!target) return false;
     ctx.setFlag("pending_gate_id", target.gate_id);
-    const cat = ctx.SPRING.cats.find((c) => c.cat_id === target.speaker_cat_id) || ctx.SPRING.cats[0];
-    const esc = ctx.esc;
-    const choiceBtns = target.choices.map((ch) => `
-      <button class="decision-choice-btn" data-action="resolve-decision" data-gate-id="${esc(target.gate_id)}" data-choice-id="${esc(ch.choice_id)}">
-        <span class="decision-choice-title">${esc(ch.label)}</span>
-        <span class="decision-choice-sub">${esc(ch.sublabel)}</span>
-      </button>
-    `).join("");
-
-    ctx.openModal(target.title, `
-      <div style="display:flex; align-items:center; gap:9px; margin-bottom:8px;">
-        <span class="sprite-box lg">${ctx.getSpriteSvg(cat.sprite_key)}</span>
-        <span class="badge amber">${esc(target.badge)}</span>
-      </div>
-      <p style="font-size:13.5px; margin:0 0 11px;">${esc(target.prompt)}</p>
-      <div style="display:flex; flex-direction:column; gap:8px;">${choiceBtns}</div>
-      <div style="margin-top:10px; text-align:right;">
-        <button class="act-btn secondary compact" data-action="close-modal">Decide Later</button>
-      </div>
-    `);
+    if (ctx.openDecisionGateDeck) return ctx.openDecisionGateDeck(target);
     return true;
   }
 

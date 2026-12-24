@@ -32,7 +32,7 @@
   function setCutoutRect(rect) {
     const styleEl = ensureVarsStyle();
     if (!styleEl) return;
-    const pad = 6;
+    const pad = 4;
     const vw = typeof window !== "undefined" ? window.innerWidth : 390;
     const vh = typeof window !== "undefined" ? window.innerHeight : 844;
     const top = Math.max(0, Math.round(rect.top - pad));

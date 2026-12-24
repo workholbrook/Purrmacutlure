@@ -103,11 +103,13 @@
     const tr = ctx.qOne("SELECT unlocked FROM cats WHERE cat_id = 'CAT_TREEGLE'");
     const active = ctx.getActiveCat();
     if (!tr || tr.unlocked !== 1) {
-      ctx.showToast("Dora says: I should ask Treegle for help building the Cold Frame!", "warn", 4500);
+      if (ctx.openColdFrameHelpModal) ctx.openColdFrameHelpModal(false);
+      else ctx.showToast("Dora says: I should ask Treegle for help building the Cold Frame!", "warn", 4500);
       return false;
     }
     if (active && active.cat_id === "CAT_DORA") {
-      ctx.showToast("Dora says: I should ask Treegle for help! Switch to Treegle to build it.", "warn", 4500);
+      if (ctx.openColdFrameHelpModal) ctx.openColdFrameHelpModal(true);
+      else ctx.showToast("Dora says: I should ask Treegle for help! Switch to Treegle to build it.", "warn", 4500);
       return false;
     }
     if (ctx.getItemQty("ITEM_COLD_FRAME_PARTS") < 1) {

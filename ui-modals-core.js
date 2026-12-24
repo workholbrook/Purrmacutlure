@@ -225,6 +225,40 @@
     else closeModal();
   }
 
+  // Playtest polish: Dora Cold Frame help modal matching Out-of-Energy cat-switcher pattern
+  function openColdFrameHelpModal(treegleUnlocked = true) {
+    const tr = ctx.qOne("SELECT * FROM cats WHERE cat_id = 'CAT_TREEGLE'");
+    const baseCost = 2;
+    const trCost = tr ? ctx.calcCostForCat(tr, baseCost, "heavy") : 1;
+    let bodyHtml = `
+      <div class="warn-banner">
+        <strong>Dora asks for a paw:</strong> "These cedar boards and glass lid are heavy! I should ask Treegle to help build the Cold Frame."
+      </div>
+    `;
+    if (treegleUnlocked && tr && tr.unlocked === 1) {
+      bodyHtml += `
+        <p class="u-note-bold">Switch to Treegle (builder specialty, -1⚡ heavy work):</p>
+        <div class="u-stack u-mb-10">
+          <button class="energy-cat-option" data-action="select-treegle-cold-frame">
+            <div class="u-media-row-tight">
+              <span class="sprite-box">${ctx.getSpriteSvg(tr.sprite_key)}</span>
+              <div class="u-min-w0">
+                <strong>${ctx.esc(tr.name)}</strong>
+                <span class="badge green">Best Fit</span>
+                <div class="card-sub">${tr.stamina}/${tr.max_stamina}⚡ left &middot; Build costs ${trCost}⚡</div>
+              </div>
+            </div>
+            <span class="badge green">Select &amp; Build</span>
+          </button>
+        </div>
+      `;
+    } else {
+      bodyHtml += `<p class="u-note">Treegle is not outside yet! Use <strong>Call Treegle Outside</strong> on the Yard tab first, then let him assemble the Cold Frame.</p>`;
+    }
+    bodyHtml += `<button class="act-btn secondary u-full" data-action="close-modal">Back</button>`;
+    openModal("Ask Treegle for Help", bodyHtml, true);
+  }
+
   function showDebuffHint(catId, debuffKind) {
     const remedy = ctx.getRemedyById(debuffKind);
     if (!remedy) return;
@@ -254,6 +288,7 @@
     renderQuickCatBanner,
     quickSelectCat,
     openOutOfEnergyModal,
+    openColdFrameHelpModal,
     selectEnergyCat,
     resumeAfterEnergyModal,
     showDebuffHint
