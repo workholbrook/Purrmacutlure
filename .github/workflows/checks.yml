@@ -17,34 +17,56 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Zero em-dash copy check
+      - name: Zero em-dash and en-dash copy check
         run: |
-          if grep -rn "—" *.html *.js *.css; then
-            echo "::error::Found disallowed em dash (—) in source files"
+          if grep -rnE "—|–" *.html *.js *.css; then
+            echo "::error::Found disallowed em/en dash in source files"
             exit 1
           fi
-          echo "OK: 0 em dashes found"
+          echo "OK: 0 em/en dashes found"
 
-      - name: TD-04 — Verify esc() escapes single quotes
+      - name: Zero forbidden geo strings check
         run: |
-          for f in index.html ui-modals.js; do
-            if ! awk '/function esc\(/{flag=1} flag{print} flag && /\}/{exit}' "$f" | grep -q "&#39;"; then
-              echo "::error file=$f::esc() must escape single quotes to &#39;"
-              exit 1
+          if grep -rniE "46845|Fort Wayne|Allen County|0\.33-acre" *.html *.js *.css; then
+            echo "::error::Found forbidden geo string in source files"
+            exit 1
+          fi
+          echo "OK: 0 forbidden geo strings found"
+
+      - name: TD-04 - Verify single shared esc() escapes single quotes
+        run: |
+          if ! awk '/function esc\(/{flag=1} flag{print} flag && /\}/{exit}' purr-config.js | grep -q "&#39;"; then
+            echo "::error file=purr-config.js::esc() must escape single quotes to &#39;"
+            exit 1
+          fi
+          echo "OK: purr-config.js esc() escapes single quotes"
+
+      - name: TD-05 - Non-data HTML/JS <= 500 lines cap
+        run: |
+          fail=0
+          for f in *.html *.js; do
+            case "$f" in
+              spring-data.js|plants-midwest-6a.js) continue ;;
+            esac
+            lines=$(wc -l < "$f")
+            echo "$f: $lines lines"
+            if [ "$lines" -gt 500 ]; then
+              echo "::error file=$f::$f exceeds 500 lines ($lines > 500)"
+              fail=1
             fi
           done
-          echo "OK: esc() escapes single quotes in index.html and ui-modals.js"
+          exit $fail
 
-      - name: TD-05 — Inline onclick ratchet (must be <= 109 occurrences)
+      - name: TD-05 - Inline on* handler ratchet (must be 0)
         run: |
-          count=$(grep -ho "onclick=" *.html *.js | wc -l)
-          echo "Inline onclick= count: $count (max allowed: 109)"
-          if [ "$count" -gt 109 ]; then
-            echo "::error::Inline onclick= count increased ($count > 109). Use data-action delegation instead."
+          count=$(grep -hoE '\bon(click|change|input|submit|load|error|focus|blur|key(down|up|press)|mouse[a-z]+|touch[a-z]+)\s*=' *.html *.js | wc -l)
+          echo "Inline on* count: $count (max allowed: 0)"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::Inline on* attribute count must be 0 ($count found). Use data-action delegation."
             exit 1
           fi
 
-      - name: CSP — Inline style= ratchet (must be <= 124 occurrences)
+      - name: CSP - Inline style= ratchet (must be <= 124 occurrences)
         run: |
           count=$(grep -ho 'style="' *.html *.js | wc -l)
           echo "Inline style=\" count: $count (max allowed: 124)"
@@ -53,31 +75,18 @@ jobs:
             exit 1
           fi
 
-      - name: CSP — JS .style. mutation ratchet (must be <= 1 occurrence)
+      - name: CSP - JS .style. mutation ratchet (must be 0)
         run: |
           count=$(grep -ho '\.style\.' *.html *.js | wc -l)
-          echo "JS .style. count: $count (max allowed: 1)"
-          if [ "$count" -gt 1 ]; then
-            echo "::error::JS .style. count increased ($count > 1). Toggle CSS classes instead."
+          echo "JS .style. count: $count (max allowed: 0)"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::JS .style. count must be 0 ($count found). Toggle CSS classes instead."
             exit 1
           fi
 
-      - name: JS syntax check (standalone + inline scripts)
+      - name: JS syntax check
         run: |
           for f in *.js; do
             node --check "$f"
           done
-          python3 - <<'EOF'
-          import re, subprocess, tempfile, sys
-          html = open("index.html", encoding="utf-8").read()
-          blocks = re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", html, re.S | re.I)
-          for i, code in enumerate(blocks):
-              with tempfile.NamedTemporaryFile(suffix=".js", mode="w", encoding="utf-8") as tf:
-                  tf.write(code)
-                  tf.flush()
-                  res = subprocess.run(["node", "--check", tf.name], capture_output=True, text=True)
-                  if res.returncode != 0:
-                      print(f"::error file=index.html::Inline script block {i} failed syntax check:\n{res.stderr}")
-                      sys.exit(1)
-          print(f"OK: {len(blocks)} inline script block(s) passed syntax check")
-          EOF
+          echo "OK: all JS files passed node --check"
