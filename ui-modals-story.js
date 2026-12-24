@@ -88,12 +88,19 @@
       ? ctx.renderQuickCatBanner("CAT_DORA", "Dora saves energy planting, harvesting & scouting!")
       : "";
 
+    const ctaHtml = unlockId === "skill_points"
+      ? `<div class="u-stack-sm">
+          <button class="act-btn primary u-full" data-action="open-skills-crew">Open Skills (Crew)</button>
+          <button class="act-btn secondary u-full" data-action="close-modal">Got It</button>
+        </div>`
+      : `<button class="act-btn primary u-full" data-action="close-modal">Got It</button>`;
+
     ctx.openModal(u.title, `
       ${ctx.renderSpriteHeader(u.icon, "amber", u.badge || "Unlocked", u.title, "u-mb-10")}
       ${catRec}
       <div class="unlock-card-box"><strong>How It Works:</strong> ${ctx.esc(u.how_it_works)}</div>
       <div class="tip-banner u-block u-mb-10"><strong>What To Do Next:</strong> ${ctx.esc(u.what_to_do_next)}</div>
-      <button class="act-btn primary u-full" data-action="close-modal">Got It</button>
+      ${ctaHtml}
     `);
     return true;
   }
@@ -175,9 +182,13 @@
       title: `${season} Day ${day}`, tip: "Check the Bird Feeder, test soil with Doc, and tend your growing guilds."
     };
     const hopeQuickBar = !feederDone ? ctx.renderQuickCatBanner("CAT_HOPE", "Hope saves energy checking the Bird Feeder!") : "";
+    const birdKey = ctx.getBirdSpriteKey
+      ? ctx.getBirdSpriteKey(ctx.getFlag("weather_bird", "") || ctx.getFlag("weather_key", ""))
+      : "bird_chickadee";
+    const birdIcon = `<span class="bird-icon-inline">${ctx.getSpriteSvg(birdKey)}</span>`;
     const wxBlock = feederDone
-      ? `<div class="tip-banner u-block"><strong>Today's Weather:</strong> ${esc(ctx.getFlag("weather_headline", ""))} (Sun ${esc(ctx.getFlag("weather_sun", "7"))}h, Rain +${esc(ctx.getFlag("weather_rain", "0"))}%)</div>`
-      : `<div class="card priority-spotlight u-mb-8"><div class="card-head"><div><strong>East Porch Bird Feeder</strong><div class="card-sub">Check morning weather before heading out.</div></div><button class="act-btn primary compact pulse-target" data-action="check-feeder-morning">Check Feeder (${ctx.calcCost(1, "plan")}⚡)</button></div></div>`;
+      ? `<div class="tip-banner weather-banner-row">${birdIcon}<span><strong>Today's Weather:</strong> ${esc(ctx.getFlag("weather_headline", ""))} (Sun ${esc(ctx.getFlag("weather_sun", "7"))}h, Rain +${esc(ctx.getFlag("weather_rain", "0"))}%)</span></div>`
+      : `<div class="card priority-spotlight u-mb-8"><div class="card-head"><div class="u-media-row-tight"><span class="sprite-box">${ctx.getSpriteSvg(birdKey)}</span><div><strong>East Porch Bird Feeder</strong><div class="card-sub">Check morning weather before heading out.</div></div></div><button class="act-btn primary compact pulse-target" data-action="check-feeder-morning">Check Feeder (${ctx.calcCost(1, "plan")}⚡)</button></div></div>`;
     const allNotes = [...recapNotes, ...ctx.collectMorningGardenAlerts()];
     const alertHtml = allNotes.length
       ? `<div class="u-mb-10"><div class="card-sub u-note-bold u-mb-4">Garden Alerts</div><ul class="u-alert-list">${allNotes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`

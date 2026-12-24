@@ -6,6 +6,7 @@
   let ctx = null;
   let currentModalReopen = null;
   let pendingEnergyResume = null;
+  let pendingUnlockId = "";
 
   function setModalReopen(fn) {
     currentModalReopen = typeof fn === "function" ? fn : null;
@@ -43,6 +44,9 @@
   }
 
   function openModal(title, htmlBody, allowClose = true) {
+    if (ctx && ctx.isSpotlightActive && ctx.isSpotlightActive() && ctx.closeSpotlightTour) {
+      ctx.closeSpotlightTour(true, false);
+    }
     const titleEl = document.getElementById("modal-title");
     const bodyEl = document.getElementById("modal-body");
     const closeBtn = document.getElementById("modal-close-btn");
@@ -56,11 +60,30 @@
     document.body.classList.add("modal-open");
   }
 
+  // Guardrail #2: dequeue pendingUnlockId before opening so closeModal() never loops
+  function enqueueUnlockModal(unlockId) {
+    if (!unlockId || !ctx) return false;
+    const flagKey = "seen_unlock_" + unlockId;
+    if (ctx.getFlag(flagKey, "0") === "1") return false;
+    if (isModalOpen()) {
+      pendingUnlockId = unlockId;
+      return false;
+    }
+    return ctx.openUnlockModal ? ctx.openUnlockModal(unlockId, true, false) : false;
+  }
+
   function closeModal() {
     const modal = document.getElementById("center-modal");
     if (modal) modal.classList.remove("open");
     document.body.classList.remove("modal-open");
     clearModalReopen();
+    if (pendingUnlockId) {
+      const nextId = pendingUnlockId;
+      pendingUnlockId = "";
+      if (ctx && ctx.getFlag("seen_unlock_" + nextId, "0") !== "1" && ctx.openUnlockModal) {
+        ctx.openUnlockModal(nextId, true, false);
+      }
+    }
   }
 
   function triggerHaptic(pattern = 14) {
@@ -259,6 +282,28 @@
     openModal("Ask Treegle for Help", bodyHtml, true);
   }
 
+  // US-4.43: Shared inline resource icon (Dry Leaves / Fresh Greens)
+  function renderResIcon(spriteKey) {
+    return `<span class="res-icon">${ctx.getSpriteSvg(spriteKey)}</span>`;
+  }
+
+  // BUG-18: Wet Food major-actions confirmation modal (up to 5 items + "+X more")
+  function openPendingActionsModal(items = []) {
+    const esc = ctx.esc;
+    const shown = items.slice(0, 5);
+    const extra = Math.max(0, items.length - shown.length);
+    const listHtml = `<ul class="pending-action-list">${shown.map((t) => `<li>${esc(t)}</li>`).join("")}${extra > 0 ? `<li>+${extra} more waiting today</li>` : ""}</ul>`;
+    const opener = (ctx && ctx.openModal) ? ctx.openModal : openModal;
+    opener("Major Actions Still Waiting Today", `
+      <p class="u-note">A few helpful tasks are still open before your cats curl up for the night:</p>
+      ${listHtml}
+      <div class="u-stack-sm">
+        <button class="act-btn primary u-full" data-action="close-modal">Stay Awake &amp; Finish</button>
+        <button class="act-btn secondary u-full" data-action="open-night-sleep">End Day Anyway</button>
+      </div>
+    `, true);
+  }
+
   function showDebuffHint(catId, debuffKind) {
     const remedy = ctx.getRemedyById(debuffKind);
     if (!remedy) return;
@@ -276,6 +321,7 @@
     showToast,
     isModalOpen,
     openModal,
+    enqueueUnlockModal,
     closeModal,
     triggerHaptic,
     applyAccessibilityPrefs,
@@ -286,9 +332,11 @@
     renderStoplightPill,
     renderSpriteHeader,
     renderQuickCatBanner,
+    renderResIcon,
     quickSelectCat,
     openOutOfEnergyModal,
     openColdFrameHelpModal,
+    openPendingActionsModal,
     selectEnergyCat,
     resumeAfterEnergyModal,
     showDebuffHint

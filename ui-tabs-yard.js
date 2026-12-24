@@ -56,197 +56,88 @@
     const bioDone = ctx.getFlag("biochar_done_today", "0") === "1";
     const pulse = (act) => (g.showPulse && g.targetAction === act) ? "pulse-target" : "";
 
+    const leafQty = ctx.getItemQty("ITEM_LEAVES");
+    const greenQty = ctx.COMPOST_GREEN_IDS ? ctx.COMPOST_GREEN_IDS.reduce((sum, id) => sum + ctx.getItemQty(id), 0) : ctx.getItemQty("ITEM_COMPOST_GREENS");
+    const leafIcon = ctx.renderResIcon ? ctx.renderResIcon("item_dry_leaves") : "";
+    const greenIcon = ctx.renderResIcon ? ctx.renderResIcon("item_fresh_greens") : "";
+    const birdKey = ctx.getBirdSpriteKey ? ctx.getBirdSpriteKey(ctx.getFlag("weather_bird", "") || ctx.getFlag("weather_key", "")) : "bird_chickadee";
+    const resChip = (icon, label) => `<span class="cost-inline">${icon}${label}</span>`;
+    const compHelp = compostFixed ? `<button class="help-btn" data-action="open-field-guide" data-guide-id="compost" aria-label="Compost Guide">?</button>` : "";
+    const buildCompostCard = () => {
+      if (compostFixed && curing && !compostReady) {
+        return `<div class="card compost-minimized"><div class="card-head"><div class="card-title-row"><span class="sprite-box sm">${ctx.getSpriteSvg("compost")}</span><div><h3 class="card-title u-title-sm">Cedar Compost Bin</h3><p class="card-sub">Curing overnight &middot; Gather tomorrow morning</p></div></div><div class="u-chip-row-tight"><span class="badge amber">Curing</span>${compHelp}</div></div></div>`;
+      }
+      const badgeCls = compostFixed ? "green" : "neutral";
+      const badgeTxt = !compostFixed ? "Broken" : compostReady ? "Gather!" : "Ready";
+      const sub = !compostFixed ? "Rebuild cedar boards first." : compostReady ? "Batch cured overnight! Gather Rich Compost now." : "Balance Browns + Greens to build living soil.";
+      const costRow = compostFixed && !compostReady ? `<div class="cost-chip-row">${resChip(leafIcon, `-1 (Have: ${leafQty})`)}${resChip(greenIcon, `-1 (Have: ${greenQty})`)}</div>` : "";
+      const btn = !compostFixed
+        ? `<button class="act-btn primary ${pulse("rebuild_compost")}" data-action="rebuild-compost">Rebuild (${ctx.calcCost(2, "heavy")}⚡)</button>`
+        : compostReady
+        ? `<button class="act-btn primary ${pulse("gather_compost")}" data-action="gather-compost">Gather Compost (${ctx.calcCost(1, "heavy")}⚡)</button>`
+        : `<button class="act-btn primary ${pulse("layer_compost")}" data-action="layer-compost">Layer Compost (${ctx.calcCost(2, "heavy")}⚡)</button>`;
+      return `<div class="card ${(!compostFixed || compostReady) ? "priority-spotlight" : ""}"><div class="card-head"><div class="card-title-row"><span class="sprite-box">${ctx.getSpriteSvg("compost")}</span><div>${compostReady ? `<span class="compost-ready-cue">Compost Ready to Gather!</span>` : ""}<h3 class="card-title">Cedar Compost Bin</h3><p class="card-sub">${esc(sub)}</p></div></div><div class="u-chip-row-tight"><span class="badge ${badgeCls}">${esc(badgeTxt)}</span>${compHelp}</div></div>${costRow}<div class="btn-row">${btn}</div></div>`;
+    };
+
     let html = renderEodReadyBanner();
 
     if (ctx.getFlag("pending_gate_id", "")) {
-      html += `
-        <div class="card priority-spotlight">
-          <div class="card-head">
-            <div><span class="next-step-badge">DECISION</span><h3 class="card-title">Crew Story Fork Ready</h3></div>
-            <button class="act-btn warn compact ${pulse("decision")}" data-action="open-decision-gate">Decide</button>
-          </div>
-        </div>
-      `;
+      html += `<div class="card priority-spotlight"><div class="card-head"><div><span class="next-step-badge">DECISION</span><h3 class="card-title">Crew Story Fork Ready</h3></div><button class="act-btn warn compact ${pulse("decision")}" data-action="open-decision-gate">Decide</button></div></div>`;
     }
 
     if (!feederDone) {
-      html += `
-        <div class="card priority-spotlight">
-          <div class="card-head">
-            <div class="card-title-row">
-              <span class="sprite-box">${ctx.getSpriteSvg("cat_hope")}</span>
-              <div><h3 class="card-title">East Porch Bird Feeder</h3><p class="card-sub">Check morning weather &amp; seeds.</p></div>
-            </div>
-            <button class="act-btn primary compact ${pulse("feeder")}" data-action="check-feeder">Check (${ctx.calcCost(1, "plan")}⚡)</button>
-          </div>
-        </div>
-      `;
+      if (totalDay === 1) {
+        html += `<div class="card feeder-day1-card priority-spotlight"><div class="card-head"><div class="card-title-row"><span class="sprite-box">${ctx.getSpriteSvg("cat_hope")}</span><div><span class="next-step-badge">START HERE</span><h3 class="card-title">East Porch Bird Feeder</h3><p class="card-sub">Welcome to Spring Day 1! Watch the birds with Hope to read today's weather.</p></div></div></div><div class="feeder-day1-hero"><div class="feeder-bird-strip"><span class="bird-icon-inline">${ctx.getSpriteSvg(birdKey)}</span><span class="bird-icon-inline">${ctx.getSpriteSvg("bird_cardinal")}</span><span class="bird-icon-inline">${ctx.getSpriteSvg("bird_goldfinch")}</span></div><p class="card-sub">Morning songbirds clue you into frost risk, sun, and rain before you dig or sow.</p></div><div class="btn-row"><button class="act-btn primary ${pulse("feeder")}" data-action="check-feeder">Check Feeder (${ctx.calcCost(1, "plan")}⚡)</button></div></div>`;
+      } else {
+        html += `<div class="card priority-spotlight"><div class="card-head"><div class="card-title-row"><span class="sprite-box">${ctx.getSpriteSvg(birdKey)}</span><div><h3 class="card-title">East Porch Bird Feeder</h3><p class="card-sub">Check morning weather &amp; seeds.</p></div></div><button class="act-btn primary compact ${pulse("feeder")}" data-action="check-feeder">Check (${ctx.calcCost(1, "plan")}⚡)</button></div></div>`;
+      }
     } else {
-      html += `<div class="tip-banner"><strong>Weather:</strong> ${esc(ctx.getFlag("weather_headline", ""))} &middot; Sun ${esc(ctx.getFlag("weather_sun", "7"))}h &middot; Rain +${esc(ctx.getFlag("weather_rain", "0"))}%</div>`;
+      html += `<div class="tip-banner weather-banner-row"><span class="bird-icon-inline">${ctx.getSpriteSvg(birdKey)}</span><span><strong>Weather:</strong> ${esc(ctx.getFlag("weather_headline", ""))} &middot; Sun ${esc(ctx.getFlag("weather_sun", "7"))}h &middot; Rain +${esc(ctx.getFlag("weather_rain", "0"))}%</span></div>`;
     }
 
+    // BUG-18: Promote cured Cedar Compost Bin right below Decision / Bird Feeder
+    const compostPromoted = trUnlocked && compostReady;
+    if (compostPromoted) html += buildCompostCard();
+
     if (!cleared) {
-      html += `
-        <div class="card priority-spotlight">
-          <div class="card-head">
-            <div><span class="next-step-badge">DAY 1</span><h3 class="card-title">Overgrown Yard Edge</h3><p class="card-sub">Find Cold Frame parts &amp; wake Dora.</p></div>
-            <button class="act-btn primary compact ${pulse("clear_fog")}" data-action="clear-garden-fog">Clear (${ctx.calcCost(2, "plan")}⚡)</button>
-          </div>
-        </div>
-      `;
+      html += `<div class="card priority-spotlight"><div class="card-head"><div><span class="next-step-badge">DAY 1</span><h3 class="card-title">Overgrown Yard Edge</h3><p class="card-sub">Find Cold Frame parts &amp; wake Dora.</p></div><button class="act-btn primary compact ${pulse("clear_fog")}" data-action="clear-garden-fog">Clear (${ctx.calcCost(2, "plan")}⚡)</button></div></div>`;
     } else if (!trUnlocked) {
-      html += `
-        <div class="card priority-spotlight">
-          <div class="card-head">
-            <div class="card-title-row">
-              <span class="sprite-box">${ctx.getSpriteSvg("cat_dora")}</span>
-              <div><h3 class="card-title">Call Treegle Outside</h3><p class="card-sub">Scout for leaves &amp; call Treegle to build.</p></div>
-            </div>
-            <button class="act-btn primary compact ${pulse("call_treegle")}" data-action="scout-treegle">Call (${ctx.calcCost(2, "scout")}⚡)</button>
-          </div>
-        </div>
-      `;
+      html += `<div class="card priority-spotlight"><div class="card-head"><div class="card-title-row"><span class="sprite-box">${ctx.getSpriteSvg("cat_dora")}</span><div><h3 class="card-title">Call Treegle Outside</h3><p class="card-sub">Scout for leaves &amp; call Treegle to build.</p></div></div><button class="act-btn primary compact ${pulse("call_treegle")}" data-action="scout-treegle">Call (${ctx.calcCost(2, "scout")}⚡)</button></div></div>`;
     }
 
     // BUG-11: Cold Frame '?' help button only shows once unlocked/seen
     if (cleared && !cfBuilt) {
-      const cfHelp = ctx.getFlag("guide_seen_cold_frame", "0") === "1"
-        ? `<button class="help-btn" data-action="open-field-guide" data-guide-id="cold_frame" aria-label="Cold Frame Guide">?</button>`
-        : "";
-      html += `
-        <div class="card ${trUnlocked ? "priority-spotlight" : ""}">
-          <div class="card-head">
-            <div class="card-title-row">
-              <span class="sprite-box">${ctx.getSpriteSvg("cold_frame")}</span>
-              <div>
-                <h3 class="card-title">Mini Sun-Box (Cold Frame)</h3>
-                <p class="card-sub">${trUnlocked ? "Treegle can assemble your Day 1 plot." : "Needs Treegle's paws to build."}</p>
-              </div>
-            </div>
-            ${cfHelp}
-          </div>
-          <div class="btn-row">
-            <button class="act-btn primary ${pulse("build_cold_frame")}" data-action="rebuild-cold-frame">Build Cold Frame (${ctx.calcCost(2, "heavy")}⚡)</button>
-          </div>
-        </div>
-      `;
+      const cfHelp = ctx.getFlag("guide_seen_cold_frame", "0") === "1" ? `<button class="help-btn" data-action="open-field-guide" data-guide-id="cold_frame" aria-label="Cold Frame Guide">?</button>` : "";
+      html += `<div class="card ${trUnlocked ? "priority-spotlight" : ""}"><div class="card-head"><div class="card-title-row"><span class="sprite-box">${ctx.getSpriteSvg("cold_frame")}</span><div><h3 class="card-title">Mini Sun-Box (Cold Frame)</h3><p class="card-sub">${trUnlocked ? "Treegle can assemble your Day 1 plot." : "Needs Treegle's paws to build."}</p></div></div>${cfHelp}</div><div class="btn-row"><button class="act-btn primary ${pulse("build_cold_frame")}" data-action="rebuild-cold-frame">Build Cold Frame (${ctx.calcCost(2, "heavy")}⚡)</button></div></div>`;
     }
 
-    if (trUnlocked) {
-      const compHelp = compostFixed
-        ? `<button class="help-btn" data-action="open-field-guide" data-guide-id="compost" aria-label="Compost Guide">?</button>`
-        : "";
-      if (compostFixed && curing && !compostReady) {
-        html += `
-          <div class="card compost-minimized">
-            <div class="card-head">
-              <div class="card-title-row">
-                <span class="sprite-box sm">${ctx.getSpriteSvg("compost")}</span>
-                <div><h3 class="card-title u-title-sm">Cedar Compost Bin</h3><p class="card-sub">Curing overnight &middot; Gather tomorrow morning</p></div>
-              </div>
-              <div class="u-chip-row-tight"><span class="badge amber">Curing</span>${compHelp}</div>
-            </div>
-          </div>
-        `;
-      } else {
-        const compBadgeCls = compostFixed ? "green" : "neutral";
-        const compBadgeTxt = !compostFixed ? "Broken" : compostReady ? "Gather!" : "Ready";
-        const compSub = !compostFixed ? "Rebuild cedar boards first."
-          : compostReady ? "Batch cured overnight! Gather Rich Compost now."
-          : "1 Dry Leaves + 1 Fresh Greens.";
-        const compBtn = !compostFixed
-          ? `<button class="act-btn primary ${pulse("rebuild_compost")}" data-action="rebuild-compost">Rebuild (${ctx.calcCost(2, "heavy")}⚡)</button>`
-          : compostReady
-          ? `<button class="act-btn primary ${pulse("gather_compost")}" data-action="gather-compost">Gather Compost (${ctx.calcCost(1, "heavy")}⚡)</button>`
-          : `<button class="act-btn primary ${pulse("layer_compost")}" data-action="layer-compost">Layer Compost (${ctx.calcCost(2, "heavy")}⚡)</button>`;
-
-        html += `
-          <div class="card ${(!compostFixed || compostReady) ? "priority-spotlight" : ""}">
-            <div class="card-head">
-              <div class="card-title-row">
-                <span class="sprite-box">${ctx.getSpriteSvg("compost")}</span>
-                <div><h3 class="card-title">Cedar Compost Bin</h3><p class="card-sub">${esc(compSub)}</p></div>
-              </div>
-              <div class="u-chip-row-tight"><span class="badge ${compBadgeCls}">${esc(compBadgeTxt)}</span>${compHelp}</div>
-            </div>
-            <div class="btn-row">${compBtn}</div>
-          </div>
-        `;
-      }
-    }
+    if (trUnlocked && !compostPromoted) html += buildCompostCard();
 
     // BUG-11: Fire Pit '?' help button only shows once cleared/unlocked
     if (trUnlocked && totalDay >= 3) {
       const bioChip = bioDone ? "Done" : bioStage === 0 ? "Idle" : bioStage === 1 ? `Lit ${bioActs}/4` : `Tended ${bioActs}/4`;
-      const btnLabel = bioStage === 0 ? `1/3 Light (${ctx.calcCost(2, "heavy")}⚡)`
-        : bioStage === 1 ? `2/3 Tend (${ctx.calcCost(1, "heavy")}⚡)`
-        : `3/3 Quench (${ctx.calcCost(2, "soil")}⚡)`;
+      const btnLabel = bioStage === 0 ? `1/3 Light (${ctx.calcCost(2, "heavy")}⚡)` : bioStage === 1 ? `2/3 Tend (${ctx.calcCost(1, "heavy")}⚡)` : `3/3 Quench (${ctx.calcCost(2, "soil")}⚡)`;
       const stepLocked = (bioStage === 1 || bioStage === 2) && bioActs < 1;
-      const bioHelp = fpCleared
-        ? `<button class="help-btn" data-action="open-field-guide" data-guide-id="biochar" aria-label="Biochar Guide">?</button>`
-        : "";
-
-      html += `
-        <div class="card ${bioStage > 0 && bioActs >= 2 ? "priority-spotlight" : ""}">
-          <div class="card-head">
-            <div class="card-title-row">
-              <span class="sprite-box">${ctx.getSpriteSvg("biochar")}</span>
-              <div>
-                <h3 class="card-title">Fire Pit (Biochar)</h3>
-                <p class="card-sub">${!fpCleared ? "Clear stones to make Biochar." : "2 Leaves · Wait 1-4 actions · Burnout at 5."}</p>
-              </div>
-            </div>
-            <div class="u-chip-row-tight">
-              <span class="badge ${bioStage > 0 ? (bioActs >= 4 ? "red" : "amber") : "neutral"}">${esc(bioChip)}</span>
-              ${bioHelp}
-            </div>
-          </div>
-          <div class="btn-row">
-            ${!fpCleared
-              ? `<button class="act-btn primary ${pulse("clear_fire_pit")}" data-action="clear-fire-pit">Clear Pit (${ctx.calcCost(2, "heavy")}⚡)</button>`
-              : `<button class="act-btn ${bioStage > 0 && !stepLocked ? "warn" : "primary"} ${pulse("step_biochar")}" data-action="step-biochar" ${bioDone || stepLocked ? "disabled" : ""}>${esc(stepLocked ? "Wait 1 Action" : btnLabel)}</button>`}
-          </div>
-        </div>
-      `;
+      const bioHelp = fpCleared ? `<button class="help-btn" data-action="open-field-guide" data-guide-id="biochar" aria-label="Biochar Guide">?</button>` : "";
+      const bioCostRow = fpCleared && !bioDone && bioStage === 0 ? `<div class="cost-chip-row">${resChip(leafIcon, `-2 (Have: ${leafQty})`)}</div>` : "";
+      html += `<div class="card ${bioStage > 0 && bioActs >= 2 ? "priority-spotlight" : ""}"><div class="card-head"><div class="card-title-row"><span class="sprite-box">${ctx.getSpriteSvg("biochar")}</span><div><h3 class="card-title">Fire Pit (Biochar)</h3><p class="card-sub">${!fpCleared ? "Clear stones to make Biochar." : "Wait 1-4 actions · Burnout at 5."}</p></div></div><div class="u-chip-row-tight"><span class="badge ${bioStage > 0 ? (bioActs >= 4 ? "red" : "amber") : "neutral"}">${esc(bioChip)}</span>${bioHelp}</div></div>${bioCostRow}<div class="btn-row">${!fpCleared ? `<button class="act-btn primary ${pulse("clear_fire_pit")}" data-action="clear-fire-pit">Clear Pit (${ctx.calcCost(2, "heavy")}⚡)</button>` : `<button class="act-btn ${bioStage > 0 && !stepLocked ? "warn" : "primary"} ${pulse("step_biochar")}" data-action="step-biochar" ${bioDone || stepLocked ? "disabled" : ""}>${esc(stepLocked ? "Wait 1 Action" : btnLabel)}</button>`}</div></div>`;
     }
 
     const forageUsed = ctx.getIntFlag("daily_forage_scouts", 0);
     const forageLeft = Math.max(0, ctx.DAILY_FORAGE_CAP - forageUsed);
     const critter = ctx.getTodayCritter();
     const swapDone = ctx.getFlag("neighbor_swap_done_today", "0") === "1";
-
     const outsideStage = ctx.getOutsideStage ? ctx.getOutsideStage() : 0;
     const swapPay = ctx.findSwapPayment ? ctx.findSwapPayment("auto") : null;
-    const swapLabel = swapDone ? "Swapped"
-      : swapPay ? `Swap (-${swapPay.option.label}, ${ctx.calcCost(2, "scout")}⚡)`
-      : `Swap (Need 2L/Herbs/Ash)`;
-    const altSwapButtons = !swapDone
-      ? (ctx.FENCE_SWAP_OPTIONS || []).map((opt) => {
-          const ok = ctx.findSwapPayment ? !!ctx.findSwapPayment(opt.id) : false;
-          if (!ok || (swapPay && swapPay.option.id === opt.id)) return "";
-          return `<button class="act-btn secondary compact" data-action="neighbor-swap" data-mode="${esc(opt.id)}">Use ${esc(opt.label)}</button>`;
-        }).filter(Boolean).join("")
-      : "";
+    const swapLabel = swapDone ? "Swapped" : swapPay ? `Swap (-${swapPay.option.label}, ${ctx.calcCost(2, "scout")}⚡)` : "Swap (Need 2L/Herbs/Ash)";
+    const altSwapButtons = !swapDone ? (ctx.FENCE_SWAP_OPTIONS || []).map((opt) => {
+      const ok = ctx.findSwapPayment ? !!ctx.findSwapPayment(opt.id) : false;
+      if (!ok || (swapPay && swapPay.option.id === opt.id)) return "";
+      return `<button class="act-btn secondary compact" data-action="neighbor-swap" data-mode="${esc(opt.id)}">Use ${esc(opt.label)}</button>`;
+    }).filter(Boolean).join("") : "";
+    const swapCostRow = !swapDone ? `<div class="cost-chip-row">${resChip(leafIcon, `Have: ${leafQty}`)}${resChip(greenIcon, `Have: ${greenQty}`)}</div>` : "";
 
-    html += `
-      <div class="card">
-        <div class="card-head">
-          <div class="card-title-row">
-            <span class="sprite-box">${ctx.getSpriteSvg(critter.sprite_key)}</span>
-            <div>
-              <h3 class="card-title">Yard Forage &amp; Fence Swap</h3>
-              <p class="card-sub"><strong>${esc(critter.name)}:</strong> ${esc(critter.line)}</p>
-            </div>
-          </div>
-          <span class="badge ${forageLeft > 0 ? "green" : "neutral"}">Forage ${forageLeft}/${ctx.DAILY_FORAGE_CAP}</span>
-        </div>
-        <div class="btn-row">
-          <button class="act-btn primary" data-action="explore-yard" ${forageLeft <= 0 ? "disabled" : ""}>${forageLeft <= 0 ? `Foraged (${ctx.DAILY_FORAGE_CAP}/${ctx.DAILY_FORAGE_CAP})` : `Forage (${ctx.calcCost(2, "scout")}⚡)`}</button>
-          <button class="act-btn secondary" data-action="neighbor-swap" data-mode="auto" ${swapDone || !swapPay ? "disabled" : ""}>${esc(swapLabel)}</button>
-        </div>
-        ${altSwapButtons ? `<div class="u-chip-row u-mt-6">${altSwapButtons}</div>` : ""}
-      </div>
-    `;
+    html += `<div class="card"><div class="card-head"><div class="card-title-row"><span class="sprite-box">${ctx.getSpriteSvg(critter.sprite_key)}</span><div><h3 class="card-title">Yard Forage &amp; Fence Swap</h3><p class="card-sub"><strong>${esc(critter.name)}:</strong> ${esc(critter.line)}</p></div></div><span class="badge ${forageLeft > 0 ? "green" : "neutral"}">Forage ${forageLeft}/${ctx.DAILY_FORAGE_CAP}</span></div>${swapCostRow}<div class="btn-row"><button class="act-btn primary" data-action="explore-yard" ${forageLeft <= 0 ? "disabled" : ""}>${forageLeft <= 0 ? `Foraged (${ctx.DAILY_FORAGE_CAP}/${ctx.DAILY_FORAGE_CAP})` : `Forage (${ctx.calcCost(2, "scout")}⚡)`}</button><button class="act-btn secondary" data-action="neighbor-swap" data-mode="auto" ${swapDone || !swapPay ? "disabled" : ""}>${esc(swapLabel)}</button></div>${altSwapButtons ? `<div class="u-chip-row u-mt-6">${altSwapButtons}</div>` : ""}</div>`;
     if (outsideStage >= 1) {
       const stageDesc = outsideStage >= 2
         ? "Stage 2: Neighbor's Yard Edge & Deeper Block"

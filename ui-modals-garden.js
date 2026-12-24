@@ -171,10 +171,11 @@
       ${confirmBanner}
       <div class="u-stack-sm">
         ${prev.canHarvest ? `<button class="act-btn primary" data-action="harvest-close" data-slot-id="${esc(slotId)}">${esc(prev.label)} (${harvCost}⚡)</button>` : ""}
-        <button class="act-btn ${isSpent ? "primary" : "warn"}" ${chopAttrs}>Chop &amp; Drop (${cutCost}⚡) - Feeds Soil &amp; Mulch</button>
+        <button class="act-btn ${isSpent ? "primary" : "warn"}" ${chopAttrs}>Chop &amp; Drop (${cutCost}⚡) - Free Mulch &amp; Soil</button>
         <button class="act-btn secondary" data-action="open-plant-actions" data-slot-id="${esc(slotId)}" data-confirm="rip">Rip Out Roots (${cutCost}⚡)</button>
         ${year >= 2 ? `<button class="act-btn secondary" data-action="open-plant-detail" data-slot-id="${esc(slotId)}">Care &amp; Soil (Year 2+)</button>` : ""}
       </div>
+      <p class="card-sub u-mt-6"><strong>Tip:</strong> Chop &amp; Drop makes renewable free mulch right on the bed (0 Dry Leaves needed).</p>
     `);
   }
 
@@ -261,9 +262,10 @@
       <div class="u-stack-sm">
         <button class="act-btn ${rem.bestAction === "SAVE_ITEM" ? "primary" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="SAVE_ITEM">Save to Stash (${cost}⚡)</button>
         <button class="act-btn" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="SEND_COMPOST">Send to Compost (${cost}⚡)</button>
-        <button class="act-btn ${rem.bestAction === "CHOP_DROP" ? "primary" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="CHOP_DROP">Chop &amp; Drop (${cost}⚡)</button>
+        <button class="act-btn ${rem.bestAction === "CHOP_DROP" ? "primary" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="CHOP_DROP">Chop &amp; Drop (${cost}⚡) - Free Mulch</button>
         <button class="act-btn ${rem.bestAction === "PULL_DISCARD" ? "warn" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="PULL_DISCARD">Pull &amp; Discard (${cost}⚡)</button>
       </div>
+      <p class="card-sub u-mt-6"><strong>Tip:</strong> Chop &amp; Drop makes renewable free mulch right on the bed (costs 0 Dry Leaves).</p>
     `);
   }
 
