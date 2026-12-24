@@ -171,10 +171,11 @@
       ${confirmBanner}
       <div class="u-stack-sm">
         ${prev.canHarvest ? `<button class="act-btn primary" data-action="harvest-close" data-slot-id="${esc(slotId)}">${esc(prev.label)} (${harvCost}⚡)</button>` : ""}
-        <button class="act-btn ${isSpent ? "primary" : "warn"}" ${chopAttrs}>Chop &amp; Drop (${cutCost}⚡) - Feeds Soil &amp; Mulch</button>
+        <button class="act-btn ${isSpent ? "primary" : "warn"}" ${chopAttrs}>Chop &amp; Drop (${cutCost}⚡) - Free Mulch &amp; Soil</button>
         <button class="act-btn secondary" data-action="open-plant-actions" data-slot-id="${esc(slotId)}" data-confirm="rip">Rip Out Roots (${cutCost}⚡)</button>
         ${year >= 2 ? `<button class="act-btn secondary" data-action="open-plant-detail" data-slot-id="${esc(slotId)}">Care &amp; Soil (Year 2+)</button>` : ""}
       </div>
+      <p class="card-sub u-mt-6"><strong>Tip:</strong> Chop &amp; Drop makes renewable free mulch right on the bed (0 Dry Leaves needed).</p>
     `);
   }
 
@@ -196,10 +197,10 @@
     const verbs = ctx.H.getHarvestLabels(c);
     const fmtDelta = (v) => v > 0 ? ` (+${v})` : v < 0 ? ` (${v})` : "";
 
-    const bar = (lbl, val, mod, col, suffix = "") => `
+    const bar = (lbl, val, mod, toneCls, suffix = "") => `
       <div class="soil-metric">
         <div class="soil-label"><span>${lbl}</span><span>${val}${suffix}${fmtDelta(mod)}</span></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${ctx.clamp(val, 0, 100)}%; background:${col};"></div></div>
+        <progress class="soil-progress ${toneCls}" value="${ctx.clamp(val, 0, 100)}" max="100" aria-label="${esc(lbl)}"></progress>
       </div>
     `;
 
@@ -215,11 +216,11 @@
       </div>
       ${ctx.renderQuickCatBanner("CAT_DOC", "Doc saves energy on soil & root care!")}
       <div class="soil-grid">
-        ${bar("N (Leaves)", eff.n, ctx.roundInt(slot.spot_n_mod || 0), "#16a34a")}
-        ${bar("P (Roots)", eff.p, ctx.roundInt(slot.spot_p_mod || 0), "#2563eb")}
-        ${bar("K (Strength)", eff.k, ctx.roundInt(slot.spot_k_mod || 0), "#d97706")}
-        ${bar("Water", eff.water, ctx.roundInt(slot.spot_water_mod || 0), "#0284c7", "%")}
-        ${bar("Clay", eff.clay, ctx.roundInt(slot.spot_clay_mod || 0), "#9c4221", "%")}
+        ${bar("N (Leaves)", eff.n, ctx.roundInt(slot.spot_n_mod || 0), "tone-n")}
+        ${bar("P (Roots)", eff.p, ctx.roundInt(slot.spot_p_mod || 0), "tone-p")}
+        ${bar("K (Strength)", eff.k, ctx.roundInt(slot.spot_k_mod || 0), "tone-k")}
+        ${bar("Water", eff.water, ctx.roundInt(slot.spot_water_mod || 0), "tone-water", "%")}
+        ${bar("Clay", eff.clay, ctx.roundInt(slot.spot_clay_mod || 0), "tone-clay", "%")}
       </div>
       <div class="btn-row u-mt-10">
         <button class="act-btn" data-action="apply-spot-action" data-slot-id="${esc(slotId)}" data-kind="spot_water">Spot Water (${ctx.calcCost(1, "heavy")}⚡)</button>
@@ -261,9 +262,10 @@
       <div class="u-stack-sm">
         <button class="act-btn ${rem.bestAction === "SAVE_ITEM" ? "primary" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="SAVE_ITEM">Save to Stash (${cost}⚡)</button>
         <button class="act-btn" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="SEND_COMPOST">Send to Compost (${cost}⚡)</button>
-        <button class="act-btn ${rem.bestAction === "CHOP_DROP" ? "primary" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="CHOP_DROP">Chop &amp; Drop (${cost}⚡)</button>
+        <button class="act-btn ${rem.bestAction === "CHOP_DROP" ? "primary" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="CHOP_DROP">Chop &amp; Drop (${cost}⚡) - Free Mulch</button>
         <button class="act-btn ${rem.bestAction === "PULL_DISCARD" ? "warn" : ""}" data-action="resolve-weed-sort" data-slot-id="${esc(slotId)}" data-sort="PULL_DISCARD">Pull &amp; Discard (${cost}⚡)</button>
       </div>
+      <p class="card-sub u-mt-6"><strong>Tip:</strong> Chop &amp; Drop makes renewable free mulch right on the bed (costs 0 Dry Leaves).</p>
     `);
   }
 

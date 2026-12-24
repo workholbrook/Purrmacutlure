@@ -26,6 +26,8 @@
     return !!(el && (el.disabled || el.getAttribute("aria-disabled") === "true"));
   }
 
+  let spotlightHooks = null;
+
   function handleClick(ev) {
     const target = ev.target && typeof ev.target.closest === "function"
       ? ev.target.closest("[data-action]")
@@ -43,8 +45,12 @@
     }
     const handler = clickHandlers[action];
     if (!handler) return;
+    const matchedSpot = !!(spotlightHooks && spotlightHooks.matchesCurrentTarget && spotlightHooks.matchesCurrentTarget(target));
     ev.stopPropagation();
     handler(target, ev);
+    if (matchedSpot && spotlightHooks && spotlightHooks.onSpotlightTargetClick) {
+      spotlightHooks.onSpotlightTargetClick(target, true);
+    }
   }
 
   function handleChange(ev) {
@@ -71,8 +77,16 @@
   }
 
   function registerCoreActions(api) {
+    spotlightHooks = {
+      matchesCurrentTarget: api.matchesCurrentTarget,
+      onSpotlightTargetClick: api.onSpotlightTargetClick
+    };
     register("noop", () => {});
     register("close-modal", () => api.closeModal());
+    register("open-skills-crew", () => {
+      api.closeModal();
+      api.switchTab("crew");
+    });
     register("dismiss-toast", (el) => {
       const toast = el.closest(".toast-item");
       if (toast) toast.remove();

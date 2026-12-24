@@ -116,7 +116,7 @@
     FLAG_CRABAPPLE_DISCOVERED: "0", FLAG_STAGE1_OPEN: "0", FLAG_STAGE2_OPEN: "0",
     FLAG_BERRY_PATCH_OPEN: "0", FLAG_SB03B_ELIGIBLE: "0", FLAG_BRENDA_TEASED: "0",
     FELIX_STANCE: "", CHIPPY_MET_TREEGLE: "0", CHIPPY_MET_DORA: "0",
-    CHIPPY_MET_HOPE: "0", CHIPPY_MET_DOC: "0"
+    CHIPPY_MET_HOPE: "0", CHIPPY_MET_DOC: "0", chippy_last_visit_day: "0"
   };
 
   const REMNANT_POOL_KEYS = [
@@ -369,6 +369,8 @@
       }
       ensureSpringItems();
       autoRegisterPlantItems();
+      ctx.execSql("UPDATE inventory SET sprite_key = 'item_dry_leaves' WHERE item_id = 'ITEM_LEAVES'");
+      ctx.execSql("UPDATE inventory SET sprite_key = 'item_fresh_greens' WHERE item_id = 'ITEM_COMPOST_GREENS'");
       syncReadySkillStates();
       ctx.execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('schema_version', ?)", [ctx.SCHEMA_VERSION]);
       ctx.execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('app_version', ?)", [ctx.APP_VERSION]);

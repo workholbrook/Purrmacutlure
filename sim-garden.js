@@ -63,7 +63,7 @@
       });
       ctx.showToast("Watered bed! Soil moisture boosted.");
     } else if (kind === "mulch") {
-      if (ctx.getItemQty("ITEM_LEAVES") < 1) { ctx.showToast("Need 1 Dry Leaves.", "warn"); return false; }
+      if (ctx.getItemQty("ITEM_LEAVES") < 1) { ctx.showToast("Need 1 Dry Leaves. Tip: Chop & Drop gives free mulch!", "warn"); return false; }
       if (plot.mulch_depth_inches >= 4) { ctx.showToast("Bed already at 4 in mulch.", "warn"); return false; }
       if (!ctx.spendStamina(2, "heavy", false, "Mulching Bed")) return false;
       ctx.withTx(() => {
@@ -196,12 +196,15 @@
           UPDATE plots SET
             n = MIN(100, ROUND(n + ?)), p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)),
             clay = MAX(clay_floor, ROUND(clay + ?)), organic_matter = MIN(100, ROUND(organic_matter + ?)),
-            mulch_depth_inches = MIN(4, mulch_depth_inches + ?),
+            mulch_depth_inches = ROUND(MAX(0, MIN(4, mulch_depth_inches + ?)), 1),
             season_mulch_events = season_mulch_events + ?, season_taproot_events = season_taproot_events + ?
           WHERE plot_id = ?
         `, [b.n, b.p, b.k, b.clay + tapBonus, b.om, b.mulch, b.mulch > 0 ? 1 : 0, b.taprootEvent || 0, slot.plot_id]);
+        if (b.mulch > 0) {
+          ctx.execSql("UPDATE plot_plants SET is_mulched = 1 WHERE plot_id = ?", [slot.plot_id]);
+        }
         ctx.setFlag("total_chop_drops", ctx.getIntFlag("total_chop_drops", 0) + 1);
-        ctx.showToast(`Chop & Drop: Fed bed & +${b.mulch} in mulch`);
+        ctx.showToast(`Chop & Drop: Free mulch (+${b.mulch} in) & fed bed`);
       } else if (action === "PULL_DISCARD") {
         ctx.showToast(rem.kind === "INVASIVE_WEED" ? `Removed ${rem.name} cleanly` : `Cleared ${rem.name}`);
       }
@@ -350,18 +353,21 @@
         UPDATE plots SET
           n = MIN(100, ROUND(n + ?)), p = MIN(100, ROUND(p + ?)), k = MIN(100, ROUND(k + ?)),
           clay = MAX(clay_floor, ROUND(clay + ?)), organic_matter = MIN(100, ROUND(organic_matter + ?)),
-          mulch_depth_inches = MIN(4, mulch_depth_inches + ?), last_plant_family = ?,
+          mulch_depth_inches = ROUND(MAX(0, MIN(4, mulch_depth_inches + ?)), 1), last_plant_family = ?,
           season_mulch_events = season_mulch_events + 1, season_taproot_events = season_taproot_events + ?
         WHERE plot_id = ?
       `, [m.n + (isFixer ? 8 : 0), m.p, m.k, m.clay - (isTaproot ? 3 : 0) + tapSkillBonus, m.om, m.mulch, plant ? plant.family : "None", isTaproot ? 1 : 0, slot.plot_id]);
+      if (m.mulch > 0) {
+        ctx.execSql("UPDATE plot_plants SET is_mulched = 1 WHERE plot_id = ?", [slot.plot_id]);
+      }
       ctx.execSql("UPDATE plot_plants SET crop_id = 'CROP_EMPTY', remnant_id = '', days_grown = 0, growth_stage = 0, yield_bonus = 0, harvests_this_cycle = 0, harvest_cooldown_left = 0, spot_n_mod = 0, spot_p_mod = 0, spot_k_mod = 0, spot_water_mod = 0, spot_clay_mod = 0, last_plant_family = ? WHERE slot_id = ?",
         [plant ? plant.family : "None", slotId]);
       ctx.setFlag("total_chop_drops", ctx.getIntFlag("total_chop_drops", 0) + 1);
       earnedPt = ctx.awardXp("chop_drop", "SKILL_TAPROOT_SPADE");
-      ctx.addLog("Chop & Drop", `Cut ${plant ? plant.label : "Plant"}`, `Left roots in soil to loosen clay and added +${m.mulch} in green mulch.`);
+      ctx.addLog("Chop & Drop", `Cut ${plant ? plant.label : "Plant"}`, `Left roots in soil to loosen clay and added +${m.mulch} in free green mulch.`);
     });
     ctx.triggerHaptic(14);
-    ctx.showToast(`Chop & Drop: Fed soil & +${m.mulch} in mulch`);
+    ctx.showToast(`Chop & Drop: Free mulch (+${m.mulch} in) & fed soil`);
     ctx.renderAll();
     ctx.saveDb();
     if (earnedPt) ctx.maybeOpenUnlockModal("skill_points");

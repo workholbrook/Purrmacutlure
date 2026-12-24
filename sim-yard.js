@@ -19,6 +19,7 @@
       ctx.setFlag("feeder_checked_today", "1");
       ctx.setFlag("weather_id", pick.id);
       ctx.setFlag("weather_key", pick.weather_key);
+      ctx.setFlag("weather_bird", pick.bird_sprite || pick.bird || "");
       ctx.setFlag("weather_headline", pick.headline);
       ctx.setFlag("weather_sun", pick.sun);
       ctx.setFlag("weather_rain", pick.rain);
@@ -198,7 +199,7 @@
         <div class="warn-banner">
           <strong>Cool Compost Lesson:</strong> Live invasive roots or runners tossed into the cedar bin survived overnight and sprouted tangles!
         </div>
-        <p style="font-size:13px; margin:0 0 10px;">
+        <p class="u-note">
           You salvaged <strong>+1 Rich Compost</strong> instead of +2. In the real world, backyard compost bins rarely get hot enough to kill creeping weeds like Creeping Charlie or Thistle. Always <strong>Pull &amp; Discard</strong> live invasives instead!
         </p>
         <button class="act-btn primary u-full" data-action="close-modal">Good Catch</button>

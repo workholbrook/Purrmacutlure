@@ -46,8 +46,6 @@
       for (let i = 0; i < bodyParas.length; i++) {
         cards.push({
           scene: sceneKey,
-          badge: ev.badge || "Story Event",
-          subtitle: i === 0 ? (ev.code || ev.title) : `Moment ${i + 1}`,
           text: bodyParas[i],
           eduNote: i === bodyParas.length - 1 ? (ev.eduNote || "") : ""
         });
@@ -60,8 +58,6 @@
         const chunk = bodyParas.slice(start, end).join(" ");
         cards.push({
           scene: sceneKey,
-          badge: ev.badge || "Story Event",
-          subtitle: i === 0 ? (ev.code || ev.title) : (i === target - 1 ? "Your Next Move" : `Moment ${i + 1}`),
           text: chunk,
           eduNote: i === target - 1 ? (ev.eduNote || "") : ""
         });
@@ -70,35 +66,37 @@
     return cards;
   }
 
-  function buildDecisionCards(gate, cat) {
+  function buildDecisionCards(gate) {
     const raw = String(gate.prompt || "").trim();
     const parts = raw.split(/(?<=[.!?])\s+/).filter(Boolean);
     const cards = [];
     if (parts.length >= 2) {
       cards.push({
         scene: "scene_decision",
-        badge: gate.badge || "Crew Decision",
-        subtitle: cat ? `${cat.name} notices something...` : "Crew Moment",
         text: parts.slice(0, parts.length - 1).join(" "),
         eduNote: ""
       });
       cards.push({
         scene: "scene_decision",
-        badge: gate.badge || "Crew Decision",
-        subtitle: "Make the Call",
         text: parts[parts.length - 1],
         eduNote: ""
       });
     } else {
       cards.push({
         scene: "scene_decision",
-        badge: gate.badge || "Crew Decision",
-        subtitle: "Make the Call",
         text: raw,
         eduNote: ""
       });
     }
     return cards;
+  }
+
+  function getPrimaryChoiceId(deck) {
+    if (!deck || !deck.choices || !deck.choices.length) return "";
+    if (deck.bestChoiceId && deck.choices.some((c) => c.choice_id === deck.bestChoiceId)) {
+      return deck.bestChoiceId;
+    }
+    return deck.choices[0].choice_id;
   }
 
   function renderDeckCard() {
@@ -109,20 +107,15 @@
     deckStep = Math.max(0, Math.min(total - 1, deckStep));
     const card = cards[deckStep];
     const isLast = deckStep === total - 1;
+    const primaryChoiceId = getPrimaryChoiceId(activeDeck);
 
     const dotsHtml = total > 1
       ? `<div class="intro-dots">${cards.map((_, i) => `<span class="intro-dot ${i === deckStep ? "active" : ""}"></span>`).join("")}</div>`
       : "";
 
     const bannerHtml = `
-      <div class="scene-banner ${activeDeck.isDecision ? "decision-banner" : ""}">
-        <div class="scene-art">${ctx.getSceneSvg(card.scene)}</div>
-        <div class="u-min-w0">
-          <div class="u-chip-row-tight u-mb-4">
-            <span class="badge amber">${esc(card.badge)}</span>
-          </div>
-          <div class="story-deck-sub">${esc(card.subtitle)}</div>
-        </div>
+      <div class="scene-banner scene-banner-clean ${activeDeck.isDecision ? "decision-banner" : ""}">
+        <div class="scene-art scene-art-hero">${ctx.getSceneSvg(card.scene)}</div>
         <span class="sprite-box lg story-deck-speaker">${ctx.getSpriteSvg(activeDeck.speakerSprite || "cat_dora")}</span>
       </div>
     `;
@@ -132,12 +125,14 @@
       : "";
 
     const choicesHtml = isLast
-      ? `<div class="u-stack u-mb-8">${activeDeck.choices.map((ch) => `
-          <button class="decision-choice-btn" data-action="${esc(activeDeck.choiceAction)}" ${activeDeck.choiceIdAttr}="${esc(activeDeck.id)}" data-choice-id="${esc(ch.choice_id)}">
+      ? `<div class="u-stack u-mb-8">${activeDeck.choices.map((ch) => {
+          const isPrimary = ch.choice_id === primaryChoiceId;
+          return `
+          <button class="decision-choice-btn ${isPrimary ? "is-primary" : "is-secondary"}" data-action="${esc(activeDeck.choiceAction)}" ${activeDeck.choiceIdAttr}="${esc(activeDeck.id)}" data-choice-id="${esc(ch.choice_id)}">
             <span class="decision-choice-title">${esc(ch.label)}</span>
-            <span class="decision-choice-sub">${esc(ch.sublabel || "")}</span>
-          </button>
-        `).join("")}</div>`
+            ${ch.sublabel ? `<span class="decision-choice-sub">${esc(ch.sublabel)}</span>` : ""}
+          </button>`;
+        }).join("")}</div>`
       : "";
 
     const navLeft = deckStep > 0
@@ -195,8 +190,9 @@
       id: gate.gate_id,
       title: gate.title,
       speakerSprite: cat ? cat.sprite_key : "cat_hope",
-      cards: buildDecisionCards(gate, cat),
+      cards: buildDecisionCards(gate),
       choices: gate.choices || [],
+      bestChoiceId: gate.best_choice_id || "",
       choiceAction: "resolve-decision",
       choiceIdAttr: "data-gate-id",
       allowClose: true,
@@ -230,12 +226,8 @@
     ).join(" ");
 
     ctx.openModal(ev.title, `
-      <div class="scene-banner">
-        <div class="scene-art">${ctx.getSceneSvg(pickSceneForEvent(ev))}</div>
-        <div class="u-min-w0">
-          <span class="badge green u-mb-4">Story Complete</span>
-          <div class="story-deck-sub">${esc(ch.label)}</div>
-        </div>
+      <div class="scene-banner scene-banner-clean">
+        <div class="scene-art scene-art-hero">${ctx.getSceneSvg(pickSceneForEvent(ev))}</div>
         <span class="sprite-box lg story-deck-speaker">${ctx.getSpriteSvg(ev.speakerSprite || "cat_dora")}</span>
       </div>
       <p class="story-deck-body">${esc(ch.outcome || "")}</p>

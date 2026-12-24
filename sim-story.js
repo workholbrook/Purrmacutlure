@@ -44,17 +44,20 @@
         if (!isFlagOn("STORY_DONE_SB_02") && isFlagOn("FLAG_CRABAPPLE_DISCOVERED") && day >= 7 && Math.random() < 0.55) return evs.SB_02;
       }
 
-      // MS-01 Chippy 4-cat Year-1 pool paced across yard foraging
+      // BUG-16: MS-01 Chippy max 1 natural visit per day, strictly matching active exploring cat
       if (year === 1 && (totalDay >= 2 || isFlagOn("STORY_DONE_SB_01"))) {
-        const activeCat = ctx.getActiveCat();
-        const catOrder = activeCat
-          ? [activeCat.cat_id, ...CHIPPY_CAT_ORDER.filter((id) => id !== activeCat.cat_id)]
-          : CHIPPY_CAT_ORDER;
-        for (const cid of catOrder) {
-          const ch = exp.chippyEncounters && exp.chippyEncounters[cid];
-          if (!ch || isFlagOn(ch.flagKey)) continue;
-          const catRow = ctx.qOne("SELECT unlocked FROM cats WHERE cat_id = ?", [cid]);
-          if (catRow && catRow.unlocked === 1 && Math.random() < 0.30) return ch;
+        const lastChippyDay = ctx.getIntFlag("chippy_last_visit_day", 0);
+        if (lastChippyDay < totalDay) {
+          const activeCat = ctx.getActiveCat();
+          const cid = activeCat ? activeCat.cat_id : "";
+          const ch = (cid && CHIPPY_CAT_ORDER.includes(cid) && exp.chippyEncounters) ? exp.chippyEncounters[cid] : null;
+          if (ch && !isFlagOn(ch.flagKey)) {
+            const catRow = ctx.qOne("SELECT unlocked FROM cats WHERE cat_id = ?", [cid]);
+            if (catRow && catRow.unlocked === 1 && Math.random() < 0.30) {
+              ctx.setFlag("chippy_last_visit_day", String(totalDay));
+              return ch;
+            }
+          }
         }
       }
       return null;

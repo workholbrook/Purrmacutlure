@@ -4,6 +4,11 @@
   "use strict";
 
   let ctx = null;
+  let hooks = { scrollToTop: () => {} };
+
+  function setHooks(h) {
+    hooks = Object.assign({}, hooks, h || {});
+  }
 
   function craftTea(kind) {
     const isYarrow = kind === "yarrow";
@@ -199,15 +204,9 @@
 
   function requestServeWetFood() {
     ctx.triggerHaptic(14);
-    const bioStage = ctx.getIntFlag("biochar_stage", 0);
-    if (bioStage === 1 || bioStage === 2) {
-      ctx.openModal("Biochar Coals Still Glowing!", `
-        <p style="font-size:13px; margin-top:0;">Your Fire Pit batch is mid-burn (Step ${bioStage}/3). Sleeping now lets the coals go cold without Biochar.</p>
-        <div class="btn-row">
-          <button class="act-btn primary" data-action="close-modal">Stay Awake</button>
-          <button class="act-btn warn" data-action="open-night-sleep">Sleep Anyway</button>
-        </div>
-      `);
+    const remaining = ctx.getRemainingMajorActions ? ctx.getRemainingMajorActions() : [];
+    if (remaining.length > 0 && ctx.openPendingActionsModal) {
+      ctx.openPendingActionsModal(remaining);
       return;
     }
     openNightSleepStep();
@@ -392,12 +391,14 @@
     ctx.triggerHaptic(14);
     ctx.applyWeatherAtmosphere();
     ctx.renderAll();
+    if (hooks.scrollToTop) hooks.scrollToTop();
     ctx.saveDb();
     ctx.openMorningBriefingModal(recapNotes);
   }
 
   function finishMorningModal() {
     ctx.closeModal();
+    if (hooks.scrollToTop) hooks.scrollToTop();
     if (ctx.ENABLE_PLAYTEST_MODAL && ctx.getFlag("playtest_modal_pending", "0") === "1") {
       ctx.setFlag("playtest_modal_pending", "0");
       ctx.setFlag("day14_playtest_modal_seen", "1");
@@ -427,6 +428,7 @@
 
   window.PURR_SIM_RHYTHM = {
     init(c) { ctx = c; },
+    setHooks,
     craftTea, useStashItem, eatDryKibble, checkAndOpenDecisionGate, resolveDecisionChoice,
     computeNextCalendar, requestServeWetFood, openNightSleepStep, collectMorningGardenAlerts,
     confirmAdvanceToMorning, finishMorningModal, buildPlaytestTelemetry

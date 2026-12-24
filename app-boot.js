@@ -35,6 +35,14 @@
     return UI_STORY.openUnlockModal(unlockId, true, false);
   }
 
+  function scrollToTop() {
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      try { window.scrollTo({ top: 0, behavior: "instant" }); } catch (_) {}
+    }
+    const main = typeof document !== "undefined" ? document.getElementById("app-main") : null;
+    if (main) main.scrollTop = 0;
+  }
+
   function renderAll() {
     UI_CORE.applyAccessibilityPrefs();
     UI_CORE.applyWeatherAtmosphere();
@@ -48,6 +56,7 @@
       else main.innerHTML = TABS_PLOTS.renderCrewTab();
     }
     TABS_YARD.renderBottomDock(g);
+    if (SPOTLIGHT && SPOTLIGHT.scheduleRetrack) SPOTLIGHT.scheduleRetrack();
   }
 
   function switchTab(tab) {
@@ -132,9 +141,11 @@
       syncReadySkillStates: SCHEMA.syncReadySkillStates,
       getSpriteSvg: SPR.getSpriteSvg,
       getSceneSvg: SPR.getSceneSvg,
+      getBirdSpriteKey: SPR.getBirdSpriteKey,
       showToast: UI_CORE.showToast,
       isModalOpen: UI_CORE.isModalOpen,
       openModal: UI_CORE.openModal,
+      enqueueUnlockModal: UI_CORE.enqueueUnlockModal,
       closeModal: UI_CORE.closeModal,
       setModalReopen: UI_CORE.setModalReopen,
       clearModalReopen: UI_CORE.clearModalReopen,
@@ -144,8 +155,10 @@
       renderStoplightPill: UI_CORE.renderStoplightPill,
       renderSpriteHeader: UI_CORE.renderSpriteHeader,
       renderQuickCatBanner: UI_CORE.renderQuickCatBanner,
+      renderResIcon: UI_CORE.renderResIcon,
       openOutOfEnergyModal: UI_CORE.openOutOfEnergyModal,
       openColdFrameHelpModal: UI_CORE.openColdFrameHelpModal,
+      openPendingActionsModal: UI_CORE.openPendingActionsModal,
       quickSelectCat: UI_CORE.quickSelectCat,
       selectEnergyCat: UI_CORE.selectEnergyCat,
       resumeAfterEnergyModal: UI_CORE.resumeAfterEnergyModal,
@@ -167,6 +180,7 @@
       unlockSkill: CORE.unlockSkill,
       triggerDiscoveryRoll: CORE.triggerDiscoveryRoll,
       isDayReadyForWetFood: CORE.isDayReadyForWetFood,
+      getRemainingMajorActions: CORE.getRemainingMajorActions,
       getWateringBaseCost: CORE.getWateringBaseCost,
       isPlantingIntroSeen: CORE.isPlantingIntroSeen,
       isBedPrepBlocked: CORE.isBedPrepBlocked,
@@ -187,6 +201,9 @@
       closeSpotlightTour: SPOTLIGHT.closeTour,
       nextSpotlightStep: SPOTLIGHT.nextStep,
       prevSpotlightStep: SPOTLIGHT.prevStep,
+      matchesCurrentTarget: SPOTLIGHT.matchesCurrentTarget,
+      onSpotlightTargetClick: SPOTLIGHT.onTargetAction,
+      isSpotlightActive: SPOTLIGHT.isTourActive,
       resetAllSpotlightTours: SPOTLIGHT.resetAllTours,
       openStoryEvent: STORY_EVENTS.openStoryEvent,
       openDecisionGateDeck: STORY_EVENTS.openDecisionGateDeck,
@@ -220,6 +237,7 @@
     for (const mod of [SPR, DB, SCHEMA, CORE, YARD, GARDEN, SIM_STORY, RHYTHM, SPOTLIGHT, UI_CORE, UI_GARDEN, UI_STORY, STORY_EVENTS, QA_DRAWER, TABS_YARD, TABS_PLOTS]) {
       if (mod && typeof mod.init === "function") mod.init(ctx);
     }
+    if (RHYTHM && RHYTHM.setHooks) RHYTHM.setHooks({ scrollToTop });
     window.PURR_UI = Object.assign({}, SPR, UI_CORE, UI_GARDEN, UI_STORY, STORY_EVENTS, SPOTLIGHT, QA_DRAWER);
     ACTIONS.bind(Object.assign({}, ctx, YARD, GARDEN, SIM_STORY, RHYTHM, UI_GARDEN, UI_STORY, STORY_EVENTS));
   }

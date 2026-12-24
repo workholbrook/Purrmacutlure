@@ -21,7 +21,7 @@
     return `<span class="slot-pill ${cls}">${esc(c ? c.label : s.crop_id)}${tag}</span>`;
   }
 
-  function renderSlotTile(p, s, displayIdx, g) {
+  function renderSlotTile(p, s, displayIdx, g, prepBlocked = false) {
     const esc = ctx.esc;
     const isTargetSlot = (g.showPulse && g.targetSlotId === s.slot_id);
     if (s.remnant_id) {
@@ -42,6 +42,20 @@
 
     const cls = s.slot_type === "PRIMARY" ? "primary" : "companion";
     if (s.crop_id === "CROP_EMPTY") {
+      if (prepBlocked) {
+        return `
+          <div class="plant-tile prepped-slot" data-action="noop" aria-disabled="true">
+            <div class="tile-top">
+              <span class="sprite-box sm">${ctx.getSpriteSvg("crop_empty")}</span>
+              <div class="tile-meta">
+                <div class="tile-name">Garden Prepped</div>
+                <div class="tile-sub">Wait until tomorrow</div>
+              </div>
+            </div>
+            <div class="tile-chips"><span class="badge neutral">Resting Soil</span></div>
+          </div>
+        `;
+      }
       return `
         <div class="plant-tile empty-slot ${isTargetSlot ? "pulse-target" : ""}" data-action="open-seed-picker" data-slot-id="${esc(s.slot_id)}">
           <div class="tile-top">
@@ -164,25 +178,34 @@
           ? `<div class="warn-banner u-mt-6"><strong>Soil Prep Day:</strong> Overwintered plants are cleared! Water, mulch, or amend today and plant fresh seeds tomorrow.</div>`
           : "";
 
+        const leavesHave = ctx.getItemQty("ITEM_LEAVES");
+        const compostHave = ctx.getItemQty("ITEM_COMPOST");
+        const biocharHave = ctx.getItemQty("ITEM_BIOCHAR");
+        const ashHave = ctx.getItemQty("ITEM_WOOD_ASH");
+        const leafIcon = ctx.renderResIcon ? ctx.renderResIcon("item_dry_leaves") : "";
+        const mulchHint = leavesHave < 1
+          ? `<div class="tip-banner u-block u-mt-6"><strong>Out of Dry Leaves?</strong> Tap a spent crop or cover crop and choose <strong>Chop &amp; Drop</strong> for renewable free mulch!</div>`
+          : "";
         const bedActions = `
           <div class="btn-row">
             <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="water">Water (${ctx.calcCost(baseWaterCost, "heavy")}⚡)</button>
-            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="mulch">Mulch (-1L)</button>
-            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="compost">Compost (${ctx.getItemQty("ITEM_COMPOST")})</button>
-            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="biochar">Biochar (${ctx.getItemQty("ITEM_BIOCHAR")})</button>
-            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="wood_ash">Ash (${ctx.getItemQty("ITEM_WOOD_ASH")})</button>
+            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="mulch">Mulch (-1 ${leafIcon}, Have: ${leavesHave})</button>
+            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="compost">Compost (Have: ${compostHave})</button>
+            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="biochar">Biochar (Have: ${biocharHave})</button>
+            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="wood_ash">Ash (Have: ${ashHave})</button>
           </div>
+          ${mulchHint}
         `;
         const pCount = primarySlots.filter((s) => s.crop_id !== "CROP_EMPTY" && !s.remnant_id).length;
         const cCount = companionSlots.filter((s) => s.crop_id !== "CROP_EMPTY" && !s.remnant_id).length;
         bodyHtml = soilSection + prepNote + bedActions + `
           <div class="slot-group-section primary-section">
             <div class="slot-group-header primary-hdr"><span>Primary Spots (Main Crops)</span><span class="slot-group-count">${pCount}/${primarySlots.length} planted</span></div>
-            <div class="plant-grid">${primarySlots.map((s, idx) => renderSlotTile(p, s, idx + 1, g)).join("")}</div>
+            <div class="plant-grid">${primarySlots.map((s, idx) => renderSlotTile(p, s, idx + 1, g, prepBlocked)).join("")}</div>
           </div>
           <div class="slot-group-section companion-section">
             <div class="slot-group-header companion-hdr"><span>Companion Spots (Helpers)</span><span class="slot-group-count">${cCount}/${companionSlots.length} planted</span></div>
-            <div class="plant-grid">${companionSlots.map((s, idx) => renderSlotTile(p, s, idx + 1, g)).join("")}</div>
+            <div class="plant-grid">${companionSlots.map((s, idx) => renderSlotTile(p, s, idx + 1, g, prepBlocked)).join("")}</div>
           </div>
         `;
       }
