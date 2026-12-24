@@ -46,7 +46,7 @@ jobs:
           fail=0
           for f in *.html *.js; do
             case "$f" in
-              spring-data.js|plants-midwest-6a.js) continue ;;
+              spring-data.js|plants-midwest-6a.js|spring-story-expansion.js) continue ;;
             esac
             lines=$(wc -l < "$f")
             echo "$f: $lines lines"

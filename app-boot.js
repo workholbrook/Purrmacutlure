@@ -10,10 +10,14 @@
   const CORE = window.PURR_SIM_CORE;
   const YARD = window.PURR_SIM_YARD;
   const GARDEN = window.PURR_SIM_GARDEN;
+  const SIM_STORY = window.PURR_SIM_STORY;
   const RHYTHM = window.PURR_SIM_RHYTHM;
+  const SPOTLIGHT = window.PURR_SPOTLIGHT;
   const UI_CORE = window.PURR_UI_CORE;
   const UI_GARDEN = window.PURR_UI_GARDEN;
   const UI_STORY = window.PURR_UI_STORY;
+  const STORY_EVENTS = window.PURR_STORY_EVENTS;
+  const QA_DRAWER = window.PURR_QA_DRAWER;
   const TABS_YARD = window.PURR_UI_TABS_YARD;
   const TABS_PLOTS = window.PURR_UI_TABS_PLOTS;
   const ACTIONS = window.PURR_ACTIONS;
@@ -53,7 +57,14 @@
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     renderAll();
-    if (activeTab === "plots") UI_STORY.openFieldGuide("plots_overview", true, false);
+    if (activeTab === "plots") {
+      const hasPlots = !!DB.qOne("SELECT plot_id FROM plots WHERE unlocked = 1 LIMIT 1");
+      if (hasPlots && SPOTLIGHT && DB.getFlag("spotlight_seen_plots_first_visit", "0") !== "1") {
+        SPOTLIGHT.startTour("plots_first_visit", false);
+        DB.setFlag("guide_seen_plots_overview", "1");
+        DB.saveDb();
+      }
+    }
   }
 
   function selectCat(catId) {
@@ -155,8 +166,34 @@
       unlockSkill: CORE.unlockSkill,
       triggerDiscoveryRoll: CORE.triggerDiscoveryRoll,
       isDayReadyForWetFood: CORE.isDayReadyForWetFood,
+      getWateringBaseCost: CORE.getWateringBaseCost,
+      isPlantingIntroSeen: CORE.isPlantingIntroSeen,
+      isBedPrepBlocked: CORE.isBedPrepBlocked,
       getTodayCritter: YARD.getTodayCritter,
       collectMorningGardenAlerts: RHYTHM.collectMorningGardenAlerts,
+      findNextStoryForTrigger: SIM_STORY.findNextStoryForTrigger,
+      findStoryById: SIM_STORY.findStoryById,
+      resolveStoryChoice: SIM_STORY.resolveStoryChoice,
+      getOutsideStage: SIM_STORY.getOutsideStage,
+      exploreOutside: SIM_STORY.exploreOutside,
+      getBerryPatchState: SIM_STORY.getBerryPatchState,
+      plantBerryStart: SIM_STORY.plantBerryStart,
+      tickBerryPatchOvernight: SIM_STORY.tickBerryPatchOvernight,
+      harvestBerryPatch: SIM_STORY.harvestBerryPatch,
+      findSwapPayment: SIM_STORY.findSwapPayment,
+      handleMorningStoryTick: SIM_STORY.handleMorningStoryTick,
+      startSpotlightTour: SPOTLIGHT.startTour,
+      closeSpotlightTour: SPOTLIGHT.closeTour,
+      nextSpotlightStep: SPOTLIGHT.nextStep,
+      prevSpotlightStep: SPOTLIGHT.prevStep,
+      resetAllSpotlightTours: SPOTLIGHT.resetAllTours,
+      openStoryEvent: STORY_EVENTS.openStoryEvent,
+      resolveAndShowOutcome: STORY_EVENTS.resolveAndShowOutcome,
+      maybeTriggerYardForageStory: STORY_EVENTS.maybeTriggerYardForageStory,
+      renderQaDrawerHtml: QA_DRAWER.renderHtml,
+      qaTriggerStory: QA_DRAWER.triggerStory,
+      qaTriggerSpotlight: QA_DRAWER.triggerSpotlight,
+      qaResetSpotlights: QA_DRAWER.resetSpotlights,
       openFieldGuide: UI_STORY.openFieldGuide,
       openUnlockModal: UI_STORY.openUnlockModal,
       maybeOpenUnlockModal,
@@ -166,6 +203,7 @@
       openDay14PlaytestModal: UI_STORY.openDay14PlaytestModal,
       openSettings: UI_STORY.openSettings,
       openPlantDetailModal: UI_GARDEN.openPlantDetailModal,
+      openColdFrameUpgradeModal: UI_GARDEN.openColdFrameUpgradeModal,
       renderEodReadyBanner: TABS_YARD.renderEodReadyBanner,
       switchTab,
       selectCat,
@@ -176,11 +214,11 @@
   }
 
   function wireModules(ctx) {
-    for (const mod of [SPR, DB, SCHEMA, CORE, YARD, GARDEN, RHYTHM, UI_CORE, UI_GARDEN, UI_STORY, TABS_YARD, TABS_PLOTS]) {
+    for (const mod of [SPR, DB, SCHEMA, CORE, YARD, GARDEN, SIM_STORY, RHYTHM, SPOTLIGHT, UI_CORE, UI_GARDEN, UI_STORY, STORY_EVENTS, QA_DRAWER, TABS_YARD, TABS_PLOTS]) {
       if (mod && typeof mod.init === "function") mod.init(ctx);
     }
-    window.PURR_UI = Object.assign({}, SPR, UI_CORE, UI_GARDEN, UI_STORY);
-    ACTIONS.bind(Object.assign({}, ctx, YARD, GARDEN, RHYTHM, UI_GARDEN, UI_STORY));
+    window.PURR_UI = Object.assign({}, SPR, UI_CORE, UI_GARDEN, UI_STORY, STORY_EVENTS, SPOTLIGHT, QA_DRAWER);
+    ACTIONS.bind(Object.assign({}, ctx, YARD, GARDEN, SIM_STORY, RHYTHM, UI_GARDEN, UI_STORY, STORY_EVENTS));
   }
 
   async function boot() {

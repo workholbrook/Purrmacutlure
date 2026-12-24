@@ -127,7 +127,8 @@
     register("clear-fire-pit", () => api.clearFirePit());
     register("step-biochar", () => api.stepBiochar());
     register("explore-yard", () => api.exploreYard());
-    register("neighbor-swap", () => api.neighborSwap());
+    register("explore-outside", (el) => api.exploreOutside(Number(el.dataset.stage) || 0));
+    register("neighbor-swap", (el) => api.neighborSwap(el.dataset.mode || "auto"));
 
     register("toggle-plot", (el) => api.togglePlot(el.dataset.plotId));
     register("soil-test-plot", (el) => api.soilTestPlot(el.dataset.plotId));
@@ -139,12 +140,24 @@
     register("plant-seed", (el) => api.plantSeedInSlot(el.dataset.slotId, el.dataset.cropId));
     register("open-plant-actions", (el) => api.openPlantActionsModal(el.dataset.slotId, el.dataset.confirm || ""));
     register("open-plant-detail", (el) => api.openPlantDetailModal(el.dataset.slotId));
+    register("open-window-upgrade", () => api.openColdFrameUpgradeModal());
+    register("upgrade-bed-cold-frame", (el) => api.upgradeBedColdFrame(el.dataset.plotId));
+    register("plant-berry-start", () => api.plantBerryStart());
+    register("harvest-berry-patch", () => api.harvestBerryPatch());
     register("open-ooe-planting", () => api.openOutOfEnergyModal({
       actionLabel: "Planting", baseCost: 2, domain: "scout", preferredCatId: "CAT_DORA"
     }));
     register("harvest-close", (el) => { if (api.harvestSlot(el.dataset.slotId)) api.closeModal(); });
     register("chop-drop-close", (el) => { if (api.chopDropSlot(el.dataset.slotId)) api.closeModal(); });
     register("rip-out-close", (el) => { if (api.ripOutSlot(el.dataset.slotId)) api.closeModal(); });
+
+    register("resolve-story-choice", (el) => api.resolveAndShowOutcome(el.dataset.storyId, el.dataset.choiceId));
+    register("spotlight-next", () => api.nextSpotlightStep());
+    register("spotlight-back", () => api.prevSpotlightStep());
+    register("spotlight-skip", () => api.closeSpotlightTour(true));
+    register("qa-trigger-story", (el) => api.qaTriggerStory(el.dataset.storyId));
+    register("qa-trigger-spotlight", (el) => api.qaTriggerSpotlight(el.dataset.tourId));
+    register("qa-reset-spotlights", () => api.qaResetSpotlights());
 
     register("craft-tea", (el) => api.craftTea(el.dataset.kind));
     register("use-stash-item", (el) => api.useStashItem(el.dataset.itemId));

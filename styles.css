@@ -878,3 +878,26 @@ body.large-text .toast-item { font-size: 14px; }
 .u-section-hdr { font-weight: 800; margin: 10px 0 6px; }
 .u-alert-list { margin: 0; padding-left: 18px; font-size: 12.5px; }
 
+/* Pass 2: Collapsible QA Story & Spotlight Test Drawer in Settings */
+.qa-drawer {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-accent);
+  padding: 6px 9px;
+}
+.qa-drawer-summary {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.qa-drawer-body {
+  padding-top: 8px;
+}
+.qa-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+

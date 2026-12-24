@@ -268,9 +268,19 @@
   }
 
   function openSeedPicker(slotId) {
+    // BUG-12: Explain Primary/Companion spots & planting BEFORE opening Seed Picker
+    if (ctx.isPlantingIntroSeen && !ctx.isPlantingIntroSeen()) {
+      if (ctx.startSpotlightTour) ctx.startSpotlightTour("planting_first_visit", false);
+      ctx.showToast("Check the Primary & Companion spot guide first!", "warn");
+      return;
+    }
     const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     if (!slot) return;
     const plot = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [slot.plot_id]);
+    if (ctx.isBedPrepBlocked && ctx.isBedPrepBlocked(plot)) {
+      ctx.showToast(`${plot.name} is resting after Soil Prep. Plant tomorrow!`, "warn");
+      return;
+    }
     const cat = ctx.getActiveCat();
     const plantCost = ctx.calcCost(2, "scout");
     const season = ctx.getFlag("season", "Spring");
@@ -285,10 +295,12 @@
     ).filter((r) => !ctx.H.isSlotExhausted(ctx.H.getPlantById(r.crop_id), r)).map((r) => r.crop_id);
     const unlockedIds = new Set(ctx.qAll("SELECT crop_id FROM discovered_plants").map((r) => r.crop_id));
 
+    // Guardrail 3: Upgraded Beds 2-5 with is_cold_frame = 1 immediately get Cold Frame planting windows
+    const windowPlotId = (plot && plot.is_cold_frame) ? "PLOT_COLD_FRAME" : slot.plot_id;
     const candidates = ctx.PLANT_PACK.crops
       .filter((c) => c.slot_type !== "SYSTEM" && !ctx.H.isForageOnlyHerb(c) && unlockedIds.has(c.crop_id) && c.seed_item_id && ctx.getItemQty(c.seed_item_id) > 0)
       .map((c) => ctx.H.evaluatePlantingCandidate(c, {
-        slotType: slot.slot_type, season, day, plotId: slot.plot_id,
+        slotType: slot.slot_type, season, day, plotId: windowPlotId,
         existingCropIds, lastPlantFamily: slot.last_plant_family || plot.last_plant_family
       }))
       .sort((a, b) => b.score - a.score);
@@ -309,7 +321,7 @@
     const slotHint = slot.slot_type === "COMPANION"
       ? `<div class="warn-banner"><strong>Companion Spot:</strong> Best for flowers, herbs, or clover. Main veggies here crowd the bed and reduce yield across all plants here.</div>`
       : (season === "Spring" && day <= 5)
-      ? `<div class="tip-banner u-block"><strong>Early Spring (D1-5):</strong> ${slot.plot_id === "PLOT_COLD_FRAME" ? "Cold Frame protects warm crops early!" : "Plant Clover, Daikon, Peas, or Kale now before Day 6 warm veggies."}</div>`
+      ? `<div class="tip-banner u-block"><strong>Early Spring (D1-5):</strong> ${(plot && plot.is_cold_frame) ? "Cold Frame protects warm crops early!" : "Plant Clover, Daikon, Peas, or Kale now before Day 6 warm veggies."}</div>`
       : "";
 
     let listHtml = "";
@@ -356,12 +368,39 @@
     );
   }
 
+  function openColdFrameUpgradeModal() {
+    if (ctx.getItemQty("ITEM_WINDOW_PANE") < 1) {
+      ctx.showToast("Need a Salvaged Window Pane in Stash.", "warn");
+      return false;
+    }
+    ctx.setModalReopen(null);
+    const esc = ctx.esc;
+    const candidates = ctx.qAll("SELECT * FROM plots WHERE is_cold_frame = 0 AND bed_number > 1 ORDER BY bed_number ASC");
+    if (!candidates.length) {
+      ctx.openModal("Cold Frame Upgrade", `<p class="u-note">All beds are already upgraded to Cold Frames!</p><button class="act-btn primary u-full" data-action="close-modal">Done</button>`);
+      return true;
+    }
+    const rows = candidates.map((p) => `
+      <button class="decision-choice-btn" data-action="upgrade-bed-cold-frame" data-plot-id="${esc(p.plot_id)}">
+        <span class="decision-choice-title">${esc(p.name)}</span>
+        <span class="decision-choice-sub">${p.unlocked ? "Open now" : `Unlocks Day ${p.unlock_day}`} &middot; Adds Frost Protection &amp; early warm planting window</span>
+      </button>
+    `).join("");
+    ctx.openModal("Upgrade Bed to Cold Frame", `
+      ${ctx.renderSpriteHeader("item_window_pane", "blue", "Window Pane Upgrade", "Pick a bed (Beds 2 to 5)", "u-mb-8")}
+      <p class="u-note">Consumes <strong>1 Salvaged Window Pane</strong> and enables Frost Watch protection immediately.</p>
+      <div class="u-stack">${rows}</div>
+    `);
+    return true;
+  }
+
   window.PURR_UI_GARDEN = {
     init(c) { ctx = c; },
     openPlantLibrary,
     openPlantActionsModal,
     openPlantDetailModal,
     openWeedSortModal,
-    openSeedPicker
+    openSeedPicker,
+    openColdFrameUpgradeModal
   };
 })();

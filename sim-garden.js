@@ -10,7 +10,17 @@
     ctx.setExpandedPlotId(next);
     ctx.triggerHaptic(10);
     ctx.renderAll();
-    if (next) ctx.openFieldGuide("plot_detail", true, false);
+    if (next && !ctx.isPlantingIntroSeen()) {
+      // BUG-12: Explain Primary/Companion spots & planting BEFORE any seed can be planted
+      if (ctx.startSpotlightTour) {
+        ctx.startSpotlightTour("planting_first_visit", false);
+      } else {
+        ctx.setFlag("spotlight_seen_planting_first_visit", "1");
+        ctx.setFlag("guide_seen_plot_detail", "1");
+        ctx.setFlag("seen_unlock_planting_guilds", "1");
+        ctx.saveDb();
+      }
+    }
   }
 
   function soilTestPlot(plotId) {
@@ -42,7 +52,8 @@
     let earnedPt = null;
 
     if (kind === "water") {
-      if (!ctx.spendStamina(2, "heavy", false, "Watering Bed")) return false;
+      const baseWaterCost = ctx.getWateringBaseCost ? ctx.getWateringBaseCost() : 3;
+      if (!ctx.spendStamina(baseWaterCost, "heavy", false, "Watering Bed")) return false;
       const mult = ctx.PLANT_PACK.stageActionMultipliers.water[avgStage];
       ctx.withTx(() => {
         ctx.execSql("UPDATE plots SET water = MIN(100, ROUND(water + ?)) WHERE plot_id = ?", [mult.water, plotId]);
@@ -195,6 +206,16 @@
         ctx.showToast(rem.kind === "INVASIVE_WEED" ? `Removed ${rem.name} cleanly` : `Cleared ${rem.name}`);
       }
       ctx.execSql("UPDATE plot_plants SET crop_id = 'CROP_EMPTY', remnant_id = '', days_grown = 0, growth_stage = 0 WHERE slot_id = ?", [slotId]);
+      // US-3.22: Bed clearing drops bonus Dry Leaves to keep mulch/compost/swap loops fed
+      ctx.addItemQty("ITEM_LEAVES", 1);
+      // US-3.24: When the last overwintered remnant on Beds 2-5 is cleared, schedule next-day planting (2-day Sort & Soil Prep loop)
+      const plotRow = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [slot.plot_id]);
+      const remLeft = ctx.qOne("SELECT COUNT(*) AS c FROM plot_plants WHERE plot_id = ? AND remnant_id != ''", [slot.plot_id]).c;
+      if (plotRow && !plotRow.is_cold_frame && remLeft === 0) {
+        const nextReady = ctx.getIntFlag("total_day", 1) + 1;
+        ctx.execSql("UPDATE plots SET prep_ready_day = ? WHERE plot_id = ?", [nextReady, slot.plot_id]);
+        ctx.addLog("Soil Prep", `${plotRow.name} Sorted!`, "Overwintered plants cleared (+1 Dry Leaves each). Prep soil today and plant tomorrow!");
+      }
       earnedPt = ctx.awardXp("weed_sort", "SKILL_TAPROOT_SPADE");
     });
 
@@ -207,13 +228,23 @@
   }
 
   function plantSeedInSlot(slotId, cropId) {
+    // BUG-12: Require first-bed-open planting walkthrough to be seen before any seed plants
+    if (ctx.isPlantingIntroSeen && !ctx.isPlantingIntroSeen()) {
+      if (ctx.startSpotlightTour) ctx.startSpotlightTour("planting_first_visit", false);
+      ctx.showToast("Check the Primary & Companion spot guide first!", "warn");
+      return false;
+    }
     const slot = ctx.qOne("SELECT * FROM plot_plants WHERE slot_id = ?", [slotId]);
     const c = ctx.H.getPlantById(cropId);
     if (!slot || !c || !c.seed_item_id) return false;
+    const plot = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [slot.plot_id]);
+    if (ctx.isBedPrepBlocked && ctx.isBedPrepBlocked(plot)) {
+      ctx.showToast(`${plot.name} is resting after Soil Prep. Plant tomorrow!`, "warn");
+      return false;
+    }
     if (ctx.getItemQty(c.seed_item_id) < 1) { ctx.showToast(`No ${c.label} seeds left.`, "warn"); return false; }
     if (!ctx.spendStamina(2, "scout", false, `Planting ${c.label}`)) return false;
 
-    const plot = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [slot.plot_id]);
     const rot = ctx.H.evaluateRotation(c, slot.last_plant_family || plot.last_plant_family);
     const totalDay = ctx.getIntFlag("total_day", 1);
     const crowded = (slot.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
@@ -248,7 +279,6 @@
     ctx.renderAll();
     ctx.saveDb();
     if (earnedPt) ctx.maybeOpenUnlockModal("skill_points");
-    else ctx.maybeOpenUnlockModal("planting_guilds");
     return true;
   }
 
@@ -362,6 +392,36 @@
     return true;
   }
 
+  // Guardrail 3: Consumes 1 ITEM_WINDOW_PANE and sets BOTH is_cold_frame = 1 AND protects_frost = 1
+  function upgradeBedColdFrame(plotId) {
+    if (ctx.getItemQty("ITEM_WINDOW_PANE") < 1) {
+      ctx.showToast("Need a Salvaged Window Pane in Stash.", "warn");
+      return false;
+    }
+    const plot = ctx.qOne("SELECT * FROM plots WHERE plot_id = ?", [plotId]);
+    if (!plot || plot.is_cold_frame === 1 || plot.bed_number === 1) {
+      ctx.showToast("That bed is already a Cold Frame.", "warn");
+      return false;
+    }
+    const baseName = String(plot.name || `Bed ${plot.bed_number}`).replace(/\s*\(Cold Frame\)$/i, "");
+    const nextName = `${baseName} (Cold Frame)`;
+    ctx.withTx(() => {
+      ctx.addItemQty("ITEM_WINDOW_PANE", -1);
+      ctx.execSql(
+        "UPDATE plots SET is_cold_frame = 1, protects_frost = 1, name = ? WHERE plot_id = ?",
+        [nextName, plotId]
+      );
+      ctx.awardXp("story_gate", "SKILL_MULCH_RETENTION");
+      ctx.addLog("Cold Frame", `Upgraded ${nextName}`, "Salvaged Window Pane installed. Frost Watch protection and early warm planting windows are active!");
+    });
+    ctx.triggerHaptic([14, 24, 18]);
+    ctx.closeModal();
+    ctx.showToast(`${nextName} upgraded! Frost protection active.`);
+    ctx.renderAll();
+    ctx.saveDb();
+    return true;
+  }
+
   window.PURR_SIM_GARDEN = {
     init(c) { ctx = c; },
     togglePlot,
@@ -372,6 +432,7 @@
     plantSeedInSlot,
     harvestSlot,
     chopDropSlot,
-    ripOutSlot
+    ripOutSlot,
+    upgradeBedColdFrame
   };
 })();

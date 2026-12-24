@@ -28,6 +28,13 @@
     if (ctx.getItemQty(itemId) < 1) return false;
     const cat = ctx.getActiveCat();
     if (!cat) return false;
+    if (itemId === "ITEM_WINDOW_PANE") {
+      if (ctx.openColdFrameUpgradeModal) ctx.openColdFrameUpgradeModal();
+      return true;
+    }
+    if (itemId === "ITEM_RASPBERRY_START") {
+      return ctx.plantBerryStart ? ctx.plantBerryStart() : false;
+    }
     if (itemId === "ITEM_YARROW_TEA") {
       ctx.withTx(() => {
         ctx.addItemQty(itemId, -1);
@@ -366,6 +373,10 @@
           ctx.addLog("Plot", `Unlocked ${np.name}`, "Sort its overwintered plants and run Doc's Paw Soil Test.");
         }
       }
+      if (ctx.tickBerryPatchOvernight) {
+        const bpNote = ctx.tickBerryPatchOvernight(cal.nextSeason, cal.nextYear);
+        if (bpNote) recapNotes.push(bpNote);
+      }
       if (cal.seasonChanged) {
         for (const p of ctx.qAll("SELECT * FROM plots")) {
           const newFloor = ctx.H.recalculateBedClayFloor(p.clay_floor, {
@@ -413,6 +424,7 @@
       ctx.openDay14PlaytestModal();
       return;
     }
+    if (ctx.handleMorningStoryTick && ctx.handleMorningStoryTick()) return;
     const openedGate = checkAndOpenDecisionGate();
     if (!openedGate && ctx.getFlag("season", "Spring") === "Spring" && ctx.getIntFlag("year", 1) === 1 && ctx.getIntFlag("day", 1) === 5) {
       ctx.maybeOpenUnlockModal("dry_kibble");

@@ -86,11 +86,12 @@
 
   function renderPlotsTab(g) {
     const esc = ctx.esc;
-    const plots = ctx.qAll("SELECT * FROM plots WHERE unlocked = 1 ORDER BY unlock_day ASC");
-    const lockedPlots = ctx.qAll("SELECT name, unlock_day FROM plots WHERE unlocked = 0 ORDER BY unlock_day ASC");
+    const plots = ctx.qAll("SELECT * FROM plots WHERE unlocked = 1 ORDER BY bed_number ASC, unlock_day ASC");
+    const lockedPlots = ctx.qAll("SELECT name, unlock_day FROM plots WHERE unlocked = 0 ORDER BY bed_number ASC, unlock_day ASC");
     const season = ctx.getFlag("season", "Spring");
     const day = ctx.getIntFlag("day", 1);
     const expandedPlotId = ctx.getExpandedPlotId();
+    const baseWaterCost = ctx.getWateringBaseCost ? ctx.getWateringBaseCost() : 3;
 
     let html = ctx.renderEodReadyBanner();
     if (season === "Spring" && day <= 5) {
@@ -100,14 +101,14 @@
         : "";
       html += `
         <div class="tip-banner">
-          <span class="u-flex-1"><strong>Early Spring (D1-5):</strong> Sort weeds, test soil with Doc, sow Clover/Daikon/Peas, or use Cold Frame.</span>
+          <span class="u-flex-1"><strong>Early Spring (D1-5):</strong> Sort weeds, test soil with Doc, sow Clover/Daikon/Peas, or use Cold Frame beds.</span>
           ${plotHelp}
         </div>
       `;
     }
 
     if (!plots.length) {
-      html += `<div class="card"><h3 class="card-title">No Plots Open Yet</h3><p class="card-sub">Build the Cold Frame with Treegle in the Yard tab first.</p></div>`;
+      html += `<div class="card"><h3 class="card-title">No Plots Open Yet</h3><p class="card-sub">Build Bed 1 (Cold Frame) with Treegle in the Yard tab first.</p></div>`;
     }
 
     for (const p of plots) {
@@ -120,10 +121,13 @@
       const guild = ctx.H.evaluatePlotGuild(livingIds);
       const crowded = ctx.isPlotCrowded(slots);
       const isExpanded = (expandedPlotId === p.plot_id);
+      const prepBlocked = ctx.isBedPrepBlocked ? ctx.isBedPrepBlocked(p) : false;
 
       const bedPulse = (g.showPulse && g.targetPlotId === p.plot_id && g.targetAction !== "soil_test" && !isExpanded) ? "pulse-target" : "";
       const testPulse = (g.showPulse && g.targetAction === "soil_test" && g.targetPlotId === p.plot_id) ? "pulse-target" : "";
       const guildBadges = [
+        p.is_cold_frame ? `<span class="badge blue">Cold Frame</span>` : "",
+        prepBlocked ? `<span class="badge amber">Prepping (Plant Tomorrow)</span>` : "",
         ...guild.synergies.map((gx) => `<span class="badge green">+ ${esc(gx.label)}</span>`),
         ...guild.antagonisms.map((gx) => `<span class="badge red">! ${esc(gx.label)}</span>`),
         crowded ? `<span class="badge red">Crowded</span>` : ""
@@ -156,9 +160,13 @@
             </div>
           `;
 
+        const prepNote = prepBlocked
+          ? `<div class="warn-banner u-mt-6"><strong>Soil Prep Day:</strong> Overwintered plants are cleared! Water, mulch, or amend today and plant fresh seeds tomorrow.</div>`
+          : "";
+
         const bedActions = `
           <div class="btn-row">
-            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="water">Water (${ctx.calcCost(2, "heavy")}⚡)</button>
+            <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="water">Water (${ctx.calcCost(baseWaterCost, "heavy")}⚡)</button>
             <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="mulch">Mulch (-1L)</button>
             <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="compost">Compost (${ctx.getItemQty("ITEM_COMPOST")})</button>
             <button class="act-btn compact" data-action="apply-plot-action" data-plot-id="${esc(p.plot_id)}" data-kind="biochar">Biochar (${ctx.getItemQty("ITEM_BIOCHAR")})</button>
@@ -167,12 +175,12 @@
         `;
         const pCount = primarySlots.filter((s) => s.crop_id !== "CROP_EMPTY" && !s.remnant_id).length;
         const cCount = companionSlots.filter((s) => s.crop_id !== "CROP_EMPTY" && !s.remnant_id).length;
-        bodyHtml = soilSection + bedActions + `
-          <div class="slot-group-section">
+        bodyHtml = soilSection + prepNote + bedActions + `
+          <div class="slot-group-section primary-section">
             <div class="slot-group-header primary-hdr"><span>Primary Spots (Main Crops)</span><span class="slot-group-count">${pCount}/${primarySlots.length} planted</span></div>
             <div class="plant-grid">${primarySlots.map((s, idx) => renderSlotTile(p, s, idx + 1, g)).join("")}</div>
           </div>
-          <div class="slot-group-section">
+          <div class="slot-group-section companion-section">
             <div class="slot-group-header companion-hdr"><span>Companion Spots (Helpers)</span><span class="slot-group-count">${cCount}/${companionSlots.length} planted</span></div>
             <div class="plant-grid">${companionSlots.map((s, idx) => renderSlotTile(p, s, idx + 1, g)).join("")}</div>
           </div>
@@ -207,6 +215,31 @@
             </div>
           ` : ""}
           ${bodyHtml}
+        </div>
+      `;
+    }
+
+    // US-3.23: Dedicated Perennial Berry Patch outside rotating annual beds
+    const bp = ctx.getBerryPatchState ? ctx.getBerryPatchState() : null;
+    if (bp) {
+      const hasStart = ctx.getItemQty("ITEM_RASPBERRY_START") > 0;
+      const bpBadge = !bp.crop_id ? "Open" : bp.ready_qty > 0 ? "Ripe!" : bp.stage === "ESTABLISHING" ? "Year 1 Roots" : esc(bp.stage);
+      const bpSub = !bp.crop_id
+        ? "Permanent perennial strip. Plant a bare raspberry cane start (0 fruit Year 1; summer harvests Year 2+)."
+        : bp.ready_qty > 0 ? `${bp.ready_qty} Fresh Raspberries ready to harvest!`
+        : bp.stage === "ESTABLISHING" ? `Planted Year ${bp.planted_year}. Establishing deep roots (0 fruit in Year 1; fruits Year 2+ Summer).`
+        : "Established perennial cane resting until next Summer.";
+      html += `
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-row">
+              <span class="sprite-box">${ctx.getSpriteSvg(bp.ready_qty > 0 ? "item_raspberry" : "item_raspberry_start")}</span>
+              <div><h3 class="card-title">Perennial Berry Patch</h3><p class="card-sub">${bpSub}</p></div>
+            </div>
+            <span class="badge ${bp.ready_qty > 0 ? "green" : "amber"}">${bpBadge}</span>
+          </div>
+          ${!bp.crop_id && hasStart ? `<div class="btn-row"><button class="act-btn primary compact" data-action="plant-berry-start">Plant Raspberry Cane (${ctx.calcCost(2, "scout")}⚡)</button></div>` : ""}
+          ${bp.ready_qty > 0 ? `<div class="btn-row"><button class="act-btn primary compact" data-action="harvest-berry-patch">Harvest Raspberries (+${bp.ready_qty}, ${ctx.calcCost(1, "scout")}⚡)</button></div>` : ""}
         </div>
       `;
     }

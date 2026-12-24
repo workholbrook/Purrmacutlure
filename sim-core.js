@@ -316,6 +316,22 @@
     return Object.assign(base, { text: "All set! Tend beds, forage, or serve Wet Food to end the day.", targetTab: "", targetAction: "" });
   }
 
+  // US-6.9: Watering Can drops base bed watering energy cost from 3 to 2 (2 to 1 for Treegle)
+  function getWateringBaseCost() {
+    return getItemQty("ITEM_WATERING_CAN") > 0 ? 2 : 3;
+  }
+
+  // BUG-12: Planting unlocks once the first-bed-open Primary/Companion explanation has been seen
+  function isPlantingIntroSeen() {
+    return ctx.getFlag("spotlight_seen_planting_first_visit", "0") === "1";
+  }
+
+  function isBedPrepBlocked(plot) {
+    if (!plot || plot.is_cold_frame) return false;
+    const readyDay = Number(plot.prep_ready_day) || 0;
+    return readyDay > 0 && ctx.getIntFlag("total_day", 1) < readyDay;
+  }
+
   window.PURR_SIM_CORE = {
     init(c) { ctx = c; },
     COMPOST_GREEN_IDS,
@@ -334,6 +350,9 @@
     unlockSkill,
     triggerDiscoveryRoll,
     isDayReadyForWetFood,
-    getGuidanceState
+    getGuidanceState,
+    getWateringBaseCost,
+    isPlantingIntroSeen,
+    isBedPrepBlocked
   };
 })();

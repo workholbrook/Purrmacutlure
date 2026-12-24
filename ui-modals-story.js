@@ -63,6 +63,9 @@
     ctx.switchTab("yard");
     ctx.selectCat("CAT_HOPE");
     ctx.saveDb();
+    if (ctx.startSpotlightTour) {
+      setTimeout(() => ctx.startSpotlightTour("yard_day1_guide", false), 60);
+    }
   }
 
   // BUG-11: When requireUnlocked is true (e.g. Log Book click), locked entries cannot be opened
@@ -365,6 +368,7 @@
           : `<button class="act-btn primary" data-action="export-telemetry" data-day14="0">Download Telemetry JSON</button>`}
         <button class="act-btn warn" data-action="reset-save">Reset Save (Fresh Day 1)</button>
       </div>
+      ${ctx.renderQaDrawerHtml ? ctx.renderQaDrawerHtml() : ""}
       <p class="card-sub u-mt-10">Original permaculture skill principles inspired by ecological gardening practice. Built for cross-session play.</p>
     `);
   }

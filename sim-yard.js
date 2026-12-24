@@ -288,11 +288,19 @@
     const season = ctx.getFlag("season", "Spring");
     const totalDay = ctx.getIntFlag("total_day", 1);
     const pool = ctx.PLANT_PACK.yardForagePool.filter((f) => f.seasons.includes(season) && totalDay >= f.min_total_day);
-    const pick = pool[Math.floor(Math.random() * pool.length)] || ctx.PLANT_PACK.yardForagePool[0];
+    // US-3.22: Reliable Dry Leaves balance so mulching, composting, and swaps do not starve each other
+    const lowLeaves = ctx.getItemQty("ITEM_LEAVES") < 4;
+    let pick = null;
+    if (Math.random() < (lowLeaves ? 0.55 : 0.30)) {
+      pick = pool.find((f) => f.item_id === "ITEM_LEAVES") || null;
+    }
+    if (!pick) pick = pool[Math.floor(Math.random() * pool.length)] || ctx.PLANT_PACK.yardForagePool[0];
+    const bonusLeaves = pick.item_id === "ITEM_LEAVES" ? 1 : (Math.random() < 0.5 ? 1 : 0);
     let earnedPt = null;
     ctx.withTx(() => {
       ctx.setFlag("daily_forage_scouts", used + 1);
       ctx.addItemQty(pick.item_id, pick.qty);
+      if (bonusLeaves > 0) ctx.addItemQty("ITEM_LEAVES", bonusLeaves);
       if (pick.crop_id) {
         ctx.execSql("INSERT OR IGNORE INTO discovered_plants (crop_id, unlocked_day, source) VALUES (?, ?, 'YARD_FORAGE')",
           [pick.crop_id, totalDay]);
@@ -302,9 +310,11 @@
       ctx.triggerDiscoveryRoll("YARD_FORAGE");
     });
     ctx.triggerHaptic(14);
-    ctx.showToast(`Foraged +${pick.qty} ${pick.title} (${used + 1}/${ctx.DAILY_FORAGE_CAP})`);
+    const bNote = (bonusLeaves > 0 && pick.item_id !== "ITEM_LEAVES") ? ` +${bonusLeaves} Leaves` : "";
+    ctx.showToast(`Foraged +${pick.qty + (pick.item_id === "ITEM_LEAVES" ? bonusLeaves : 0)} ${pick.title}${bNote} (${used + 1}/${ctx.DAILY_FORAGE_CAP})`);
     ctx.renderAll();
     ctx.saveDb();
+    if (ctx.maybeTriggerYardForageStory && ctx.maybeTriggerYardForageStory()) return true;
     if (earnedPt) ctx.maybeOpenUnlockModal("skill_points");
     else ctx.maybeOpenUnlockModal("fence_swap");
     return true;
@@ -315,20 +325,24 @@
     return list[(ctx.getIntFlag("total_day", 1) - 1) % list.length] || list[0];
   }
 
-  function neighborSwap() {
+  function neighborSwap(preferredMode = "auto") {
     if (ctx.getFlag("neighbor_swap_done_today", "0") === "1") { ctx.showToast("Already swapped today.", "warn"); return false; }
-    if (ctx.getItemQty("ITEM_LEAVES") < 2) { ctx.showToast("Need 2 Dry Leaves to swap.", "warn"); return false; }
+    const pay = ctx.findSwapPayment ? ctx.findSwapPayment(preferredMode) : null;
+    if (!pay) {
+      ctx.showToast("Need 2 Dry Leaves, 2 Wild Herbs, 2 Greens, or 1 Wood Ash to swap.", "warn");
+      return false;
+    }
     if (!ctx.spendStamina(2, "scout", false, "Fence Swap")) return false;
     const critter = getTodayCritter();
     let earnedPt = null;
     ctx.withTx(() => {
-      ctx.addItemQty("ITEM_LEAVES", -2);
+      ctx.addItemQty(pay.itemId, -pay.qty);
       ctx.setFlag("neighbor_swap_done_today", "1");
       const disc = ctx.triggerDiscoveryRoll("NEIGHBOR_SWAP");
       if (!disc.foundNew) {
         ctx.addItemQty("ITEM_CLOVER_SEED", 1);
         ctx.addItemQty("ITEM_COMPOST", 1);
-        ctx.showToast(`${critter.name} traded +1 Compost & +1 Clover!`);
+        ctx.showToast(`${critter.name} traded ${pay.qty} ${ctx.formatItemName(pay.itemId)} for +1 Compost & +1 Clover!`);
       }
       earnedPt = ctx.awardXp("neighbor_swap", "SKILL_ROOT_HANDLING");
     });

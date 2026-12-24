@@ -215,6 +215,19 @@
     const critter = ctx.getTodayCritter();
     const swapDone = ctx.getFlag("neighbor_swap_done_today", "0") === "1";
 
+    const outsideStage = ctx.getOutsideStage ? ctx.getOutsideStage() : 0;
+    const swapPay = ctx.findSwapPayment ? ctx.findSwapPayment("auto") : null;
+    const swapLabel = swapDone ? "Swapped"
+      : swapPay ? `Swap (-${swapPay.option.label}, ${ctx.calcCost(2, "scout")}⚡)`
+      : `Swap (Need 2L/Herbs/Ash)`;
+    const altSwapButtons = !swapDone
+      ? (ctx.FENCE_SWAP_OPTIONS || []).map((opt) => {
+          const ok = ctx.findSwapPayment ? !!ctx.findSwapPayment(opt.id) : false;
+          if (!ok || (swapPay && swapPay.option.id === opt.id)) return "";
+          return `<button class="act-btn secondary compact" data-action="neighbor-swap" data-mode="${esc(opt.id)}">Use ${esc(opt.label)}</button>`;
+        }).filter(Boolean).join("")
+      : "";
+
     html += `
       <div class="card">
         <div class="card-head">
@@ -229,10 +242,34 @@
         </div>
         <div class="btn-row">
           <button class="act-btn primary" data-action="explore-yard" ${forageLeft <= 0 ? "disabled" : ""}>${forageLeft <= 0 ? `Foraged (${ctx.DAILY_FORAGE_CAP}/${ctx.DAILY_FORAGE_CAP})` : `Forage (${ctx.calcCost(2, "scout")}⚡)`}</button>
-          <button class="act-btn secondary" data-action="neighbor-swap" ${swapDone ? "disabled" : ""}>${swapDone ? "Swapped" : `Swap (-2 Leaves, ${ctx.calcCost(2, "scout")}⚡)`}</button>
+          <button class="act-btn secondary" data-action="neighbor-swap" data-mode="auto" ${swapDone || !swapPay ? "disabled" : ""}>${esc(swapLabel)}</button>
         </div>
+        ${altSwapButtons ? `<div class="u-chip-row u-mt-6">${altSwapButtons}</div>` : ""}
       </div>
     `;
+    if (outsideStage >= 1) {
+      const stageDesc = outsideStage >= 2
+        ? "Stage 2: Neighbor's Yard Edge & Deeper Block"
+        : "Stage 1: Front Yard Edge & Front Mailboxes";
+      html += `
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-row">
+              <span class="sprite-box">${ctx.getSpriteSvg(outsideStage >= 2 ? "critter_rocky" : "critter_felix")}</span>
+              <div>
+                <h3 class="card-title">Beyond-the-Yard Forage</h3>
+                <p class="card-sub">${esc(stageDesc)}</p>
+              </div>
+            </div>
+            <span class="badge blue">Stage ${outsideStage}</span>
+          </div>
+          <div class="btn-row">
+            <button class="act-btn primary compact" data-action="explore-outside" data-stage="1">Stage 1: Mailboxes (${ctx.calcCost(2, "scout")}⚡)</button>
+            ${outsideStage >= 2 ? `<button class="act-btn warn compact" data-action="explore-outside" data-stage="2">Stage 2: Neighbor Edge (${ctx.calcCost(2, "scout")}⚡)</button>` : ""}
+          </div>
+        </div>
+      `;
+    }
     return html;
   }
 
@@ -243,6 +280,7 @@
     const items = rawItems.slice().sort((a, b) => {
       const rank = (it) => {
         if (it.item_id === "ITEM_YARROW_TEA" || it.item_id === "ITEM_PLANTAIN_TEA") return 0;
+        if (it.item_id === "ITEM_WINDOW_PANE" || it.item_id === "ITEM_RASPBERRY_START") return 0;
         const t = JSON.parse(it.tags_json || "{}");
         if (t.catSnack) return 1;
         if (it.category === "Amendment") return 2;
@@ -293,14 +331,23 @@
       if (tags.wild) tagBadges.push(`<span class="badge amber">Wild</span>`);
       if (tags.forageOnly) tagBadges.push(`<span class="badge neutral">Forage</span>`);
       if (tags.mulchSource) tagBadges.push(`<span class="badge blue">Mulch</span>`);
+      if (tags.tool) tagBadges.push(`<span class="badge green">Tool</span>`);
+      if (tags.upgrade) tagBadges.push(`<span class="badge blue">Upgrade</span>`);
 
       const isYarrowTea = it.item_id === "ITEM_YARROW_TEA";
       const isPlantainTea = it.item_id === "ITEM_PLANTAIN_TEA";
+      const isWindowPane = it.item_id === "ITEM_WINDOW_PANE";
+      const isBerryStart = it.item_id === "ITEM_RASPBERRY_START";
       const isRemedyNeeded = (isYarrowTea && gigglesActive) || (isPlantainTea && tummyActive);
-      const canUse = isYarrowTea || isPlantainTea || tags.catSnack;
-      const useLabel = isYarrowTea ? remedies.giggles.useLabel
+      const canUse = isYarrowTea || isPlantainTea || isWindowPane || isBerryStart || tags.catSnack;
+      const useLabel = isWindowPane ? "Upgrade Bed"
+        : isBerryStart ? "Plant in Berry Patch"
+        : isYarrowTea ? remedies.giggles.useLabel
         : isPlantainTea ? remedies.tummy.useLabel
         : `Eat (+${tags.snackStamina || 2}⚡)`;
+      const actionAttr = isWindowPane
+        ? `data-action="open-window-upgrade" data-spotlight="window-pane-btn"`
+        : `data-action="use-stash-item" data-item-id="${esc(it.item_id)}"`;
 
       html += `
         <div class="stash-row ${isRemedyNeeded ? "remedy-row-active" : ""}">
@@ -311,7 +358,7 @@
               <div class="u-chip-row u-mt-2">${tagBadges.join("")}</div>
             </div>
           </div>
-          ${canUse ? `<button class="act-btn ${isRemedyNeeded ? "primary remedy-needed" : "secondary"} compact" data-action="use-stash-item" data-item-id="${esc(it.item_id)}">${esc(useLabel)}</button>` : ""}
+          ${canUse ? `<button class="act-btn ${isRemedyNeeded || isWindowPane || isBerryStart ? "primary" : "secondary"} compact" ${actionAttr}>${esc(useLabel)}</button>` : ""}
         </div>
       `;
     }
