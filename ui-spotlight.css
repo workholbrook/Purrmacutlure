@@ -1,0 +1,126 @@
+/* Purr-maculture v6.2.0-c2a-spring-mvp - US-1.6 Four-Panel Gray Spotlight Overlay */
+/* Driven exclusively by :root CSS vars (--spot-top/left/w/h) updated via <style id="purr-spotlight-vars"> textContent */
+/* Zero inline style property mutations required; zero em/en dashes */
+
+.purr-spot-root {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+}
+
+.purr-spot-root.is-hidden {
+  display: none;
+}
+
+.purr-spot-panel {
+  position: fixed;
+  background: rgba(30, 41, 59, 0.72);
+  pointer-events: auto;
+  transition: top 0.16s ease, left 0.16s ease, width 0.16s ease, height 0.16s ease;
+}
+
+.purr-spot-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(0px, var(--spot-top, 0px));
+}
+
+.purr-spot-bottom {
+  top: calc(var(--spot-top, 0px) + var(--spot-h, 0px));
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.purr-spot-left {
+  top: max(0px, var(--spot-top, 0px));
+  left: 0;
+  width: max(0px, var(--spot-left, 0px));
+  height: max(0px, var(--spot-h, 0px));
+}
+
+.purr-spot-right {
+  top: max(0px, var(--spot-top, 0px));
+  left: calc(var(--spot-left, 0px) + var(--spot-w, 0px));
+  right: 0;
+  height: max(0px, var(--spot-h, 0px));
+}
+
+.purr-spot-ring {
+  position: fixed;
+  top: max(0px, var(--spot-top, 0px));
+  left: max(0px, var(--spot-left, 0px));
+  width: max(0px, var(--spot-w, 0px));
+  height: max(0px, var(--spot-h, 0px));
+  border: 3px solid #fde047;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.32);
+  pointer-events: none;
+  z-index: 901;
+}
+
+.purr-spot-card {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  background: #fffdf8;
+  color: #1e1812;
+  border: 2.5px solid #1e4d2e;
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.38);
+  pointer-events: auto;
+  z-index: 902;
+}
+
+.purr-spot-card.pos-below {
+  top: min(calc(var(--spot-top, 0px) + var(--spot-h, 0px) + 12px), calc(100vh - 210px));
+}
+
+.purr-spot-card.pos-above {
+  bottom: max(14px, calc(100vh - var(--spot-top, 0px) + 12px));
+}
+
+.purr-spot-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.purr-spot-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1e4d2e;
+}
+
+.purr-spot-line {
+  margin: 0 0 5px;
+  font-size: 13px;
+  line-height: 1.38;
+}
+
+.purr-spot-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.purr-spot-nav-group {
+  display: flex;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .purr-spot-panel {
+    transition: none;
+  }
+}
