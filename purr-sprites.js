@@ -162,20 +162,83 @@
       `<ellipse cx="18" cy="27" rx="13" ry="5" fill="#57534e"/>` +
       `<path d="M18 6 C23 13, 25 18, 22 24 C19 27, 15 27, 13 23 C11 18, 14 13, 18 6 Z" fill="#ea580c"/>` +
       `<path d="M18 13 C20 17, 21 20, 18 23 C15 21, 16 17, 18 13 Z" fill="#fde047"/>`,
-    item_leaves:
-      `<path d="M8 26 C8 12, 22 8, 28 8 C28 18, 22 28, 8 26 Z" fill="#d97706" stroke="#78350f" stroke-width="1.4"/>` +
-      `<path d="M9 25 L24 12" stroke="#fef3c7" stroke-width="1.4"/>`,
+    item_dry_leaves:
+      `<path d="M8 26 C8 12, 22 8, 28 8 C28 18, 22 28, 8 26 Z" fill="#d97706" stroke="#78350f" stroke-width="1.5"/>` +
+      `<path d="M9 25 L24 12 M15 19 L12 14 M19 16 L24 19" stroke="#fef3c7" stroke-width="1.3" stroke-linecap="round"/>`,
+    item_fresh_greens:
+      `<path d="M10 29 Q11 16 7 10 Q14 15 15 29 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.1"/>` +
+      `<path d="M15 29 Q18 12 18 6 Q21 13 21 29 Z" fill="#22c55e" stroke="#14532d" stroke-width="1.1"/>` +
+      `<path d="M21 29 Q24 17 29 11 Q26 20 26 29 Z" fill="#15803d" stroke="#14532d" stroke-width="1.1"/>`,
     item_tea:
       `<rect x="7" y="13" width="18" height="15" rx="4" fill="#15803d"/>` +
       `<path d="M25 16 C30 16, 30 24, 25 24" stroke="#15803d" stroke-width="2.5" fill="none"/>` +
       `<path d="M13 10 Q15 6 13 4 M19 10 Q21 6 19 4" stroke="#64748b" stroke-width="1.5" fill="none"/>`
   };
+  STATIC_SPRITES.item_leaves = STATIC_SPRITES.item_dry_leaves;
   STATIC_SPRITES.item_compost = STATIC_SPRITES.compost;
   STATIC_SPRITES.item_biochar = STATIC_SPRITES.biochar;
+
+  // Rule of 3: Data-driven bird sprite registry for Bird Feeder & weather banners (US-4.14)
+  const BIRD_SPECS = {
+    bird_cardinal: { body: "#dc2626", wing: "#991b1b", belly: "#ef4444", head: "#dc2626", cap: "#111827", beak: "#f97316", crest: true },
+    bird_chickadee: { body: "#e2e8f0", wing: "#475569", belly: "#f8fafc", head: "#f8fafc", cap: "#0f172a", beak: "#334155", bib: "#0f172a" },
+    bird_goldfinch: { body: "#facc15", wing: "#18181b", belly: "#fef08a", head: "#facc15", cap: "#18181b", beak: "#fb923c" },
+    bird_blue_jay: { body: "#2563eb", wing: "#1e40af", belly: "#f1f5f9", head: "#2563eb", cap: "#1d4ed8", beak: "#1e293b", crest: true, bib: "#0f172a" },
+    bird_robin: { body: "#475569", wing: "#334155", belly: "#ea580c", head: "#334155", cap: "#1e293b", beak: "#facc15" },
+    bird_mourning_dove: { body: "#c4b5a5", wing: "#8b7d6b", belly: "#e7ddd0", head: "#c4b5a5", cap: "#b5a694", beak: "#3f3f46" },
+    bird_blackbird: { body: "#18181b", wing: "#09090b", belly: "#27272a", head: "#18181b", cap: "#09090b", beak: "#71717a", patch: "#dc2626" }
+  };
+
+  function renderBirdSvg(key, b) {
+    const crest = b.crest ? `<polygon points="18,9 14,5 21,7" fill="${b.cap}"/>` : "";
+    const bib = b.bib ? `<path d="M20 15 Q24 17 22 20 L18 17 Z" fill="${b.bib}"/>` : "";
+    const patch = b.patch ? `<ellipse cx="14" cy="21" rx="3.4" ry="2.2" fill="${b.patch}"/>` : "";
+    return wrapSvg("0 0 36 36", key,
+      `<ellipse cx="18" cy="20" rx="14" ry="13" fill="#e0f2fe" opacity="0.45"/>` +
+      `<polygon points="5,22 13,19 13,24" fill="${b.wing}"/>` +
+      `<ellipse cx="17" cy="22" rx="8.5" ry="6.2" fill="${b.body}"/>` +
+      `<ellipse cx="18" cy="23.6" rx="6.2" ry="3.8" fill="${b.belly}"/>` +
+      `<ellipse cx="14.5" cy="21.5" rx="5.2" ry="3" fill="${b.wing}"/>` +
+      patch +
+      `<circle cx="22.5" cy="14" r="5.5" fill="${b.head}"/>` +
+      `<path d="M17.2 13 A5.5 5.5 0 0 1 27.6 12.2 L23.5 14 Z" fill="${b.cap}"/>` +
+      crest + bib +
+      `<polygon points="27.2,13.6 32.2,15.2 27.1,16.5" fill="${b.beak}"/>` +
+      `<circle cx="24.2" cy="13.4" r="1.15" fill="#0f172a"/>` +
+      `<circle cx="24.6" cy="13" r="0.38" fill="#ffffff"/>` +
+      `<path d="M15 27.5 V31 M19 27.5 V31 M13 31 H21" stroke="#57534e" stroke-width="1.4" stroke-linecap="round"/>`
+    );
+  }
+
+  const BIRD_KEY_MAP = [
+    ["cardinal", "bird_cardinal"],
+    ["chickadee", "bird_chickadee"],
+    ["goldfinch", "bird_goldfinch"],
+    ["blue jay", "bird_blue_jay"],
+    ["jay", "bird_blue_jay"],
+    ["robin", "bird_robin"],
+    ["dove", "bird_mourning_dove"],
+    ["blackbird", "bird_blackbird"],
+    ["frost_risk", "bird_chickadee"],
+    ["cloudy_mist", "bird_blackbird"],
+    ["mild_sun", "bird_robin"],
+    ["windy_dry", "bird_blue_jay"],
+    ["heatwave_85f", "bird_mourning_dove"]
+  ];
+
+  function getBirdSpriteKey(nameOrWeather) {
+    const raw = String(nameOrWeather || "").toLowerCase();
+    if (BIRD_SPECS[raw]) return raw;
+    for (const [needle, key] of BIRD_KEY_MAP) {
+      if (raw.includes(needle)) return key;
+    }
+    return "bird_cardinal";
+  }
 
   function getSpriteSvg(key) {
     const k = key || "crop_empty";
     if (CAT_SPECS[k]) return renderCatSvg(k, CAT_SPECS[k]);
+    if (BIRD_SPECS[k]) return renderBirdSvg(k, BIRD_SPECS[k]);
     if (k.startsWith("critter_")) {
       const fill = CRITTER_COLORS[k] || "#92400e";
       return wrapSvg("0 0 36 36", k,
@@ -304,6 +367,7 @@
   window.PURR_SPRITES = {
     init(c) { ctx = c; },
     getSpriteSvg,
-    getSceneSvg
+    getSceneSvg,
+    getBirdSpriteKey
   };
 })();

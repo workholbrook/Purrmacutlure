@@ -67,8 +67,8 @@
         title: "Harvesting & Chop-and-Drop",
         badge: "New Mechanic",
         icon: "crop_clover",
-        how_it_works: "Tap any planted crop to harvest ripe food or cut it back. Once a plant finishes its harvests (Spent), it stops feeding the soil and waits to be rotated. Chop & Drop cuts the stems at ground level, turning leaves into mulch while roots break up clay.",
-        what_to_do_next: "Tap a Ready crop to harvest, or tap a Spent plant and choose Chop & Drop to feed the next crop."
+        how_it_works: "Tap any planted crop to harvest ripe food or cut it back. Once a plant finishes its harvests (Spent), it stops feeding the soil and waits to be rotated. Chop & Drop cuts stems at ground level to make renewable free mulch while roots loosen clay and feed microbes.",
+        what_to_do_next: "Tap a Ready crop to harvest, or tap a Spent plant and choose Chop & Drop to add free mulch and feed the next crop."
       },
       dry_kibble: {
         id: "dry_kibble",
@@ -131,8 +131,8 @@
         bucket: "Observation & Foundation",
         icon: "crop_clover",
         summary: "Every bed shares living soil: Leaf food (N), Root food (P), Strength (K), Water, Clay, and Mulch.",
-        how_it_works: "Tap a bed to open it (only one bed stays open at a time). Sort leftover weeds first, run Doc's Paw Soil Test in the top corner to reveal today's Good / Okay / Bad status, and plant helpers like Clover or Daikon before Day 6 warm veggies.",
-        real_world: "Protecting soil with leaf mulch and living roots reduces water loss and loosens compacted clay without heavy digging."
+        how_it_works: "Tap a bed to open it (only one bed stays open at a time). Sort leftover weeds first, run Doc's Paw Soil Test in the top corner to reveal today's Good / Okay / Bad status, and mulch with Dry Leaves or Chop & Drop (renewable free mulch from cover crops and spent stems).",
+        real_world: "Protecting soil with leaf mulch, Chop & Drop plant clippings, and living roots reduces water loss and loosens compacted clay without heavy digging."
       },
       plot_detail: {
         id: "plot_detail",
@@ -140,7 +140,7 @@
         bucket: "Guilds, Edges & Feedback",
         icon: "crop_tomato",
         summary: "Primary spots grow main crops; Companion spots grow helper flowers, herbs, or cover crops.",
-        how_it_works: "Tap any planted crop to Harvest, Chop & Drop, or Rip Out. Good neighbors boost growth; main crops in Companion spots crowd the bed. Spent plants should be cut with Chop & Drop to feed the soil.",
+        how_it_works: "Tap any planted crop to Harvest, Chop & Drop, or Rip Out. Good neighbors boost growth; main crops in Companion spots crowd the bed. Out of Dry Leaves? Chop & Drop turns spent plants and cover crops into renewable free mulch right on the bed.",
         real_world: "Polyculture guilds pair plants that help each other with nitrogen, shade, pollination, and pest decoys."
       },
       weed_sort: {
@@ -149,8 +149,8 @@
         bucket: "Observation & Foundation",
         icon: "crop_dandelion",
         summary: "Not every wild plant in a bed is bad. Look closely before pulling!",
-        how_it_works: "Save beneficial herbs (Dandelion, Plantain, Yarrow) to Stash, Cut at Base (Chop & Drop) overwintered cover crops (Clover, Daikon), and Pull & Discard invasive spreaders (Creeping Charlie, Thistle) instead of composting live runners.",
-        real_world: "Live invasive roots and seeds can survive cool backyard compost piles and spread right back into garden beds."
+        how_it_works: "Save beneficial herbs (Dandelion, Plantain, Yarrow) to Stash, Chop & Drop overwintered cover crops (Clover, Daikon) for renewable free mulch that costs zero Dry Leaves, and Pull & Discard invasive spreaders (Creeping Charlie, Thistle) instead of composting live runners.",
+        real_world: "Live invasive roots and seeds can survive cool backyard compost piles and spread right back into garden beds. Cutting clean greens at the base builds free mulch in place."
       }
     },
 
@@ -678,6 +678,7 @@
         seasons: ["Spring"],
         weather_key: "FROST_RISK",
         bird: "Black-Capped Chickadee",
+        bird_sprite: "bird_chickadee",
         short_label: "40F Frost Risk",
         headline: "40F · Early Frost Risk",
         detail: "Chilly overnight air! Keep warm veggies inside the Cold Frame and sow hardy Clover, Kale, or Daikon outdoors.",
@@ -688,6 +689,7 @@
         seasons: ["Spring"],
         weather_key: "CLOUDY_MIST",
         bird: "Red-Winged Blackbird",
+        bird_sprite: "bird_blackbird",
         short_label: "52F Spring Mist",
         headline: "52F · Cool Spring Mist",
         detail: "Gentle mist keeps topsoil damp and makes transplanting starts easier today.",
@@ -698,6 +700,7 @@
         seasons: ["Spring"],
         weather_key: "MILD_SUN",
         bird: "American Robin",
+        bird_sprite: "bird_robin",
         short_label: "64F Mild Sun",
         headline: "64F · Mild Sunny Morning",
         detail: "Earthworms are active near the surface. Great morning for soil testing and sowing guilds!",
@@ -708,6 +711,7 @@
         seasons: ["Spring"],
         weather_key: "WINDY_DRY",
         bird: "Blue Jay",
+        bird_sprite: "bird_blue_jay",
         short_label: "68F Drying Wind",
         headline: "68F · Brisk Drying Breeze",
         detail: "Dry wind ahead! Beds covered with leaf mulch or chop-and-drop hold far more water.",
@@ -718,6 +722,7 @@
         seasons: ["Spring"],
         weather_key: "HEATWAVE_85F",
         bird: "Mourning Dove",
+        bird_sprite: "bird_mourning_dove",
         short_label: "82F Warm Sun",
         headline: "82F · Warm Sunburst",
         detail: "Hot sun ahead! Bare soil dries out fast unless you layer dry leaves as mulch.",
@@ -728,6 +733,7 @@
         seasons: ["Summer", "Autumn", "Winter"],
         weather_key: "MILD_SUN",
         bird: "American Robin",
+        bird_sprite: "bird_robin",
         short_label: "74F Warm Dew",
         headline: "74F · Warm Morning Dew",
         detail: "Bright growing weather! Check mulched beds and rotate spent Spring crops into warm-season guilds.",
@@ -738,6 +744,7 @@
         seasons: ["Summer", "Autumn", "Winter"],
         weather_key: "HEATWAVE_85F",
         bird: "Mourning Dove",
+        bird_sprite: "bird_mourning_dove",
         short_label: "84F Bright Sun",
         headline: "84F · Bright Summer Sun",
         detail: "High midday sun dries bare beds quickly. Deep leaf mulch and biochar keep roots cool.",
@@ -748,6 +755,7 @@
         seasons: ["Summer", "Autumn", "Winter"],
         weather_key: "CLOUDY_MIST",
         bird: "Blue Jay",
+        bird_sprite: "bird_blue_jay",
         short_label: "76F Passing Shower",
         headline: "76F · Passing Warm Shower",
         detail: "A welcome passing shower refills soil moisture across your outdoor beds.",
@@ -756,7 +764,7 @@
     ],
 
     items: [
-      { item_id: "ITEM_LEAVES", name: "Dry Leaves", category: "Supply", qty: 5, sprite_key: "item_leaves",
+      { item_id: "ITEM_LEAVES", name: "Dry Leaves", category: "Supply", qty: 5, sprite_key: "item_dry_leaves",
         tags: { wild: true, cultivated: false, forageOnly: false, compostBrown: true, mulchSource: true },
         desc: "Browns for Compost, Bed Mulch (+1 in), and Fire Pit fuel." },
       { item_id: "ITEM_COMPOST", name: "Rich Compost", category: "Amendment", qty: 1, sprite_key: "item_compost",
@@ -768,7 +776,7 @@
       { item_id: "ITEM_WOOD_ASH", name: "Clean Wood Ash", category: "Amendment", qty: 0, sprite_key: "item_wood_ash",
         tags: { wild: false, cultivated: true, forageOnly: false },
         desc: "Mineral ash adding Potassium (K) and helping loosen tight clay." },
-      { item_id: "ITEM_COMPOST_GREENS", name: "Fresh Compost Greens", category: "Supply", qty: 1, sprite_key: "crop_clover",
+      { item_id: "ITEM_COMPOST_GREENS", name: "Fresh Compost Greens", category: "Supply", qty: 1, sprite_key: "item_fresh_greens",
         tags: { wild: true, cultivated: true, forageOnly: false, compostGreen: true },
         desc: "Nitrogen-rich green scraps for the Cedar Compost Bin." },
       { item_id: "ITEM_HARDWOOD_TWIGS", name: "Hardwood Twigs", category: "Supply", qty: 2, sprite_key: "item_leaves",
