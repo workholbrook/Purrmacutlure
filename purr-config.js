@@ -5,7 +5,7 @@
 
   const APP_VERSION = "6.2.0-c2a-spring-mvp";
   const APP_VERSION_SHORT = "6.2C2A";
-  const SCHEMA_VERSION = "6.2c";
+  const SCHEMA_VERSION = "6.2c2a";
   const REGION_ID = "midwest-6a";
   const GLOBAL_MIN_CLAY_PCT = 15;
   const DAILY_FORAGE_CAP = 5;
@@ -26,6 +26,14 @@
   const SEASON_ORDER = ["Spring", "Summer", "Autumn", "Winter"];
   const SEASON_RANK = { Spring: 1, Summer: 2, Autumn: 3, Winter: 4 };
   const SEASON_ABBR = { Spring: "SPR", Summer: "SUM", Autumn: "AUT", Winter: "WIN" };
+
+  // US-3.22: Flexible Fence Swap trade options (Dry Leaves default, alternates when leaves run low)
+  const FENCE_SWAP_OPTIONS = [
+    { id: "leaves", label: "2 Dry Leaves", qty: 2, itemIds: ["ITEM_LEAVES"] },
+    { id: "herbs", label: "2 Wild Herbs", qty: 2, itemIds: ["ITEM_PLANTAIN", "ITEM_DANDELION", "ITEM_YARROW", "ITEM_CHICKWEED"] },
+    { id: "greens", label: "2 Greens/Harvest", qty: 2, itemIds: ["ITEM_CLOVER", "ITEM_COMPOST_GREENS", "ITEM_KALE", "ITEM_DAIKON", "ITEM_TOMATO"] },
+    { id: "ash", label: "1 Wood Ash", qty: 1, itemIds: ["ITEM_WOOD_ASH"] }
+  ];
 
   const DOMAIN_PREFERRED_CAT = {
     plan: "CAT_HOPE",
@@ -102,6 +110,10 @@
     return (typeof window !== "undefined" && window.PURR_SPRING_DATA) ? window.PURR_SPRING_DATA : null;
   }
 
+  function getStoryExpansion() {
+    return (typeof window !== "undefined" && window.PURR_SPRING_STORY_EXPANSION) ? window.PURR_SPRING_STORY_EXPANSION : null;
+  }
+
   function getStoplightTier(metric, val) {
     const v = Number(val) || 0;
     if (metric === "water") {
@@ -154,6 +166,7 @@
     SEASON_ORDER,
     SEASON_RANK,
     SEASON_ABBR,
+    FENCE_SWAP_OPTIONS,
     DOMAIN_PREFERRED_CAT,
     DEBUFF_REMEDIES,
     clamp,
@@ -163,6 +176,7 @@
     getPlantPack,
     ensurePackHelpers,
     getSpringData,
+    getStoryExpansion,
     getStoplightTier,
     formatItemName,
     getRemedyById

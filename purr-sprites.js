@@ -84,7 +84,9 @@
     critter_squirrel: "#c2410c",
     critter_opossum: "#6b7280",
     critter_turtle: "#15803d",
-    critter_rabbit: "#9ca3af"
+    critter_rabbit: "#9ca3af",
+    critter_felix: "#1f2937",
+    critter_rocky: "#475569"
   };
 
   const CROP_COLORS = {
@@ -99,7 +101,8 @@
     crop_pea: "#4ade80",
     crop_plantain: "#4d7c0f",
     crop_yarrow: "#94a3b8",
-    crop_creeping_charlie: "#7c3aed"
+    crop_creeping_charlie: "#7c3aed",
+    crop_raspberry: "#be123c"
   };
 
   const ROUND_FRUIT_COLORS = {
@@ -128,6 +131,27 @@
       `<polygon points="4,16 10,7 32,12 32,16" fill="#bae6fd" stroke="#0369a1" stroke-width="1.6"/>` +
       `<line x1="18" y1="9" x2="18" y2="16" stroke="#0369a1" stroke-width="1.3"/>` +
       `<path d="M13 26 C13 21, 17 21, 17 26 M21 26 C21 21, 25 21, 25 26" stroke="#86efac" stroke-width="2" fill="none"/>`,
+    item_window_pane:
+      `<rect x="5" y="7" width="26" height="22" rx="2" fill="#bae6fd" stroke="#78350f" stroke-width="2.6"/>` +
+      `<line x1="18" y1="7" x2="18" y2="29" stroke="#78350f" stroke-width="2"/>` +
+      `<line x1="5" y1="18" x2="31" y2="18" stroke="#78350f" stroke-width="2"/>` +
+      `<line x1="9" y1="12" x2="14" y2="10" stroke="#ffffff" stroke-width="1.6" opacity="0.8"/>`,
+    item_watering_can:
+      `<rect x="11" y="15" width="14" height="13" rx="3" fill="#15803d"/>` +
+      `<path d="M25 20 L32 14" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>` +
+      `<circle cx="32.5" cy="13.5" r="2.2" fill="#38bdf8"/>` +
+      `<path d="M11 17 C6 17, 6 26, 11 26" stroke="#14532d" stroke-width="2.2" fill="none"/>` +
+      `<path d="M13 15 C13 9, 23 9, 23 15" stroke="#14532d" stroke-width="2" fill="none"/>`,
+    item_raspberry_start:
+      `<path d="M18 28 V10" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M18 20 L12 14 M18 17 L24 12" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>` +
+      `<path d="M18 27 L12 31 M18 27 L24 31 M18 27 L18 32" stroke="#d97706" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<circle cx="24" cy="12" r="2" fill="#86efac"/><circle cx="12" cy="14" r="2" fill="#86efac"/>`,
+    item_raspberry:
+      `<circle cx="18" cy="21" r="4.2" fill="#be123c"/><circle cx="13.5" cy="19" r="3.6" fill="#e11d48"/>` +
+      `<circle cx="22.5" cy="19" r="3.6" fill="#e11d48"/><circle cx="15.5" cy="24.5" r="3.6" fill="#9f1239"/>` +
+      `<circle cx="20.5" cy="24.5" r="3.6" fill="#9f1239"/>` +
+      `<path d="M18 15 L14 9 M18 15 L22 9 M18 15 L18 7" stroke="#15803d" stroke-width="2" stroke-linecap="round"/>`,
     compost:
       `<rect x="5" y="10" width="26" height="20" rx="3" fill="#92400e"/>` +
       `<line x1="5" y1="16" x2="31" y2="16" stroke="#78350f" stroke-width="1.5"/>` +

@@ -31,14 +31,20 @@
       skill_xp INTEGER DEFAULT 0, unlocked_day INTEGER DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS plots (
-      plot_id TEXT PRIMARY KEY, name TEXT, location TEXT, unlocked INTEGER DEFAULT 0,
-      unlock_day INTEGER DEFAULT 1, n REAL DEFAULT 35, p REAL DEFAULT 35, k REAL DEFAULT 35,
+      plot_id TEXT PRIMARY KEY, bed_number INTEGER DEFAULT 1, name TEXT, location TEXT,
+      unlocked INTEGER DEFAULT 0, unlock_day INTEGER DEFAULT 1, is_cold_frame INTEGER DEFAULT 0,
+      prep_ready_day INTEGER DEFAULT 0, n REAL DEFAULT 35, p REAL DEFAULT 35, k REAL DEFAULT 35,
       clay REAL DEFAULT 42, clay_floor REAL DEFAULT 22, water REAL DEFAULT 55,
       organic_matter REAL DEFAULT 25, mulch_depth_inches REAL DEFAULT 0,
       has_biochar INTEGER DEFAULT 0, tested_today INTEGER DEFAULT 0,
       last_plant_family TEXT DEFAULT 'None', protects_frost INTEGER DEFAULT 0,
       season_mulch_events INTEGER DEFAULT 0, season_taproot_events INTEGER DEFAULT 0,
       season_biochar_events INTEGER DEFAULT 0, season_compaction_events INTEGER DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS berry_patch (
+      patch_id TEXT PRIMARY KEY, crop_id TEXT DEFAULT '', planted_year INTEGER DEFAULT 0,
+      planted_day INTEGER DEFAULT 0, stage TEXT DEFAULT 'OPEN', ready_qty INTEGER DEFAULT 0,
+      last_harvest_year INTEGER DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS plot_plants (
       slot_id TEXT PRIMARY KEY, plot_id TEXT NOT NULL, slot_type TEXT NOT NULL,
@@ -64,7 +70,10 @@
   `;
 
   const COLUMN_MIGRATIONS = [
+    ["plots", "bed_number", "INTEGER DEFAULT 1"],
     ["plots", "unlock_day", "INTEGER DEFAULT 1"],
+    ["plots", "is_cold_frame", "INTEGER DEFAULT 0"],
+    ["plots", "prep_ready_day", "INTEGER DEFAULT 0"],
     ["plots", "clay_floor", "REAL DEFAULT 22"],
     ["plots", "protects_frost", "INTEGER DEFAULT 0"],
     ["plots", "season_mulch_events", "INTEGER DEFAULT 0"],
@@ -101,7 +110,26 @@
     crew_xp: "0", crew_xp_level: "1", total_harvests: "0", total_chop_drops: "0",
     pending_gate_id: "", day14_playtest_modal_seen: "0", playtest_modal_pending: "0",
     weather_id: "WX_CHICKADEE_FROST", weather_key: "FROST_RISK",
-    weather_headline: "Check East Porch Feeder", weather_sun: "6.5", weather_rain: "4"
+    weather_headline: "Check East Porch Feeder", weather_sun: "6.5", weather_rain: "4",
+    spotlight_seen_yard_day1_guide: "0", spotlight_seen_plots_first_visit: "0",
+    spotlight_seen_planting_first_visit: "0", spotlight_seen_stash_window_upgrade: "0",
+    FLAG_CRABAPPLE_DISCOVERED: "0", FLAG_STAGE1_OPEN: "0", FLAG_STAGE2_OPEN: "0",
+    FLAG_BERRY_PATCH_OPEN: "0", FLAG_SB03B_ELIGIBLE: "0", FLAG_BRENDA_TEASED: "0",
+    FELIX_STANCE: "", CHIPPY_MET_TREEGLE: "0", CHIPPY_MET_DORA: "0",
+    CHIPPY_MET_HOPE: "0", CHIPPY_MET_DOC: "0"
+  };
+
+  const REMNANT_POOL_KEYS = [
+    "REMNANT_CLOVER", "REMNANT_DAIKON", "REMNANT_DANDELION",
+    "REMNANT_PLANTAIN", "REMNANT_YARROW", "REMNANT_CHARLIE", "REMNANT_THISTLE"
+  ];
+
+  const BED_NAMES = {
+    PLOT_COLD_FRAME: [1, "Bed 1 (Cold Frame)"],
+    PLOT_1: [2, "Bed 2"],
+    PLOT_2: [3, "Bed 3"],
+    PLOT_3: [4, "Bed 4"],
+    PLOT_4: [5, "Bed 5"]
   };
 
   function createCoreTables() {
@@ -137,6 +165,17 @@
         ctx.execSql(
           "INSERT INTO inventory (item_id, name, category, qty, sprite_key, tags_json, desc_text) VALUES (?, ?, ?, 0, ?, ?, ?)",
           [y.item_id, ctx.formatItemName(y.item_id), cat, c.sprite_key, JSON.stringify(extraTags), c.edu_note]
+        );
+      }
+    }
+  }
+
+  function ensureSpringItems() {
+    for (const it of ctx.SPRING.items) {
+      if (!ctx.qOne("SELECT item_id FROM inventory WHERE item_id = ?", [it.item_id])) {
+        ctx.execSql(
+          "INSERT INTO inventory (item_id, name, category, qty, sprite_key, tags_json, desc_text) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          [it.item_id, it.name, it.category, it.qty, it.sprite_key, JSON.stringify(it.tags || {}), it.desc || ""]
         );
       }
     }
@@ -180,10 +219,40 @@
     }
   }
 
-  function rollInitialClayFloor(def) {
+  function rollRemnantsForBed(def) {
+    if (def.is_cold_frame || def.plot_id === "PLOT_COLD_FRAME") return [];
+    if (Array.isArray(def.remnants) && def.remnants.length > 0) return def.remnants;
+    const totalSlots = (def.primary_slots || 4) + (def.companion_slots || 2);
+    const count = 2 + Math.floor(Math.random() * (Math.min(6, totalSlots) - 1));
+    const list = [];
+    for (let i = 1; i <= count; i++) {
+      const rId = REMNANT_POOL_KEYS[Math.floor(Math.random() * REMNANT_POOL_KEYS.length)];
+      list.push({ slot_index: i, remnant_id: rId });
+    }
+    return list;
+  }
+
+  function applyRemnantSoilMods(def, remnants) {
+    let n = def.initial_n, om = def.initial_om, clay = def.initial_clay;
+    const cat = ctx.SPRING.weedRemnantCatalog || {};
+    for (const r of remnants) {
+      const info = cat[r.remnant_id];
+      if (!info) continue;
+      if (info.kind === "COVER_CROP") { n += 3; om += 2; clay -= 2; }
+      else if (info.kind === "BENEFICIAL_HERB") { om += 1; }
+      else if (info.kind === "INVASIVE_WEED") { n -= 2; clay += 2; }
+    }
+    return {
+      n: ctx.clamp(ctx.roundInt(n), 15, 75),
+      om: ctx.clamp(ctx.roundInt(om), 12, 60),
+      clay: ctx.clamp(ctx.roundInt(clay), ctx.GLOBAL_MIN_CLAY_PCT, 68)
+    };
+  }
+
+  function rollInitialClayFloor(def, remnants) {
     const [lo, hi] = def.clay_floor_range || [22, 30];
     let floor = lo + Math.floor(Math.random() * (hi - lo + 1));
-    const hasCover = (def.remnants || []).some((r) => {
+    const hasCover = (remnants || []).some((r) => {
       const rem = ctx.SPRING.weedRemnantCatalog[r.remnant_id];
       return rem && rem.kind === "COVER_CROP";
     });
@@ -192,19 +261,25 @@
   }
 
   function seedPlotFromDef(def) {
-    const clayFloor = rollInitialClayFloor(def);
-    const initClay = Math.max(clayFloor, def.initial_clay);
+    const remnants = rollRemnantsForBed(def);
+    const soil = applyRemnantSoilMods(def, remnants);
+    const clayFloor = rollInitialClayFloor(def, remnants);
+    const initClay = Math.max(clayFloor, soil.clay);
+    const isCf = (def.is_cold_frame || def.protects_frost) ? 1 : 0;
+    const bedNum = def.bed_number || 1;
     ctx.execSql(`
       INSERT INTO plots (
-        plot_id, name, location, unlocked, unlock_day, n, p, k, clay, clay_floor, water,
-        organic_matter, mulch_depth_inches, has_biochar, tested_today, last_plant_family, protects_frost
-      ) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 'None', ?)
+        plot_id, bed_number, name, location, unlocked, unlock_day, is_cold_frame, prep_ready_day,
+        n, p, k, clay, clay_floor, water, organic_matter, mulch_depth_inches, has_biochar,
+        tested_today, last_plant_family, protects_frost
+      ) VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 'None', ?)
     `, [
-      def.plot_id, def.name, def.location, def.unlock_day, def.initial_n, def.initial_p,
-      def.initial_k, initClay, clayFloor, def.initial_water, def.initial_om, def.protects_frost ? 1 : 0
+      def.plot_id, bedNum, def.name, def.location, def.unlock_day, isCf,
+      soil.n, def.initial_p, def.initial_k, initClay, clayFloor,
+      def.initial_water, soil.om, isCf
     ]);
     const remMap = {};
-    for (const r of (def.remnants || [])) remMap[r.slot_index] = r.remnant_id;
+    for (const r of remnants) remMap[r.slot_index] = r.remnant_id;
     for (let i = 1; i <= def.primary_slots; i++) {
       const remId = remMap[i] || "";
       ctx.execSql(
@@ -214,9 +289,10 @@
     }
     for (let j = 1; j <= def.companion_slots; j++) {
       const idx = def.primary_slots + j;
+      const remId = remMap[idx] || "";
       ctx.execSql(
-        "INSERT INTO plot_plants (slot_id, plot_id, slot_type, slot_index, crop_id, remnant_id, health_pct) VALUES (?, ?, 'COMPANION', ?, 'CROP_EMPTY', '', 100)",
-        [`${def.plot_id}_C${idx}`, def.plot_id, idx]
+        "INSERT INTO plot_plants (slot_id, plot_id, slot_type, slot_index, crop_id, remnant_id, health_pct) VALUES (?, ?, 'COMPANION', ?, ?, ?, 100)",
+        [`${def.plot_id}_C${idx}`, def.plot_id, idx, remId ? "CROP_WEEDY" : "CROP_EMPTY", remId]
       );
     }
   }
@@ -238,18 +314,24 @@
       for (const sk of ctx.SPRING.skillCatalog) {
         ctx.execSql("INSERT OR IGNORE INTO crew_skills (skill_id, status, skill_xp, unlocked_day) VALUES (?, 'LOCKED', 0, 0)", [sk.skill_id]);
       }
-      if (!ctx.qOne("SELECT plot_id FROM plots WHERE plot_id = 'PLOT_COLD_FRAME'")) {
-        seedPlotFromDef(ctx.SPRING.plotDefinitions[0]);
+      for (const def of ctx.SPRING.plotDefinitions) {
+        if (!ctx.qOne("SELECT plot_id FROM plots WHERE plot_id = ?", [def.plot_id])) {
+          seedPlotFromDef(def);
+        }
       }
-      ctx.execSql("UPDATE plots SET unlock_day = 4 WHERE plot_id = 'PLOT_2' AND unlocked = 0");
-      ctx.execSql("UPDATE plots SET unlock_day = 5 WHERE plot_id = 'PLOT_3' AND unlocked = 0");
+      // Guardrail 2: Sync is_cold_frame = protects_frost & standardize Bed 1-5 names; never lock cleared/planted beds behind prep_ready_day
       for (const p of ctx.qAll("SELECT * FROM plots")) {
+        const meta = BED_NAMES[p.plot_id];
+        const bedNum = meta ? meta[0] : (p.bed_number || 1);
+        const cfFlag = p.protects_frost ? 1 : (p.is_cold_frame ? 1 : 0);
+        const nextName = meta ? (cfFlag && bedNum > 1 ? `${meta[1]} (Cold Frame)` : meta[1]) : p.name;
         const floor = Math.max(ctx.GLOBAL_MIN_CLAY_PCT, ctx.roundInt(p.clay_floor || 22));
         ctx.execSql(
-          "UPDATE plots SET clay_floor = ?, clay = ?, water = ?, n = ?, p = ?, k = ?, organic_matter = ? WHERE plot_id = ?",
-          [floor, Math.max(floor, ctx.roundInt(p.clay)), ctx.clamp(ctx.roundInt(p.water), 0, 100),
-            ctx.clamp(ctx.roundInt(p.n), 0, 100), ctx.clamp(ctx.roundInt(p.p), 0, 100),
-            ctx.clamp(ctx.roundInt(p.k), 0, 100), ctx.clamp(ctx.roundInt(p.organic_matter), 0, 100), p.plot_id]
+          "UPDATE plots SET bed_number = ?, name = ?, is_cold_frame = ?, protects_frost = ?, clay_floor = ?, clay = ?, water = ?, n = ?, p = ?, k = ?, organic_matter = ? WHERE plot_id = ?",
+          [bedNum, nextName, cfFlag, cfFlag, floor, Math.max(floor, ctx.roundInt(p.clay)),
+            ctx.clamp(ctx.roundInt(p.water), 0, 100), ctx.clamp(ctx.roundInt(p.n), 0, 100),
+            ctx.clamp(ctx.roundInt(p.p), 0, 100), ctx.clamp(ctx.roundInt(p.k), 0, 100),
+            ctx.clamp(ctx.roundInt(p.organic_matter), 0, 100), p.plot_id]
         );
       }
       if (oldSchema !== ctx.SCHEMA_VERSION) {
@@ -282,14 +364,12 @@
           }
         }
       }
-      const ensureFlags = [
-        ["daily_forage_scouts", "0"], ["compost_ready", "0"], ["compost_has_invasive", "0"],
-        ["day14_playtest_modal_seen", "0"], ["playtest_modal_pending", "0"],
-        ["haptics_enabled", "1"], ["large_text_enabled", "0"]
-      ];
-      for (const [fk, fv] of ensureFlags) if (ctx.getFlag(fk, "") === "") ctx.setFlag(fk, fv);
-      syncReadySkillStates();
+      for (const [fk, fv] of Object.entries(DEFAULT_FLAGS)) {
+        if (ctx.getFlag(fk, "") === "") ctx.setFlag(fk, fv);
+      }
+      ensureSpringItems();
       autoRegisterPlantItems();
+      syncReadySkillStates();
       ctx.execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('schema_version', ?)", [ctx.SCHEMA_VERSION]);
       ctx.execSql("INSERT OR REPLACE INTO app_meta (key, val) VALUES ('app_version', ?)", [ctx.APP_VERSION]);
       ctx.setFlag("schema_version", ctx.SCHEMA_VERSION);
@@ -312,12 +392,7 @@
           [c.cat_id, c.name, c.age_years, c.role_title, c.domain, c.specialty_discount, c.max_stamina, c.max_stamina, c.unlocked_default, c.sprite_key]
         );
       }
-      for (const it of ctx.SPRING.items) {
-        ctx.execSql(
-          "INSERT INTO inventory (item_id, name, category, qty, sprite_key, tags_json, desc_text) VALUES (?, ?, ?, ?, ?, ?, ?)",
-          [it.item_id, it.name, it.category, it.qty, it.sprite_key, JSON.stringify(it.tags || {}), it.desc || ""]
-        );
-      }
+      ensureSpringItems();
       autoRegisterPlantItems();
       for (const cropId of ctx.PLANT_PACK.starterLoadout.unlocked_plant_ids) {
         ctx.execSql("INSERT OR IGNORE INTO discovered_plants (crop_id, unlocked_day, source) VALUES (?, 1, 'STARTER')", [cropId]);

@@ -249,13 +249,15 @@
       }
     ],
 
-    // US-3.7 & US-3.14: Cold Frame Day 1, Bed 1 Day 2, Bed 2 Day 4, Bed 3 Day 5
+    // US-3.24: Standardized Upgradable Beds 1-5 (Bed 1 starts as Cold Frame with 0 overwintered plants; Beds 2-5 roll 2-6 dynamically)
     plotDefinitions: [
       {
         plot_id: "PLOT_COLD_FRAME",
-        name: "Mini Sun-Box (Cold Frame)",
+        bed_number: 1,
+        name: "Bed 1 (Cold Frame)",
         location: "Cold_Frame",
         unlock_day: 1,
+        is_cold_frame: true,
         primary_slots: 2,
         companion_slots: 2,
         initial_n: 44, initial_p: 42, initial_k: 42,
@@ -266,54 +268,63 @@
       },
       {
         plot_id: "PLOT_1",
-        name: "Garden Bed 1: Sunny Legacy",
+        bed_number: 2,
+        name: "Bed 2",
         location: "Main_Bed",
         unlock_day: 2,
+        is_cold_frame: false,
         primary_slots: 4,
         companion_slots: 2,
         initial_n: 36, initial_p: 38, initial_k: 36,
         initial_clay: 42, clay_floor_range: [22, 27],
         initial_water: 54, initial_om: 28,
         protects_frost: false,
-        remnants: [
-          { slot_index: 1, remnant_id: "REMNANT_CLOVER" },
-          { slot_index: 2, remnant_id: "REMNANT_DANDELION" },
-          { slot_index: 3, remnant_id: "REMNANT_CHARLIE" }
-        ]
+        remnants: []
       },
       {
         plot_id: "PLOT_2",
-        name: "Garden Bed 2: Clay Border",
+        bed_number: 3,
+        name: "Bed 3",
         location: "Main_Bed",
         unlock_day: 4,
+        is_cold_frame: false,
         primary_slots: 4,
         companion_slots: 2,
         initial_n: 30, initial_p: 34, initial_k: 34,
         initial_clay: 54, clay_floor_range: [30, 36],
         initial_water: 50, initial_om: 22,
         protects_frost: false,
-        remnants: [
-          { slot_index: 1, remnant_id: "REMNANT_DAIKON" },
-          { slot_index: 2, remnant_id: "REMNANT_PLANTAIN" },
-          { slot_index: 3, remnant_id: "REMNANT_CHARLIE" }
-        ]
+        remnants: []
       },
       {
         plot_id: "PLOT_3",
-        name: "Garden Bed 3: South Guild",
+        bed_number: 4,
+        name: "Bed 4",
         location: "Main_Bed",
         unlock_day: 5,
+        is_cold_frame: false,
         primary_slots: 4,
         companion_slots: 2,
         initial_n: 32, initial_p: 36, initial_k: 32,
         initial_clay: 48, clay_floor_range: [26, 32],
         initial_water: 52, initial_om: 25,
         protects_frost: false,
-        remnants: [
-          { slot_index: 1, remnant_id: "REMNANT_CLOVER" },
-          { slot_index: 2, remnant_id: "REMNANT_YARROW" },
-          { slot_index: 3, remnant_id: "REMNANT_THISTLE" }
-        ]
+        remnants: []
+      },
+      {
+        plot_id: "PLOT_4",
+        bed_number: 5,
+        name: "Bed 5",
+        location: "Main_Bed",
+        unlock_day: 6,
+        is_cold_frame: false,
+        primary_slots: 4,
+        companion_slots: 2,
+        initial_n: 34, initial_p: 35, initial_k: 35,
+        initial_clay: 46, clay_floor_range: [25, 31],
+        initial_water: 52, initial_om: 24,
+        protects_frost: false,
+        remnants: []
       }
     ],
 
@@ -814,7 +825,22 @@
         desc: "Crisp cool greens (+2 energy snack or compost Greens)." },
       { item_id: "ITEM_DAIKON", name: "Daikon Radish", category: "Produce", qty: 0, sprite_key: "crop_daikon",
         tags: { cultivated: true, wild: false, forageOnly: false, compostGreen: true, catSnack: true, snackStamina: 2 },
-        desc: "Deep clay-breaking root (+2 energy snack)." }
+        desc: "Deep clay-breaking root (+2 energy snack)." },
+      { item_id: "ITEM_WINDOW_PANE", name: "Salvaged Window Pane", category: "Salvage", qty: 0, sprite_key: "item_window_pane",
+        tags: { wild: false, cultivated: false, forageOnly: false, upgrade: true },
+        desc: "Use in Stash to upgrade Bed 2 through Bed 5 into a frost-protected Cold Frame." },
+      { item_id: "ITEM_WATERING_CAN", name: "Salvaged Watering Can", category: "Tool", qty: 0, sprite_key: "item_watering_can",
+        tags: { wild: false, cultivated: false, forageOnly: false, tool: true },
+        desc: "Gentle rain-rose spout lowers bed watering energy from 3 to 2 (2 to 1 for Treegle)." },
+      { item_id: "ITEM_RASPBERRY_START", name: "Bare Raspberry Cane Start", category: "Perennial", qty: 0, sprite_key: "item_raspberry_start",
+        tags: { wild: false, cultivated: true, forageOnly: false, perennial: true },
+        desc: "Plant in the dedicated Perennial Berry Patch. Builds roots in Year 1; fruits Year 2+ Summer." },
+      { item_id: "ITEM_RASPBERRY", name: "Fresh Raspberries", category: "Produce", qty: 0, sprite_key: "item_raspberry",
+        tags: { cultivated: true, wild: false, forageOnly: false, catSnack: true, snackStamina: 3 },
+        desc: "Sweet perennial berries harvested from the Berry Patch in Year 2+ Summer (+3 energy)." },
+      { item_id: "ITEM_SUNFLOWER_SEED", name: "Wild Sunflower Seeds", category: "Seed", qty: 0, sprite_key: "crop_marigold",
+        tags: { cultivated: true, wild: true, forageOnly: false },
+        desc: "Cheerful pollinator gift from Felix along the mailbox curb." }
     ],
 
     // 14-day Spring headlines aligned to Day 5 Kibble & Day 5 Bed 3 unlock (US-3.14)
