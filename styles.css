@@ -971,3 +971,151 @@ body.large-text .story-deck-body { font-size: 16.5px; line-height: 1.56; }
 body.large-text .hud-pill { font-size: 12px; }
 body.large-text .cat-stat { font-size: 12px; }
 
+/* Polish Pass (v6.2.0-c2p): BUG-13 Choice Contrast, BUG-15 Prepped Slot, US-4.43 Resource Icons, US-4.14 Bird Feeder */
+.scene-banner.scene-banner-clean {
+  justify-content: space-between;
+  padding: 12px 14px;
+}
+.scene-art.scene-art-hero {
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+button.decision-choice-btn.is-primary {
+  background: var(--forest);
+  color: #ffffff;
+  border: 2px solid var(--forest-dark);
+  box-shadow: 0 3px 8px rgba(20, 56, 33, 0.25);
+}
+button.decision-choice-btn.is-primary .decision-choice-title,
+button.decision-choice-btn.is-primary .decision-choice-sub {
+  color: #ffffff;
+}
+button.decision-choice-btn.is-primary:active {
+  background: var(--forest-dark);
+  transform: scale(0.985);
+}
+button.decision-choice-btn.is-secondary {
+  background: #f3ecdd;
+  color: #18130e;
+  border: 2px solid var(--forest-dark);
+  box-shadow: 0 2px 5px rgba(30, 24, 18, 0.12);
+}
+button.decision-choice-btn.is-secondary:active {
+  background: #e5d8bd;
+  border-color: #0f2918;
+  transform: scale(0.985);
+}
+
+.plant-tile.prepped-slot {
+  background: #f3eee4;
+  border: 1.5px dashed #9d8b70;
+  color: #5c4e3d;
+  cursor: default;
+  opacity: 0.9;
+}
+.plant-tile.prepped-slot .tile-name {
+  color: #4d4031;
+}
+
+.res-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+  flex-shrink: 0;
+}
+.res-icon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+.cost-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.cost-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #f2ebe0;
+  color: #362c22;
+  border: 1px solid #d5c7b2;
+  white-space: nowrap;
+}
+.act-btn .res-icon {
+  margin: 0 1px;
+}
+
+.feeder-day1-card {
+  background: linear-gradient(180deg, #fffdf8 0%, #f4f9f1 100%);
+  border: 2px solid var(--forest);
+}
+.feeder-day1-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #e8f2e4;
+  border: 1px solid #bfd4b7;
+}
+.feeder-bird-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.weather-banner-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bird-icon-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.bird-icon-inline svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.pending-action-list {
+  margin: 8px 0 12px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.pending-action-list li {
+  margin-bottom: 4px;
+}
+.compost-ready-cue {
+  display: inline-block;
+  margin-bottom: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #15803d;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}

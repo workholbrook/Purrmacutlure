@@ -11,6 +11,7 @@
   let cardEl = null;
   let ringEl = null;
   let varsStyleEl = null;
+  let retrackRaf = 0;
 
   function getTours() {
     const exp = ctx && ctx.getStoryExpansion ? ctx.getStoryExpansion() : null;
@@ -27,6 +28,11 @@
       document.head.appendChild(varsStyleEl);
     }
     return varsStyleEl;
+  }
+
+  function setBodyLocked(locked) {
+    if (typeof document === "undefined" || !document.body) return;
+    document.body.classList.toggle("spotlight-open", !!locked);
   }
 
   function setCutoutRect(rect) {
@@ -66,7 +72,7 @@
     ringEl = rootEl.querySelector(".purr-spot-ring");
     cardEl = rootEl.querySelector("#purr-spot-card");
     window.addEventListener("resize", () => {
-      if (activeTour) positionCurrentStep();
+      if (activeTour) scheduleRetrack();
     });
   }
 
@@ -78,7 +84,7 @@
     ctx.saveDb();
   }
 
-  function findTargetEl(step) {
+  function findStrictTargetEl(step) {
     if (!step || typeof document === "undefined") return null;
     if (step.selector) {
       const hit = document.querySelector(step.selector);
@@ -88,19 +94,57 @@
       const fb = document.querySelector(step.fallbackSelector);
       if (fb) return fb;
     }
-    return document.getElementById("app-main") || document.body;
+    return null;
   }
 
-  function positionCurrentStep() {
+  function findTargetEl(step) {
+    return findStrictTargetEl(step) || (typeof document !== "undefined" ? (document.getElementById("app-main") || document.body) : null);
+  }
+
+  // Guardrail #1: scroll target cleanly into view BEFORE locking body.spotlight-open and measuring rect
+  function positionCurrentStep(scrollFirst = true) {
     if (!activeTour) return;
+    if (ctx && ctx.isModalOpen && ctx.isModalOpen()) {
+      closeTour(true, false);
+      return;
+    }
     const step = activeTour.steps[stepIdx];
-    const target = findTargetEl(step);
-    if (!target || typeof target.getBoundingClientRect !== "function") return;
-    if (typeof target.scrollIntoView === "function") {
-      try { target.scrollIntoView({ block: "center", behavior: "instant" }); } catch (_) {}
+    const target = findStrictTargetEl(step);
+    if (!target || typeof target.getBoundingClientRect !== "function") {
+      closeTour(true, false);
+      return;
+    }
+    if (scrollFirst) {
+      setBodyLocked(false);
+      if (typeof target.scrollIntoView === "function") {
+        try { target.scrollIntoView({ block: "center", behavior: "instant" }); } catch (_) {}
+      }
+      setBodyLocked(true);
     }
     const rect = target.getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) {
+      closeTour(true, false);
+      return;
+    }
     setCutoutRect(rect);
+  }
+
+  function scheduleRetrack() {
+    if (!activeTour) return;
+    if (typeof requestAnimationFrame !== "function") {
+      positionCurrentStep(false);
+      return;
+    }
+    if (retrackRaf) return;
+    retrackRaf = requestAnimationFrame(() => {
+      retrackRaf = 0;
+      if (!activeTour) return;
+      if (ctx && ctx.isModalOpen && ctx.isModalOpen()) {
+        closeTour(true, false);
+        return;
+      }
+      positionCurrentStep(false);
+    });
   }
 
   function renderStepCard() {
@@ -124,7 +168,7 @@
         </div>
       </div>
     `;
-    positionCurrentStep();
+    positionCurrentStep(true);
   }
 
   function startTour(tourId, force = false) {
@@ -152,10 +196,15 @@
     return true;
   }
 
-  function closeTour(markDone = true) {
+  function closeTour(markDone = true, triggerRender = true) {
     const finishedTour = activeTour;
     activeTour = null;
     stepIdx = 0;
+    if (retrackRaf && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(retrackRaf);
+      retrackRaf = 0;
+    }
+    setBodyLocked(false);
     if (rootEl) rootEl.classList.add("is-hidden");
     if (ringEl) ringEl.setAttribute("aria-hidden", "true");
     const styleEl = ensureVarsStyle();
@@ -163,16 +212,26 @@
     if (markDone && finishedTour) {
       markTourSeen(finishedTour);
     }
-    if (ctx && typeof ctx.renderAll === "function") ctx.renderAll();
+    if (triggerRender && ctx && typeof ctx.renderAll === "function") ctx.renderAll();
   }
 
   function nextStep() {
     if (!activeTour) return;
+    if (ctx && ctx.isModalOpen && ctx.isModalOpen()) {
+      closeTour(true, false);
+      return;
+    }
     if (stepIdx < activeTour.steps.length - 1) {
-      stepIdx += 1;
+      const candidateIdx = stepIdx + 1;
+      const nextEl = findStrictTargetEl(activeTour.steps[candidateIdx]);
+      if (!nextEl) {
+        closeTour(true, false);
+        return;
+      }
+      stepIdx = candidateIdx;
       renderStepCard();
     } else {
-      closeTour(true);
+      closeTour(true, true);
     }
   }
 
@@ -180,6 +239,42 @@
     if (!activeTour || stepIdx <= 0) return;
     stepIdx -= 1;
     renderStepCard();
+  }
+
+  // BUG-14: Auto-advance when player taps the currently highlighted target control
+  function onTargetAction(el, preMatched = false) {
+    if (!activeTour || !el) return false;
+    const act = el.getAttribute ? el.getAttribute("data-action") : "";
+    if (act === "spotlight-next" || act === "spotlight-back" || act === "spotlight-skip") return false;
+    const step = activeTour.steps[stepIdx];
+    const target = preMatched ? true : findTargetEl(step);
+    const hit = preMatched || (target && el && (el === target || (target.contains && target.contains(el)) || (el.contains && el.contains(target))));
+    if (!hit) return false;
+    if (ctx && ctx.isModalOpen && ctx.isModalOpen()) {
+      closeTour(true, false);
+      return true;
+    }
+    if (stepIdx < activeTour.steps.length - 1) {
+      stepIdx += 1;
+      const nextEl = findStrictTargetEl(activeTour.steps[stepIdx]);
+      if (!nextEl) {
+        closeTour(true, false);
+      } else {
+        renderStepCard();
+      }
+    } else {
+      closeTour(true, false);
+    }
+    return true;
+  }
+
+  function matchesCurrentTarget(el) {
+    if (!activeTour || !el) return false;
+    const act = el.getAttribute ? el.getAttribute("data-action") : "";
+    if (act === "spotlight-next" || act === "spotlight-back" || act === "spotlight-skip") return false;
+    const target = findStrictTargetEl(activeTour.steps[stepIdx]);
+    if (!target) return false;
+    return el === target || !!(target.contains && target.contains(el)) || !!(el.contains && el.contains(target));
   }
 
   function resetAllTours() {
@@ -195,13 +290,21 @@
     return !!activeTour;
   }
 
+  function getActiveStep() {
+    return activeTour ? { tourId: activeTour.id, stepIdx, total: activeTour.steps.length } : null;
+  }
+
   window.PURR_SPOTLIGHT = {
     init(c) { ctx = c; },
     startTour,
     closeTour,
     nextStep,
     prevStep,
+    scheduleRetrack,
+    matchesCurrentTarget,
+    onTargetAction,
     resetAllTours,
-    isTourActive
+    isTourActive,
+    getActiveStep
   };
 })();
