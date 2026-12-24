@@ -202,7 +202,7 @@
     const bioStage = ctx.getIntFlag("biochar_stage", 0);
     if (bioStage === 1 || bioStage === 2) {
       ctx.openModal("Biochar Coals Still Glowing!", `
-        <p style="font-size:13px; margin-top:0;">Your Fire Pit batch is mid-burn (Step ${bioStage}/3). Sleeping now lets the coals go cold without Biochar.</p>
+        <p class="u-note">Your Fire Pit batch is mid-burn (Step ${bioStage}/3). Sleeping now lets the coals go cold without Biochar.</p>
         <div class="btn-row">
           <button class="act-btn primary" data-action="close-modal">Stay Awake</button>
           <button class="act-btn warn" data-action="open-night-sleep">Sleep Anyway</button>

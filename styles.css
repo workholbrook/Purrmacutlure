@@ -362,6 +362,26 @@ button.decision-choice-btn:active {
 }
 .bar-track { height: 7px; background: #e8e0d0; border-radius: 999px; overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s; }
+.soil-progress {
+  --bar-color: #16a34a;
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 999px;
+  background: #e8e0d0;
+  overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.soil-progress::-webkit-progress-bar { background: #e8e0d0; border-radius: 999px; }
+.soil-progress::-webkit-progress-value { background: var(--bar-color); border-radius: 999px; transition: width 0.2s; }
+.soil-progress::-moz-progress-bar { background: var(--bar-color); border-radius: 999px; transition: width 0.2s; }
+.soil-progress.tone-n { --bar-color: #16a34a; }
+.soil-progress.tone-p { --bar-color: #2563eb; }
+.soil-progress.tone-k { --bar-color: #d97706; }
+.soil-progress.tone-water { --bar-color: #0284c7; }
+.soil-progress.tone-clay { --bar-color: #9c4221; }
 
 /* US-4.9 & US-4.36: Grouped Primary & Companion Sections + Clear Empty-Slot Color Scheme */
 .slot-group-section {
