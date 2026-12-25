@@ -408,9 +408,13 @@
     }
     if (ctx.handleMorningStoryTick && ctx.handleMorningStoryTick()) return;
     const openedGate = checkAndOpenDecisionGate();
-    if (!openedGate && ctx.getFlag("season", "Spring") === "Spring" && ctx.getIntFlag("year", 1) === 1 && ctx.getIntFlag("day", 1) === 5) {
-      ctx.maybeOpenUnlockModal("dry_kibble");
+    if (openedGate) return;
+    if (ctx.getFlag("season", "Spring") === "Spring" && ctx.getIntFlag("year", 1) === 1 && ctx.getIntFlag("day", 1) === 5) {
+      if (ctx.maybeOpenUnlockModal("dry_kibble")) return;
     }
+    const unlockedCnt = ctx.qOne("SELECT COUNT(*) AS c FROM plots WHERE unlocked = 1").c;
+    if (unlockedCnt >= 2 && ctx.maybeOpenOverview && ctx.maybeOpenOverview("weed_sort")) return;
+    if (ctx.maybeOpenFirstHarvestOverview) ctx.maybeOpenFirstHarvestOverview();
   }
 
   function buildPlaytestTelemetry() {

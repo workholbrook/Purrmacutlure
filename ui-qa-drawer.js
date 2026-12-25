@@ -1,4 +1,4 @@
-// Purr-maculture v6.2.0-c2a-spring-mvp - Settings QA Story & Spotlight Test Drawer
+// Purr-maculture v6.2.0-c2b-spring-mvp - Settings QA Story, Overview & Spotlight Test Drawer
 // Keeps ui-modals-story.js comfortably below the 500L CI cap. Zero inline handlers, zero style property mutations, zero em/en dashes.
 (function () {
   "use strict";
@@ -22,6 +22,13 @@
       ["MS_01_HOPE", "Chippy: Hope"],
       ["MS_01_DOC", "Chippy: Doc"]
     ];
+    const overviews = [
+      ["cozy_start", "1. Cozy Start"],
+      ["first_bed", "2. First Bed"],
+      ["weed_sort", "3. Weed & Sort"],
+      ["cold_frame_dora", "4. Cold Frame"],
+      ["first_harvest", "5. First Harvest"]
+    ];
     const tours = [
       ["yard_day1_guide", "Yard Day 1"],
       ["plots_first_visit", "Plots Soil Test"],
@@ -44,6 +51,10 @@
           <div class="qa-btn-grid u-mb-8">
             ${chippy.map(([id, lbl]) => btn("qa-trigger-story", "data-story-id", id, lbl)).join("")}
           </div>
+          <div class="card-sub u-note-bold u-mb-4">US-1.9 Overview Modals</div>
+          <div class="qa-btn-grid u-mb-8">
+            ${overviews.map(([id, lbl]) => btn("qa-trigger-overview", "data-overview-id", id, lbl)).join("")}
+          </div>
           <div class="card-sub u-note-bold u-mb-4">US-1.6 Spotlight Tours</div>
           <div class="qa-btn-grid u-mb-8">
             ${tours.map(([id, lbl]) => btn("qa-trigger-spotlight", "data-tour-id", id, lbl)).join("")}
@@ -57,6 +68,11 @@
   function triggerStory(storyId) {
     ctx.closeModal();
     if (ctx.openStoryEvent) ctx.openStoryEvent(storyId);
+  }
+
+  function triggerOverview(overviewId) {
+    ctx.closeModal();
+    if (ctx.openOverviewModal) ctx.openOverviewModal(overviewId, false, false);
   }
 
   function triggerSpotlight(tourId) {
@@ -90,6 +106,7 @@
     init(c) { ctx = c; },
     renderHtml,
     triggerStory,
+    triggerOverview,
     triggerSpotlight,
     resetSpotlights
   };

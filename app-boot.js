@@ -13,7 +13,9 @@
   const SIM_STORY = window.PURR_SIM_STORY;
   const RHYTHM = window.PURR_SIM_RHYTHM;
   const SPOTLIGHT = window.PURR_SPOTLIGHT;
+  const UI_PILLS = window.PURR_UI_PILLS;
   const UI_CORE = window.PURR_UI_CORE;
+  const UI_OVERVIEWS = window.PURR_UI_OVERVIEWS;
   const UI_GARDEN = window.PURR_UI_GARDEN;
   const UI_STORY = window.PURR_UI_STORY;
   const STORY_EVENTS = window.PURR_STORY_EVENTS;
@@ -72,6 +74,8 @@
         SPOTLIGHT.startTour("plots_first_visit", false);
         DB.setFlag("guide_seen_plots_overview", "1");
         DB.saveDb();
+      } else if (hasPlots && UI_OVERVIEWS && (!SPOTLIGHT || !SPOTLIGHT.isTourActive()) && !UI_CORE.isModalOpen()) {
+        UI_OVERVIEWS.maybeOpenFirstHarvestOverview();
       }
     }
   }
@@ -98,12 +102,23 @@
     UI_CORE.showToast("Saved telemetry .json to Downloads!");
   }
 
+  function syncThemeStorage(mode) {
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(CFG.THEME_STORAGE_KEY || "purrmaculture_theme_mode", mode);
+      }
+    } catch (_) {}
+  }
+
   async function resetGameSave() {
     if (typeof confirm === "function" && !confirm("Reset save and start a fresh Day 1 Spring playthrough?")) return;
+    const savedTheme = UI_CORE.getThemeMode ? UI_CORE.getThemeMode() : "system";
     await DB.clearSavedStores();
     const SQL = DB.getSql();
     DB.setDb(new SQL.Database());
     SCHEMA.seedFreshDb();
+    DB.setFlag("theme_mode", savedTheme);
+    syncThemeStorage(savedTheme);
     expandedPlotId = null;
     activeCatId = "CAT_HOPE";
     activeTab = "yard";
@@ -142,14 +157,26 @@
       getSpriteSvg: SPR.getSpriteSvg,
       getSceneSvg: SPR.getSceneSvg,
       getBirdSpriteKey: SPR.getBirdSpriteKey,
+      getMicroIconSvg: SPR.getMicroIconSvg,
+      renderPill: UI_PILLS.renderPill,
+      renderWindowPill: UI_PILLS.renderWindowPill,
+      renderGuildPill: UI_PILLS.renderGuildPill,
+      renderEfficiencyPill: UI_PILLS.renderEfficiencyPill,
+      renderRotationPill: UI_PILLS.renderRotationPill,
+      renderCrowdPill: UI_PILLS.renderCrowdPill,
       showToast: UI_CORE.showToast,
       isModalOpen: UI_CORE.isModalOpen,
       openModal: UI_CORE.openModal,
       enqueueUnlockModal: UI_CORE.enqueueUnlockModal,
       closeModal: UI_CORE.closeModal,
       setModalReopen: UI_CORE.setModalReopen,
+      setModalOnClose: UI_CORE.setModalOnClose,
       clearModalReopen: UI_CORE.clearModalReopen,
       triggerHaptic: UI_CORE.triggerHaptic,
+      getThemeMode: UI_CORE.getThemeMode,
+      applyThemePref: UI_CORE.applyThemePref,
+      setThemeMode: UI_CORE.setThemeMode,
+      renderThemeSelector: UI_CORE.renderThemeSelector,
       applyAccessibilityPrefs: UI_CORE.applyAccessibilityPrefs,
       applyWeatherAtmosphere: UI_CORE.applyWeatherAtmosphere,
       renderStoplightPill: UI_CORE.renderStoplightPill,
@@ -166,6 +193,10 @@
       toggleLargeText: UI_CORE.toggleLargeText,
       toggleHaptics: UI_CORE.toggleHaptics,
       toggleWeatherFx: UI_CORE.toggleWeatherFx,
+      openOverviewModal: UI_OVERVIEWS.openOverviewModal,
+      maybeOpenOverview: UI_OVERVIEWS.maybeOpenOverview,
+      maybeOpenFirstHarvestOverview: UI_OVERVIEWS.maybeOpenFirstHarvestOverview,
+      buildUnlockedOverviewsHtml: UI_OVERVIEWS.buildUnlockedOverviewsHtml,
       getItemQty: CORE.getItemQty,
       addItemQty: CORE.addItemQty,
       findAvailableGreen: CORE.findAvailableGreen,
@@ -212,6 +243,7 @@
       maybeTriggerYardForageStory: STORY_EVENTS.maybeTriggerYardForageStory,
       renderQaDrawerHtml: QA_DRAWER.renderHtml,
       qaTriggerStory: QA_DRAWER.triggerStory,
+      qaTriggerOverview: QA_DRAWER.triggerOverview,
       qaTriggerSpotlight: QA_DRAWER.triggerSpotlight,
       qaResetSpotlights: QA_DRAWER.resetSpotlights,
       openFieldGuide: UI_STORY.openFieldGuide,
@@ -222,6 +254,7 @@
       openDecisionResultModal: UI_STORY.openDecisionResultModal,
       openDay14PlaytestModal: UI_STORY.openDay14PlaytestModal,
       openSettings: UI_STORY.openSettings,
+      stepIntro: UI_STORY.stepIntro,
       openPlantDetailModal: UI_GARDEN.openPlantDetailModal,
       openColdFrameUpgradeModal: UI_GARDEN.openColdFrameUpgradeModal,
       renderEodReadyBanner: TABS_YARD.renderEodReadyBanner,
@@ -234,18 +267,31 @@
   }
 
   function wireModules(ctx) {
-    for (const mod of [SPR, DB, SCHEMA, CORE, YARD, GARDEN, SIM_STORY, RHYTHM, SPOTLIGHT, UI_CORE, UI_GARDEN, UI_STORY, STORY_EVENTS, QA_DRAWER, TABS_YARD, TABS_PLOTS]) {
+    for (const mod of [SPR, DB, SCHEMA, CORE, YARD, GARDEN, SIM_STORY, RHYTHM, SPOTLIGHT, UI_PILLS, UI_CORE, UI_OVERVIEWS, UI_GARDEN, UI_STORY, STORY_EVENTS, QA_DRAWER, TABS_YARD, TABS_PLOTS]) {
       if (mod && typeof mod.init === "function") mod.init(ctx);
     }
     if (RHYTHM && RHYTHM.setHooks) RHYTHM.setHooks({ scrollToTop });
-    window.PURR_UI = Object.assign({}, SPR, UI_CORE, UI_GARDEN, UI_STORY, STORY_EVENTS, SPOTLIGHT, QA_DRAWER);
+    window.PURR_UI = Object.assign({}, SPR, UI_PILLS, UI_CORE, UI_OVERVIEWS, UI_GARDEN, UI_STORY, STORY_EVENTS, SPOTLIGHT, QA_DRAWER);
     ACTIONS.bind(Object.assign({}, ctx, YARD, GARDEN, SIM_STORY, RHYTHM, UI_GARDEN, UI_STORY, STORY_EVENTS));
+  }
+
+  function bindSystemThemeListener() {
+    try {
+      if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const onChange = () => {
+        if (UI_CORE.getThemeMode() === "system") UI_CORE.applyThemePref("system");
+      };
+      if (typeof mq.addEventListener === "function") mq.addEventListener("change", onChange);
+      else if (typeof mq.addListener === "function") mq.addListener(onChange);
+    } catch (_) {}
   }
 
   async function boot() {
     try {
       const ctx = buildSharedContext();
       wireModules(ctx);
+      bindSystemThemeListener();
       window.addEventListener("pagehide", DB.flushDbOnExit);
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") DB.flushDbOnExit();
@@ -265,6 +311,7 @@
         SCHEMA.seedFreshDb();
         await DB.saveDb();
       }
+      syncThemeStorage(UI_CORE.getThemeMode());
       const v = H.validateRegionPack(PLANT_PACK);
       if (!v.valid) console.warn("Region pack warnings:", v.errors);
       renderAll();
