@@ -10,9 +10,12 @@
     ctx.setExpandedPlotId(next);
     ctx.triggerHaptic(10);
     ctx.renderAll();
-    if (next && !ctx.isPlantingIntroSeen()) {
-      // BUG-12: Explain Primary/Companion spots & planting BEFORE any seed can be planted
-      if (ctx.startSpotlightTour) {
+    if (!next) return;
+    if (!ctx.isPlantingIntroSeen()) {
+      // BUG-12 + US-1.9 Part 2: show first_bed once, chaining planting_first_visit cleanly on close
+      if (ctx.getFlag("seen_overview_first_bed", "0") !== "1" && ctx.openOverviewModal) {
+        ctx.openOverviewModal("first_bed", true, false);
+      } else if (ctx.startSpotlightTour) {
         ctx.startSpotlightTour("planting_first_visit", false);
       } else {
         ctx.setFlag("spotlight_seen_planting_first_visit", "1");
@@ -20,6 +23,8 @@
         ctx.setFlag("seen_unlock_planting_guilds", "1");
         ctx.saveDb();
       }
+    } else if (ctx.maybeOpenFirstHarvestOverview && (!ctx.isSpotlightActive || !ctx.isSpotlightActive())) {
+      ctx.maybeOpenFirstHarvestOverview();
     }
   }
 
@@ -282,6 +287,7 @@
     ctx.renderAll();
     ctx.saveDb();
     if (earnedPt) ctx.maybeOpenUnlockModal("skill_points");
+    else if (plot && plot.is_cold_frame && ctx.maybeOpenOverview) ctx.maybeOpenOverview("cold_frame_dora");
     return true;
   }
 

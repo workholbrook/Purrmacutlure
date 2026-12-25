@@ -5,11 +5,16 @@
 
   let ctx = null;
   let currentModalReopen = null;
+  let modalOnClose = null;
   let pendingEnergyResume = null;
   let pendingUnlockId = "";
 
   function setModalReopen(fn) {
     currentModalReopen = typeof fn === "function" ? fn : null;
+  }
+
+  function setModalOnClose(fn) {
+    modalOnClose = typeof fn === "function" ? fn : null;
   }
 
   function clearModalReopen() {
@@ -47,6 +52,7 @@
     if (ctx && ctx.isSpotlightActive && ctx.isSpotlightActive() && ctx.closeSpotlightTour) {
       ctx.closeSpotlightTour(true, false);
     }
+    modalOnClose = null;
     const titleEl = document.getElementById("modal-title");
     const bodyEl = document.getElementById("modal-body");
     const closeBtn = document.getElementById("modal-close-btn");
@@ -60,7 +66,7 @@
     document.body.classList.add("modal-open");
   }
 
-  // Guardrail #2: dequeue pendingUnlockId before opening so closeModal() never loops
+  // Guardrail #2: dequeue pendingUnlockId & modalOnClose before invoking so closeModal() never loops
   function enqueueUnlockModal(unlockId) {
     if (!unlockId || !ctx) return false;
     const flagKey = "seen_unlock_" + unlockId;
@@ -77,12 +83,17 @@
     if (modal) modal.classList.remove("open");
     document.body.classList.remove("modal-open");
     clearModalReopen();
+    const onClose = modalOnClose;
+    modalOnClose = null;
     if (pendingUnlockId) {
       const nextId = pendingUnlockId;
       pendingUnlockId = "";
       if (ctx && ctx.getFlag("seen_unlock_" + nextId, "0") !== "1" && ctx.openUnlockModal) {
         ctx.openUnlockModal(nextId, true, false);
       }
+    }
+    if (!isModalOpen() && typeof onClose === "function") {
+      onClose();
     }
   }
 
@@ -95,9 +106,63 @@
     } catch (_) {}
   }
 
+  function getThemeMode() {
+    const raw = (ctx && ctx.getDb && ctx.getDb())
+      ? ctx.getFlag("theme_mode", "system")
+      : (typeof window !== "undefined" && window.PURR_THEME ? window.PURR_THEME.readStored() : "system");
+    return (raw === "light" || raw === "dark" || raw === "system") ? raw : "system";
+  }
+
+  function applyThemePref(modeOverride) {
+    const mode = (modeOverride === "light" || modeOverride === "dark" || modeOverride === "system")
+      ? modeOverride
+      : getThemeMode();
+    if (typeof window !== "undefined" && window.PURR_THEME) {
+      window.PURR_THEME.applyTheme(mode);
+    } else if (typeof document !== "undefined" && document.documentElement) {
+      let dark = false;
+      try {
+        dark = mode === "dark" || (mode === "system" && typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      } catch (_) {}
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    }
+  }
+
+  function setThemeMode(mode, source = "") {
+    const next = (mode === "light" || mode === "dark" || mode === "system") ? mode : "system";
+    if (ctx && ctx.getDb && ctx.getDb()) {
+      ctx.setFlag("theme_mode", next);
+    }
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(ctx.THEME_STORAGE_KEY || "purrmaculture_theme_mode", next);
+      }
+    } catch (_) {}
+    applyThemePref(next);
+    triggerHaptic(10);
+    if (ctx && ctx.getDb && ctx.getDb()) ctx.saveDb();
+    if (source === "intro" && ctx.stepIntro) ctx.stepIntro(0);
+    else if (source === "settings" && ctx.openSettings) ctx.openSettings();
+  }
+
+  function renderThemeSelector(source = "settings") {
+    const cur = getThemeMode();
+    const modes = (ctx && ctx.THEME_MODES) || [
+      { id: "system", label: "System", icon: "system", hint: "Follow device" },
+      { id: "light", label: "Light", icon: "sun", hint: "Warm paper" },
+      { id: "dark", label: "Dark", icon: "moon", hint: "Cozy night" }
+    ];
+    return `<div class="theme-seg-row" role="group" aria-label="Theme mode">${modes.map((m) => {
+      const active = cur === m.id;
+      const icon = ctx.getMicroIconSvg ? ctx.getMicroIconSvg(m.icon) : "";
+      return `<button class="theme-seg-btn ${active ? "active" : ""}" data-action="set-theme-mode" data-theme-mode="${ctx.esc(m.id)}" data-theme-source="${ctx.esc(source)}" aria-pressed="${active ? "true" : "false"}">${icon}<span>${ctx.esc(m.label)}</span><span class="theme-seg-sub">${ctx.esc(m.hint)}</span></button>`;
+    }).join("")}</div>`;
+  }
+
   function applyAccessibilityPrefs() {
     if (typeof document === "undefined" || !document.body) return;
     document.body.classList.toggle("large-text", ctx.getFlag("large_text_enabled", "0") === "1");
+    applyThemePref();
   }
 
   function applyWeatherAtmosphere() {
@@ -316,6 +381,7 @@
   window.PURR_UI_CORE = {
     init(c) { ctx = c; },
     setModalReopen,
+    setModalOnClose,
     clearModalReopen,
     getModalReopen,
     showToast,
@@ -324,6 +390,10 @@
     enqueueUnlockModal,
     closeModal,
     triggerHaptic,
+    getThemeMode,
+    applyThemePref,
+    setThemeMode,
+    renderThemeSelector,
     applyAccessibilityPrefs,
     applyWeatherAtmosphere,
     toggleLargeText,

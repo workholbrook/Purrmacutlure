@@ -114,6 +114,7 @@
     register("open-day14-playtest", () => api.openDay14PlaytestModal());
     register("open-field-guide", (el) => api.openFieldGuide(el.dataset.guideId, false, el.dataset.requireUnlocked === "1"));
     register("open-unlock-modal", (el) => api.openUnlockModal(el.dataset.unlockId, false, el.dataset.requireUnlocked === "1"));
+    register("open-overview-modal", (el) => api.openOverviewModal(el.dataset.overviewId, false, el.dataset.requireUnlocked === "1"));
 
     register("step-intro", (el) => api.stepIntro(Number(el.dataset.step) || 0));
     register("finish-intro", () => api.finishIntro());
@@ -122,6 +123,7 @@
       api.showIntroModal(true, 0);
     });
 
+    register("set-theme-mode", (el) => api.setThemeMode(el.dataset.themeMode || "system", el.dataset.themeSource || ""));
     register("toggle-large-text", () => api.toggleLargeText());
     register("toggle-haptics", () => api.toggleHaptics());
     register("toggle-weather-fx", () => api.toggleWeatherFx());
@@ -176,6 +178,7 @@
     register("spotlight-back", () => api.prevSpotlightStep());
     register("spotlight-skip", () => api.closeSpotlightTour(true));
     register("qa-trigger-story", (el) => api.qaTriggerStory(el.dataset.storyId));
+    register("qa-trigger-overview", (el) => api.qaTriggerOverview(el.dataset.overviewId));
     register("qa-trigger-spotlight", (el) => api.qaTriggerSpotlight(el.dataset.tourId));
     register("qa-reset-spotlights", () => api.qaResetSpotlights());
 

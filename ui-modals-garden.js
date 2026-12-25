@@ -61,7 +61,8 @@
           </div>
         `;
       }
-      const winText = (c.planting_windows || []).map((w) => `${w.season} D${w.startDay}-${w.endDay}`).join(", ") || "Seasonal Forage";
+      const winRange = (c.planting_windows || []).map((w) => `${w.season} D${w.startDay}-${w.endDay}`).join(", ");
+      const winPill = ctx.renderWindowPill ? ctx.renderWindowPill(null, winRange) : `<span class="badge neutral">${esc(winRange || "Forage")}</span>`;
       const verbs = ctx.H.getHarvestLabels(c);
       return `
         <div class="seed-option ideal">
@@ -70,7 +71,7 @@
               <span class="sprite-box">${ctx.getSpriteSvg(c.sprite_key)}</span>
               <div>
                 <strong>${esc(c.name)}</strong> <span class="badge ${typeTone}">${typeLabel}</span>
-                <div class="card-sub">${esc(verbs.primaryVerb)} ${c.game_culinary_day}d &middot; ${esc(verbs.seedVerb)} ${c.game_botanical_day}d &middot; ${esc(winText)}</div>
+                <div class="u-chip-row u-mt-2">${winPill}<span class="badge neutral">${esc(verbs.primaryVerb)} ${c.game_culinary_day}d</span><span class="badge neutral">${esc(verbs.seedVerb)} ${c.game_botanical_day}d</span></div>
               </div>
             </div>
           </div>
@@ -107,10 +108,10 @@
     const crowded = (slot.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
 
     const guildHtml = [
-      isSpent ? `<span class="badge neutral">Spent Cycle</span>` : "",
-      ...guild.synergies.map((g) => `<span class="badge green">+ ${esc(g.label)}</span>`),
-      ...guild.antagonisms.map((g) => `<span class="badge red">! ${esc(g.label)}</span>`),
-      crowded ? `<span class="badge red">Crowded Spot</span>` : ""
+      isSpent ? `<span class="badge neutral">Spent</span>` : "",
+      ...guild.synergies.map((g) => ctx.renderGuildPill ? ctx.renderGuildPill("synergy", g.label) : `<span class="badge green">+${esc(g.label)}</span>`),
+      ...guild.antagonisms.map((g) => ctx.renderGuildPill ? ctx.renderGuildPill("clash", g.label) : `<span class="badge red">!${esc(g.label)}</span>`),
+      crowded ? (ctx.renderCrowdPill ? ctx.renderCrowdPill() : `<span class="badge red">Crowds</span>`) : ""
     ].filter(Boolean).join(" ");
 
     const quickCatHtml = prev.canHarvest
@@ -270,8 +271,12 @@
   }
 
   function openSeedPicker(slotId) {
-    // BUG-12: Explain Primary/Companion spots & planting BEFORE opening Seed Picker
+    // BUG-12 + US-1.9: Show Part 2 first_bed (or planting_first_visit) BEFORE opening Seed Picker
     if (ctx.isPlantingIntroSeen && !ctx.isPlantingIntroSeen()) {
+      if (ctx.getFlag("seen_overview_first_bed", "0") !== "1" && ctx.openOverviewModal) {
+        ctx.openOverviewModal("first_bed", true, false);
+        return;
+      }
       if (ctx.startSpotlightTour) ctx.startSpotlightTour("planting_first_visit", false);
       ctx.showToast("Check the Primary & Companion spot guide first!", "warn");
       return;
@@ -334,14 +339,12 @@
         const c = item.plant;
         const qty = ctx.getItemQty(c.seed_item_id);
         const verbs = ctx.H.getHarvestLabels(c);
-        const winCls = item.window.state === "IDEAL" ? "green" : item.window.state === "BEFORE" ? "blue" : "amber";
         const cardCls = item.overcrowding ? "crowded" : (item.window.state === "IDEAL" && item.score >= 100) ? "ideal" : item.score < 60 ? "low-eff" : "";
-        const effHtml = item.efficiencyBadge
-          ? `<span class="badge ${item.efficiencyBadge.tone === "good" ? "green" : item.efficiencyBadge.tone === "red" ? "red" : item.efficiencyBadge.tone === "warn" ? "amber" : "neutral"}">${esc(item.efficiencyBadge.text)}</span>`
-          : "";
-        const rotHtml = item.rotation.status === "BONUS"
-          ? `<span class="badge green">+6 N Rotation</span>`
-          : item.rotation.status === "PENALTY" ? `<span class="badge amber">Same Family</span>` : "";
+        const winHtml = ctx.renderWindowPill ? ctx.renderWindowPill(item.window) : `<span class="badge green">${esc(item.window.label)}</span>`;
+        const effHtml = ctx.renderEfficiencyPill ? ctx.renderEfficiencyPill(item.efficiencyBadge) : "";
+        const rotHtml = ctx.renderRotationPill ? ctx.renderRotationPill(item.rotation) : "";
+        const synHtml = item.synergies.map((s) => ctx.renderGuildPill ? ctx.renderGuildPill("synergy", s) : `<span class="badge green">+${esc(s)}</span>`).join(" ");
+        const clashHtml = item.clashes.map((s) => ctx.renderGuildPill ? ctx.renderGuildPill("clash", s) : `<span class="badge red">!${esc(s)}</span>`).join(" ");
 
         listHtml += `
           <div class="seed-option ${cardCls}">
@@ -355,10 +358,7 @@
               </div>
               <button class="act-btn ${item.overcrowding ? "warn" : "primary"} compact" data-action="plant-seed" data-slot-id="${esc(slotId)}" data-crop-id="${esc(c.crop_id)}">Plant (${plantCost}⚡)</button>
             </div>
-            <div class="u-chip-row u-mt-6">
-              <span class="badge ${winCls}">${esc(item.window.label)}</span>
-              ${effHtml} ${item.synergies.map((s) => `<span class="badge green">+ ${esc(s)}</span>`).join(" ")} ${item.clashes.map((s) => `<span class="badge red">! ${esc(s)}</span>`).join(" ")} ${rotHtml}
-            </div>
+            <div class="u-chip-row u-mt-6">${winHtml} ${effHtml} ${synHtml} ${clashHtml} ${rotHtml}</div>
             ${item.notes.length ? `<div class="card-sub u-mt-4 ${item.overcrowding ? "u-danger-text" : ""}">${esc(item.notes[0])}</div>` : ""}
           </div>
         `;

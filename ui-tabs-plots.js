@@ -71,29 +71,26 @@
     }
 
     const c = ctx.H.getPlantById(s.crop_id);
-    const days = ctx.H.formatGrowthDays(c, s.days_grown);
     const prev = ctx.H.getHarvestPreview(c, s, ctx.getEffectiveSpotSoil(p, s));
     const isSpent = ctx.H.isSlotExhausted(c, s);
     const isCrowdedSlot = (!isSpent && s.slot_type === "COMPANION" && c.slot_type === "PRIMARY");
+    // US-4.41: One crisp status cue at a glance; secondary details stay inside Plant Actions modal
     const statusChip = isSpent
-      ? `<span class="badge amber">Spent · Chop</span>`
-      : prev.canHarvest ? `<span class="badge green">Ready!</span>`
+      ? `<span class="badge amber">Spent</span>`
+      : prev.canHarvest ? `<span class="badge green">Ready</span>`
+      : isCrowdedSlot ? (ctx.renderCrowdPill ? ctx.renderCrowdPill() : `<span class="badge red">Crowds</span>`)
       : prev.tier === "COOLDOWN" ? `<span class="badge amber">CD ${s.harvest_cooldown_left}d</span>`
-      : `<span class="badge neutral">Stg ${s.growth_stage}/5 · ${days.grownDays}d</span>`;
+      : `<span class="badge neutral">Stg ${s.growth_stage}/5</span>`;
 
     return `
-      <div class="plant-tile ${isSpent ? "spent" : cls}" data-action="open-plant-actions" data-slot-id="${esc(s.slot_id)}">
+      <div class="plant-tile tile-compact ${isSpent ? "spent" : cls}" data-action="open-plant-actions" data-slot-id="${esc(s.slot_id)}">
         <div class="tile-top">
           <span class="sprite-box sm">${ctx.getSpriteSvg(c.sprite_key)}</span>
           <div class="tile-meta">
             <div class="tile-name">${esc(c.label)}</div>
-            <div class="tile-sub">${days.grownDays}d grown</div>
           </div>
         </div>
-        <div class="tile-chips">
-          ${statusChip}
-          ${isCrowdedSlot ? `<span class="badge red">Crowded</span>` : ""}
-        </div>
+        <div class="tile-chips">${statusChip}</div>
       </div>
     `;
   }
@@ -140,11 +137,11 @@
       const bedPulse = (g.showPulse && g.targetPlotId === p.plot_id && g.targetAction !== "soil_test" && !isExpanded) ? "pulse-target" : "";
       const testPulse = (g.showPulse && g.targetAction === "soil_test" && g.targetPlotId === p.plot_id) ? "pulse-target" : "";
       const guildBadges = [
-        p.is_cold_frame ? `<span class="badge blue">Cold Frame</span>` : "",
-        prepBlocked ? `<span class="badge amber">Prepping (Plant Tomorrow)</span>` : "",
-        ...guild.synergies.map((gx) => `<span class="badge green">+ ${esc(gx.label)}</span>`),
-        ...guild.antagonisms.map((gx) => `<span class="badge red">! ${esc(gx.label)}</span>`),
-        crowded ? `<span class="badge red">Crowded</span>` : ""
+        p.is_cold_frame ? (ctx.renderPill ? ctx.renderPill("cf", "blue", "Cold Frame", "cf") : `<span class="badge blue">Cold Frame</span>`) : "",
+        prepBlocked ? `<span class="badge amber">Prepping (Tomorrow)</span>` : "",
+        ...guild.synergies.map((gx) => ctx.renderGuildPill ? ctx.renderGuildPill("synergy", gx.label) : `<span class="badge green">+${esc(gx.label)}</span>`),
+        ...guild.antagonisms.map((gx) => ctx.renderGuildPill ? ctx.renderGuildPill("clash", gx.label) : `<span class="badge red">!${esc(gx.label)}</span>`),
+        crowded ? (ctx.renderCrowdPill ? ctx.renderCrowdPill() : `<span class="badge red">Crowds</span>`) : ""
       ].filter(Boolean).join(" ");
 
       const collapsedSub = p.tested_today === 1

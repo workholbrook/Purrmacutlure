@@ -17,7 +17,19 @@
     const dotsHtml = cards.map((_, i) => `<span class="intro-dot ${i === introStep ? "active" : ""}"></span>`).join("");
 
     let innerHtml = "";
-    if (card.isCrewGrid) {
+    if (card.isThemePicker) {
+      innerHtml = `
+        <div class="scene-banner">
+          <div class="scene-art">${ctx.getSceneSvg(card.scene)}</div>
+          <div>
+            <span class="badge amber u-mb-4">${esc(card.badge)}</span>
+            <div class="u-title-md">${esc(card.subtitle)}</div>
+          </div>
+        </div>
+        <div class="theme-intro-wrap">${ctx.renderThemeSelector ? ctx.renderThemeSelector("intro") : ""}</div>
+        <p class="u-body modal-intro-tight">${esc(card.body)}</p>
+      `;
+    } else if (card.isCrewGrid) {
       innerHtml = `<div class="intro-cat-grid">${ctx.SPRING.cats.map((c) => `
         <div class="intro-cat-card">
           <span class="sprite-box lg u-mx-auto">${ctx.getSpriteSvg(c.sprite_key)}</span>
@@ -63,8 +75,9 @@
     ctx.switchTab("yard");
     ctx.selectCat("CAT_HOPE");
     ctx.saveDb();
-    if (ctx.startSpotlightTour) {
-      setTimeout(() => ctx.startSpotlightTour("yard_day1_guide", false), 60);
+    // US-1.9 guardrail: only fire cozy_start (chaining yard_day1_guide) when unseen
+    if (ctx.getFlag("seen_overview_cozy_start", "0") !== "1" && ctx.openOverviewModal) {
+      setTimeout(() => ctx.openOverviewModal("cozy_start", true, false), 60);
     }
   }
 
@@ -281,15 +294,16 @@
     `);
   }
 
-  // BUG-11: Build ONLY unlocked guides & unlocks for Log Book -> Guides (zero locked spoilers)
+  // BUG-11: Build ONLY unlocked guides, overviews & unlocks for Log Book -> Guides (zero locked spoilers)
   function buildUnlockedGuidesHtml() {
     const esc = ctx.esc;
+    const overviewHtml = ctx.buildUnlockedOverviewsHtml ? ctx.buildUnlockedOverviewsHtml() : "";
     const unlockedUnlocks = Object.values(ctx.SPRING.unlockModals || {})
       .filter((u) => ctx.getFlag("seen_unlock_" + u.id, "0") === "1");
     const unlockedGuides = Object.values(ctx.SPRING.fieldGuides || {})
       .filter((g) => ctx.getFlag("guide_seen_" + g.id, "0") === "1");
 
-    if (!unlockedUnlocks.length && !unlockedGuides.length) {
+    if (!overviewHtml && !unlockedUnlocks.length && !unlockedGuides.length) {
       return `
         <div class="tip-banner u-block">
           <strong>No guides unlocked yet!</strong> Keep exploring the Yard, building stations, planting beds, and running Doc's Soil Tests to unlock Field Guides here.
@@ -309,7 +323,7 @@
       </div>
     `;
 
-    let out = "";
+    let out = overviewHtml;
     if (unlockedUnlocks.length) {
       out += `<div class="card-sub u-section-hdr">Mechanic Quick Guides</div>` +
         unlockedUnlocks.map((u) => row(u.icon, u.title, u.badge || "Mechanic Guide", "open-unlock-modal", "data-unlock-id", u.id)).join("");
@@ -363,17 +377,21 @@
     const largeTextOn = ctx.getFlag("large_text_enabled", "0") === "1";
     const hapticsOn = ctx.getFlag("haptics_enabled", "1") !== "0";
     const wxFxOn = ctx.getFlag("weather_fx_enabled", "1") !== "0";
+    const themeBlock = ctx.renderThemeSelector
+      ? `<div class="u-mb-8"><div class="settings-group-label">Display Theme</div>${ctx.renderThemeSelector("settings")}</div>`
+      : "";
     ctx.openModal("Settings & Accessibility", `
       <p class="u-note">
         <strong>Version:</strong> ${ctx.esc(ctx.APP_VERSION)} &middot; <strong>Schema:</strong> ${ctx.esc(ctx.SCHEMA_VERSION)}<br>
         <strong>Storage:</strong> ${ctx.esc(ctx.getStorageMode())} &middot; <strong>Species:</strong> ${packCheck.speciesCount} (${packCheck.valid ? "Valid" : "Check"})
       </p>
+      ${themeBlock}
       <div class="u-stack">
         <button class="act-btn ${largeTextOn ? "selected" : "secondary"}" data-action="toggle-large-text">Large Text: ${largeTextOn ? "On" : "Off"}</button>
         <button class="act-btn ${hapticsOn ? "selected" : "secondary"}" data-action="toggle-haptics">Haptic Vibration: ${hapticsOn ? "On" : "Off"}</button>
         <button class="act-btn ${wxFxOn ? "selected" : "secondary"}" data-action="toggle-weather-fx">Weather Effects: ${wxFxOn ? "On" : "Off"}</button>
         <button class="act-btn secondary" data-action="open-planned-releases">Planned Releases &amp; Roadmap</button>
-        <button class="act-btn secondary" data-action="replay-intro">Replay 4-Card Intro</button>
+        <button class="act-btn secondary" data-action="replay-intro">Replay Intro</button>
         ${ctx.ENABLE_PLAYTEST_MODAL
           ? `<button class="act-btn primary" data-action="open-day14-playtest">Send Playtest Feedback &amp; Telemetry</button>`
           : `<button class="act-btn primary" data-action="export-telemetry" data-day14="0">Download Telemetry JSON</button>`}
@@ -381,6 +399,7 @@
       </div>
       ${ctx.renderQaDrawerHtml ? ctx.renderQaDrawerHtml() : ""}
       <p class="card-sub u-mt-10">Original permaculture skill principles inspired by ecological gardening practice. Built for cross-session play.</p>
+      <div class="privacy-link-row"><a class="privacy-link-subtle" href="./privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a></div>
     `);
   }
 

@@ -364,10 +364,31 @@
     );
   }
 
+  // Rule of 3: Compact 12px inline SVG micro-icons for shorthand pills (US-4.18) & theme toggles (US-4.25)
+  const MICRO_ICONS = {
+    cal: `<rect x="2" y="3.5" width="12" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2 7h12M5.5 2v3M10.5 2v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+    plus: `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`,
+    warn: `<path d="M8 2.2l6.2 11.2H1.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.4v3.4M8 11.6h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`,
+    soil: `<path d="M3 11.5c2.2-1 4.2-4.8 9.2-7.5-.2 4.8-2.6 8.2-6.8 8.8-1 .1-1.9-.3-2.4-1.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 12l5.2-4.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`,
+    fam: `<path d="M4.5 4.5h5.2L8 2.8M11.5 11.5H6.3L8 13.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 5v2.5M3.5 8.5V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
+    crowd: `<circle cx="5.2" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10.8" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.2 12.8c.5-2.1 1.7-3.1 3-3.1s2.5 1 3 3.1M7.8 12.8c.5-2.1 1.7-3.1 3-3.1s2.5 1 3 3.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
+    cf: `<path d="M2.5 13V7l3-3.5h7V13Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M2.5 7h10" stroke="currentColor" stroke-width="1.4"/>`,
+    spark: `<path d="M8 2l1.6 4.4L14 8l-4.4 1.6L8 14l-1.6-4.4L2 8l4.4-1.6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`,
+    sun: `<circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
+    moon: `<path d="M12.6 10.3A5.5 5.5 0 0 1 5.7 3.4a5.5 5.5 0 1 0 6.9 6.9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>`,
+    system: `<rect x="2" y="2.8" width="12" height="8.4" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 13.4h5M8 11.2v2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`
+  };
+
+  function getMicroIconSvg(key) {
+    const body = MICRO_ICONS[key] || MICRO_ICONS.spark;
+    return `<svg viewBox="0 0 16 16" class="micro-icon" aria-hidden="true" data-micro-icon="${esc(key)}">${body}</svg>`;
+  }
+
   window.PURR_SPRITES = {
     init(c) { ctx = c; },
     getSpriteSvg,
     getSceneSvg,
-    getBirdSpriteKey
+    getBirdSpriteKey,
+    getMicroIconSvg
   };
 })();
