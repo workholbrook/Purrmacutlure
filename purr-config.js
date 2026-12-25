@@ -1,10 +1,10 @@
-// Purr-maculture v6.2.0-c2a-spring-mvp - Shared Config, Helpers, Single esc() & Lookup Tables
+// Purr-maculture v6.2.0-c2b-spring-mvp - Shared Config, Helpers, Single esc() & Lookup Tables
 // Zero em dashes, zero en dashes, zero DOM mutations, TD-04 single-quote safe esc()
 (function () {
   "use strict";
 
-  const APP_VERSION = "6.2.0-c2a-spring-mvp";
-  const APP_VERSION_SHORT = "6.2C2A";
+  const APP_VERSION = "6.2.0-c2b-spring-mvp";
+  const APP_VERSION_SHORT = "6.2C2B";
   const SCHEMA_VERSION = "6.2c2a";
   const REGION_ID = "midwest-6a";
   const GLOBAL_MIN_CLAY_PCT = 15;
@@ -12,6 +12,12 @@
   const MAX_CAT_STAMINA_CAP = 16;
   const STORAGE_KEY = "purrmaculture_save_v6";
   const STORAGE_REV_KEY = STORAGE_KEY + "_rev";
+  const THEME_STORAGE_KEY = "purrmaculture_theme_mode";
+  const THEME_MODES = [
+    { id: "system", label: "System", icon: "system", hint: "Follow device" },
+    { id: "light", label: "Light", icon: "sun", hint: "Warm paper" },
+    { id: "dark", label: "Dark", icon: "moon", hint: "Cozy night" }
+  ];
   const IDB_NAME = "PurrmacultureDB";
   const IDB_STORE = "saves";
   const IDB_TIMEOUT_MS = 200;
@@ -155,6 +161,8 @@
     MAX_CAT_STAMINA_CAP,
     STORAGE_KEY,
     STORAGE_REV_KEY,
+    THEME_STORAGE_KEY,
+    THEME_MODES,
     IDB_NAME,
     IDB_STORE,
     IDB_TIMEOUT_MS,

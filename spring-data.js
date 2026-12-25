@@ -4,13 +4,22 @@
   "use strict";
 
   window.PURR_SPRING_DATA = {
-    version: "6.2.0-c-spring-mvp",
-    schemaVersion: "6.2c",
+    version: "6.2.0-c2b-spring-mvp",
+    schemaVersion: "6.2c2a",
 
-    // US-1.1: Condensed 4-Card Day-0 Intro (Zero Scrolling, Plain Language)
+    // US-1.1 & US-1.7: 5-Card Day-0 Intro starting with Display Preference (Zero Scrolling, Plain Language)
     introCards: [
       {
         step: 1,
+        badge: "Display Preference",
+        scene: "intro_yard",
+        title: "Choose Your Yard Look",
+        subtitle: "Pick how Purr-maculture looks right away. Switch anytime in Settings.",
+        body: "System follows your device theme automatically, Light stays warm and papery, and Dark feels cozy at night.",
+        isThemePicker: true
+      },
+      {
+        step: 2,
         badge: "Act I: Spring Wake-Up",
         scene: "intro_yard",
         title: "Purr-maculture: The Backyard Crew",
@@ -18,7 +27,7 @@
         body: "Guide four backyard cats as they turn packed spring clay into thriving garden guilds, one cozy day at a time."
       },
       {
-        step: 2,
+        step: 3,
         badge: "An Absolute Travesty",
         scene: "intro_screens",
         title: "The Humans Forgot the Garden",
@@ -26,7 +35,7 @@
         body: "The humans used to tend this yard every spring. Now dinner bowls run late and the garden sits tangled, so the cats are taking charge to feed the soil and win their humans back."
       },
       {
-        step: 3,
+        step: 4,
         badge: "Meet Your Crew",
         scene: "intro_crew",
         title: "Four Cats, Four Specialties",
@@ -34,7 +43,7 @@
         isCrewGrid: true
       },
       {
-        step: 4,
+        step: 5,
         badge: "Day 1 Kickoff",
         scene: "intro_feeder",
         title: "Hope Starts Watch on the Porch",
@@ -43,6 +52,81 @@
         cta: "Start Hope's Day 1 Watch"
       }
     ],
+
+    // US-1.9: 5-Part Just-in-Time Plain-English Overview Modals (Zero Raw Math, BUG-11 Hidden Until Unlocked)
+    overviewModals: {
+      cozy_start: {
+        id: "cozy_start",
+        flagKey: "seen_overview_cozy_start",
+        title: "Cozy Tips & Daily Rhythm",
+        badge: "Part 1 of 5",
+        icon: "cat_hope",
+        summary: "No timers, no failure states, just one cozy spring day at a time.",
+        items: [
+          { label: "One Focus at a Time", text: "Follow the top card and gentle orange pulse rings whenever you want a hint." },
+          { label: "Switch Cats to Save Energy", text: "Each cat saves 1 energy on their specialty: Hope plans, Dora scouts, Treegle builds, Doc tests soil." },
+          { label: "Wet Food Ends the Day", text: "When your crew winds down, tap Serve Wet Food in the bottom dock to rest cats and grow crops overnight." }
+        ],
+        cta: "Start Day 1"
+      },
+      first_bed: {
+        id: "first_bed",
+        flagKey: "seen_overview_first_bed",
+        title: "Your First Garden Bed",
+        badge: "Part 2 of 5",
+        icon: "crop_clover",
+        summary: "Quick tour of planting spots, Soil Tests, Water, and all 4 amendments.",
+        items: [
+          { label: "Primary vs. Companion", text: "Primary spots fit main veggies. Companion spots hold flowers, herbs, or clover that help neighbors." },
+          { label: "Soil Test & Water", text: "Tap Soil Test with Doc each morning to see Good, Okay, or Bad tiers. Water keeps soil moist so roots grow steadily." },
+          { label: "Compost & Mulch", text: "Compost feeds soil nutrients and loosens clay. Mulch blankets soil with leaves so water lasts longer." },
+          { label: "Biochar & Wood Ash", text: "Biochar helps clay drain and hold moisture long-term. Wood Ash adds mineral strength and helps sticky clay crumble." }
+        ],
+        cta: "See Spot Tour"
+      },
+      weed_sort: {
+        id: "weed_sort",
+        flagKey: "seen_overview_weed_sort",
+        title: "Overwintered Plants & Soil Prep",
+        badge: "Part 3 of 5",
+        icon: "crop_dandelion",
+        summary: "Outdoor beds carry leftovers from winter before fresh seeds go in.",
+        items: [
+          { label: "Weed & Sort Choices", text: "Save helpful herbs to Stash, Chop & Drop cover crops for free mulch, and Pull & Discard invasive spreaders." },
+          { label: "Watch Cool Compost", text: "Tossing live invasive runners into cool backyard compost lets them sprout back later." },
+          { label: "2-Day Prep Rhythm", text: "Clearing the last leftover sets Soil Prep Day: water, mulch, or amend today, then plant fresh seeds tomorrow morning." }
+        ],
+        cta: "Got It"
+      },
+      cold_frame_dora: {
+        id: "cold_frame_dora",
+        flagKey: "seen_overview_cold_frame_dora",
+        title: "Cold Frame & Dora's Bonus",
+        badge: "Part 4 of 5",
+        icon: "cold_frame",
+        summary: "Your first sheltered seed is in the ground!",
+        items: [
+          { label: "Warm Early-Spring Pocket", text: "The Cold Frame traps sunlight and blocks chilly night air, letting warm crops start safely during Days 1 to 5 Frost Watch." },
+          { label: "Dora's Scouting Bonus", text: "Dora is your fast explorer: switching to her saves 1 energy on planting, harvesting, weed sorting, and foraging." },
+          { label: "Upgrade More Beds Later", text: "If you find a Salvaged Window Pane, use it from Stash to turn Bed 2 through Bed 5 into extra Cold Frames." }
+        ],
+        cta: "Keep Planting"
+      },
+      first_harvest: {
+        id: "first_harvest",
+        flagKey: "seen_overview_first_harvest",
+        title: "Ready to Harvest & Plant Card Guide",
+        badge: "Part 5 of 5",
+        icon: "crop_tomato",
+        summary: "A crop is ripe! Here is how simplified plot tiles and shorthand pills work.",
+        items: [
+          { label: "Harvest vs. Chop & Drop", text: "Tap a Ready crop to harvest fresh food or seeds. When a crop is Spent, Chop & Drop leaves roots in soil for free mulch." },
+          { label: "Why Tiles Stay Calm", text: "Plot tiles show just the sprite, short name, and one status cue. Tap any tile to see days grown, guild pairs, and actions." }
+        ],
+        showExampleCard: true,
+        cta: "Got It"
+      }
+    },
 
     // US-1.8: Just-in-Time Short Unlock Modals (Zero Scroll, Plain English, Zero Raw Formulas)
     unlockModals: {
